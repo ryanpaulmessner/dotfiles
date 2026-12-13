@@ -49,7 +49,7 @@ lefthook is the only hook runner (`lefthook.yml`; installed by `task install`/`t
 
 - pre-commit: gitleaks on staged changes (default rules + `.ssh/` path rule), dprint on staged files, then
   `.beads/hooks/pre-commit` (bd hook + house export of `.beads/issues.jsonl`, staged).
-- commit-msg: `cog verify` (conventional commits; `committed.toml` is not used by the hooks).
+- commit-msg: `cog verify` checks for conventional commits.
 - pre-push: `.beads/hooks/pre-push` and `task ci:run`. CI (`.github/workflows/ci.yml`) adds a gitleaks history scan.
 
 ## Beads (house mode)
