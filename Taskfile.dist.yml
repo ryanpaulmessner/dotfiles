@@ -83,6 +83,12 @@ includes:
   apt:
     taskfile: ./taskfiles/apt.yml
 
+  pacman:
+    taskfile: ./taskfiles/pacman.yml
+
+  mise:
+    taskfile: ./taskfiles/mise.yml
+
   wezterm:
     aliases: [wez]
     taskfile: ./taskfiles/wezterm.yml
@@ -131,9 +137,9 @@ tasks:
       Checks system prerequisites and dotfiles installation status.
 
       Verifies:
-      - Platform support (macOS or Ubuntu)
+      - Platform support (macOS, Ubuntu or Omarchy)
       - Required system tools (git, curl, etc.)
-      - ASDF installation and tools
+      - Version manager (asdf, or mise on Omarchy) and tools
       - SSH key configuration
       - Symlink status
       - Git hooks are owned by lefthook
@@ -157,6 +163,9 @@ tasks:
           elif [[ -f /etc/lsb-release ]] && grep -q "Ubuntu" /etc/lsb-release; then
             echo "  ✅ Ubuntu detected"
             PLATFORM="ubuntu"
+          elif [[ -d /usr/share/omarchy ]]; then
+            echo "  ✅ Omarchy detected"
+            PLATFORM="omarchy"
           else
             echo "  ❌ Unsupported platform: $OS"
             FAILURES=$((FAILURES + 1))
@@ -176,7 +185,28 @@ tasks:
           done
           echo ""
 
-          # Check ASDF
+          # Check the version manager: mise on Omarchy, asdf elsewhere
+          if [[ "$PLATFORM" == "omarchy" ]]; then
+            echo "📦 mise Version Manager"
+            if command -v mise &>/dev/null; then
+              echo "  ✅ mise: $(mise --version | head -1)"
+              # Only this repo's .tool-versions; Omarchy's own lazy tools are not ours to check
+              MISSING=""
+              while read -r tool version; do
+                [[ -n "$tool" ]] || continue
+                mise where "$tool@$version" &>/dev/null || MISSING="$MISSING $tool@$version"
+              done < .tool-versions
+              if [[ -n "$MISSING" ]]; then
+                echo "  ❌ Tools from .tool-versions are missing (run 'task mise:sync'):$MISSING"
+                FAILURES=$((FAILURES + 1))
+              else
+                echo "  ✅ All tools from .tool-versions are installed"
+              fi
+            else
+              echo "  ❌ mise: NOT FOUND (Omarchy ships it)"
+              FAILURES=$((FAILURES + 1))
+            fi
+          else
           echo "📦 ASDF Version Manager"
           if command -v asdf &>/dev/null; then
             echo "  ✅ asdf: $(asdf version)"
@@ -188,6 +218,7 @@ tasks:
             fi
           else
             echo "  ⚠️  asdf: NOT INSTALLED (will be installed by setup.sh)"
+          fi
           fi
           echo ""
 
@@ -244,6 +275,20 @@ tasks:
           if [[ -f /etc/lsb-release ]] && grep -q "Ubuntu" /etc/lsb-release; then
             echo "🐧 Ubuntu Specific"
             echo "  ✅ apt: $(apt --version | head -1)"
+            echo ""
+          fi
+
+          # Omarchy specific checks
+          if [[ "$PLATFORM" == "omarchy" ]]; then
+            echo "🏹 Omarchy Specific"
+            for name in ghostty nvim tmux; do
+              if [[ -L ~/.config/$name ]]; then
+                echo "  ✅ ~/.config/$name is linked to the dotfiles"
+              else
+                echo "  ❌ ~/.config/$name is not linked (run 'task dot:symlink')"
+                FAILURES=$((FAILURES + 1))
+              fi
+            done
             echo ""
           fi
 

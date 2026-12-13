@@ -39,6 +39,9 @@ if [ "$OS" = "mac" ]; then
   PLATFORM="darwin"
 elif [ "$DIST" = "Ubuntu" ]; then
   PLATFORM="ubuntu"
+elif [ -d /usr/share/omarchy ]; then
+  # Omarchy (Arch + Hyprland). Plain Arch is not supported.
+  PLATFORM="omarchy"
 else
   PLATFORM="unsupported"
 fi

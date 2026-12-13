@@ -17,6 +17,9 @@ tasks:
   sync:
     desc: Installs/updates fonts
     platforms: [linux, darwin]
+    status:
+      # Omarchy ships JetBrainsMono Nerd Font and manages fonts itself
+      - test -d /usr/share/omarchy
     vars:
       FONT_DIR:
         sh: |

@@ -22,6 +22,9 @@ tasks:
 
       Called during both bootstrap and regular sync operations.
     platforms: ['linux']
+    status:
+      # Debian/Ubuntu only; other Linux platforms have their own package taskfile
+      - '! test -f /etc/debian_version'
     cmds:
       - cmd: |
           echo "📦 Updating apt package index..."

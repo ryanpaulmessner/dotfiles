@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+#
+# mise - version manager on Omarchy
+# ============================================================
+# Omarchy ships mise, which reads the same .tool-versions file asdf uses on
+# macOS and Ubuntu. These tasks do nothing on the other platforms.
+#
+version: 3
+
+tasks:
+  sync:
+    desc: Installs/updates all tools from .tool-versions with mise (Omarchy only)
+    platforms: ['linux']
+    status:
+      - '! test -d /usr/share/omarchy'
+    cmds:
+      # yamllint installs through uv, which Omarchy declares as a lazy tool: a fresh
+      # machine has no uv yet and `mise install` fails on yamllint without it.
+      - cmd: mise install uv
+      - cmd: mise install

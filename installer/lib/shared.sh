@@ -15,6 +15,12 @@ if ! command -v git &>/dev/null; then
     "Install git first: 'brew install git' (macOS) or 'sudo apt install git' (Ubuntu)"
 fi
 
+# Omarchy ships the tmux-256color terminfo and uses mise (taskfiles/mise.yml) for .tool-versions,
+# so neither step below applies there.
+if [[ ${PLATFORM:-} == "omarchy" ]]; then
+  exit 0
+fi
+
 # Install tmux terminfo
 if [[ ! -f "/tmp/terminfo/terminfo.src" ]]; then
   echo 'Installing TMux term info...'

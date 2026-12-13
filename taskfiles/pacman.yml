@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+#
+# Omarchy Package Management
+# ============================================================
+# Installs the system packages the dotfiles need that Omarchy does not ship.
+# Omarchy already provides git, tmux, Neovim, mise, bat, ripgrep, fd, fzf,
+# eza, zoxide, lazygit, gh, btop and wl-clipboard.
+#
+# Called by:
+#   - installer/platforms/omarchy.sh (during bootstrap)
+#   - task sync (during regular updates)
+#
+version: 3
+
+tasks:
+  sync:
+    desc: Synchronize Omarchy packages
+    summary: |
+      Installs the Arch packages from the package list with `omarchy pkg add`.
+
+      This is idempotent and safe to run multiple times. It does nothing on
+      other platforms.
+    platforms: ['linux']
+    status:
+      # only Omarchy; plain Arch is not supported
+      - '! test -d /usr/share/omarchy'
+    cmds:
+      - cmd: |
+          echo "📦 Installing/updating Omarchy packages..."
+          omarchy pkg add \
+            ctags \
+            figlet \
+            ghostty \
+            git-delta \
+            go-task \
+            httpie \
+            taplo-cli \
+            tree \
+            zsh
+      - cmd: |
+          echo "✅ Omarchy packages installed/updated successfully"

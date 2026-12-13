@@ -66,6 +66,15 @@ includes:
     taskfile: ./apt.yml
     internal: true
 
+  pacman:
+    taskfile: ./pacman.yml
+    internal: true
+
+  mise:
+    taskfile: ./mise.yml
+    dir: ../
+    internal: true
+
   wezterm:
     taskfile: ./wezterm.yml
     dir: ../
@@ -94,10 +103,12 @@ tasks:
       - task: zinit:plugins:update
       - task: asdf:install
       - task: asdf:tools:install
+      - task: mise:sync
       - task: git:hooks:sync
       - task: fonts:sync
       - task: brew:sync
       - task: apt:sync
+      - task: pacman:sync
       - task: bat:sync
       - task: tmux:plugins:install
       - task: gh:plugins:install
@@ -125,9 +136,11 @@ tasks:
       - task: symlink
       - task: wezterm:sync
       - task: asdf:sync
+      - task: mise:sync
       - task: git:hooks:sync
       - task: brew:sync
       - task: apt:sync
+      - task: pacman:sync
       - task: bat:sync
       - task: tmux:sync
       - task: zinit:sync
@@ -182,12 +195,47 @@ tasks:
           ln -s -f "$(realpath ./{{.FILE}})" ~/.{{.FILE}}
 
       - cmd: |
+          # Per-platform link set. Omarchy ships its own config for some tools:
+          #   skip    - not used there, or Omarchy's version is kept
+          #   replace - ours wins; Omarchy's directory is moved to a timestamped backup
+          skip=""
+          replace=""
+          if [ -d /usr/share/omarchy ]; then
+            skip="btop hammerspoon lazygit wezterm"
+            replace="ghostty nvim tmux"
+          fi
+
           for folder in ./config/*; do
-            echo "Symlinking $(basename $folder)..."
-            source_path=$(realpath $folder)
-            pushd ~/.config > /dev/null 2>&1
-            ln -s -f "$source_path" . > /dev/null 2>&1
-            popd > /dev/null 2>&1
+            name=$(basename "$folder")
+            source_path=$(realpath "$folder")
+            target="$HOME/.config/$name"
+
+            case " $skip " in
+              *" $name "*)
+                echo "Skipping $name (not linked on this platform)"
+                continue
+                ;;
+            esac
+
+            if [ -L "$target" ] || [ ! -e "$target" ]; then
+              echo "Symlinking $name..."
+              ln -s -f -n "$source_path" "$target"
+              continue
+            fi
+
+            # $target is a real directory: linking into it would only nest a
+            # link inside it (~/.config/<tool>/<tool>) and change nothing.
+            case " $replace " in
+              *" $name "*)
+                backup="$target.bak.$(date +%Y%m%d%H%M%S)"
+                echo "Symlinking $name (existing config moved to $backup)..."
+                mv "$target" "$backup"
+                ln -s "$source_path" "$target"
+                ;;
+              *)
+                echo "⚠️  Not linking $name: $target is a real directory. Move it away and re-run to link it." >&2
+                ;;
+            esac
           done
         silent: true
 
