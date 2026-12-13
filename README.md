@@ -32,7 +32,7 @@ Here are some details about my setup:
 - **OS**: Ubuntu (WSL2) / macOS / [Omarchy](https://omarchy.org/)
 - **Shell**: [zsh](https://www.zsh.org/) with [zsh-vi-mode](https://github.com/jeffreytse/zsh-vi-mode) for vim-like editing
 - **Terminal**: [WezTerm](https://wezfurlong.org/wezterm/)
-- **Term Prompt**: [Powerlevel10k](https://github.com/romkatv/powerlevel10k)
+- **Term Prompt**: [Starship](https://starship.rs)
 - **Terminal Multiplexer**: [Tmux](https://github.com/tmux/tmux)
 - **Shell History**: [zsh-histdb](https://github.com/larkery/zsh-histdb) — SQLite-based command history
 - **Session Manager**: [airmux](https://github.com/dermoumi/airmux) — Rust-powered tmux session manager
