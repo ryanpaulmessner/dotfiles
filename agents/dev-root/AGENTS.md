@@ -22,6 +22,7 @@ This makes sure you find the real problem so your fix can actually solve it.
 ## Design preferences
 
 - **Complex state → state machine skeleton.** When a feature has nontrivial state mechanics (modes, lifecycles, multi-step flows, retries, input handling), design it as an explicit state machine first: states, events, transitions, guards and effects declared as data/a table, with behaviour hung off that skeleton. Goal: the behaviour reads declaratively for humans and LLMs alike. Own small table + pure `step` returning effects as data in every stack (Elixir: macro + `:gen_statem` only when timeouts are needed; Lua: shared `Fsm.lua`; C/Zig: dense const table; Rust: a `macro_rules!` crate that generates the enums, an exhaustive `step` and a const table, as docket's `docket-fsm`); build each stack's helper lazily, in the first buildout that needs it. Full rule: `principles` skill → `state-machine-skeleton`.
+- **Herdr runs, docket records.** Herdr owns what is live: terminals, sessions, spaces, keys, which agent is working now. Docket owns the record: tickets, dependencies, questions, documents and views of them, in git. To place something new: needed tomorrow with nothing running → docket; about a live process or the screen → Herdr; connects the two (launch a build for a ticket, tell a terminal its question was answered) → glue in the skills, in neither tool. Docket may read Herdr (`ticket=<id>` labels) and must work without it; Herdr stores no ticket state.
 
 ## Workflow
 
