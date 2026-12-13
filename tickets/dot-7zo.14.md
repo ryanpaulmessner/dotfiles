@@ -2,7 +2,7 @@
 id: dot-7zo.14
 title: "Omarchy package task installs Herdr"
 type: task
-status: open
+status: closed
 priority: 2
 parent: dot-7zo
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Omarchy package task installs herdr-app and herdr-core only when Herdr is absent; gate passes; this machine's Herdr untouched; merged as dotfiles PR #3. Fresh-machine install not tested."
 ---
 
 ## What to build
