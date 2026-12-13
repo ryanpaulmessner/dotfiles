@@ -52,6 +52,21 @@ class MergeApproval(unittest.TestCase):
             with self.subTest(command=command):
                 self.check(command, 2, 'gh pr merge')
 
+    def test_everyday_commands_without_approval(self):
+        for command in ('gh pr list --repo "$R" --json number',
+                        'gh -R "$R" pr view 5', 'gh --repo "$R" pr view 5',
+                        'gh --repo="$R" pr checks 5', 'gh --hostname "$HOST" pr list',
+                        'B=x; gh pr create --base main --head $B --title t --body-file f.md',
+                        'for r in a b; do gh pr list -R o/$r; done',
+                        'gh api repos/o/n/pulls/$N', 'gh pr checks "$PR"',
+                        'gh run list --limit 3'):
+            with self.subTest(command=command):
+                self.check(command, 0)
+
+    def test_repo_value_is_not_a_subcommand(self):
+        self.check('gh -R "$R" pr merge 42', 2, 'Ambiguous repository')
+        self.check('gh -R "$R" pr "$action" 42', 2, 'Use literal subcommands')
+
     def test_unrelated_command(self):
         self.check('cd .; gh pr view 42 --json mergeStateStatus', 0)
 

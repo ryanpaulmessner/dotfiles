@@ -125,16 +125,21 @@ def check(command, cwd):
                 continue
             tail = words[i+1:]
             # A computed subcommand could be a merge. Never expand it to find out.
-            for arg in tail:
-                if '$' in arg or '`' in arg:
+            args = iter(tail)
+            for arg in args:
+                if arg in ('-R', '--repo', '--hostname'):
+                    next(args, None)
+                elif arg.startswith('-') or arg == 'pr':
+                    continue
+                elif '$' in arg or '`' in arg:
                     raise ValueError('Use literal subcommands, e.g. gh pr merge with a PR URL.')
-                if arg != 'pr' and not arg.startswith('-') and not re.fullmatch(REPO, arg):
+                else:
                     break
             if 'merge' not in tail or 'pr' not in tail:
                 continue
-            if ambiguous_repo:
-                raise ValueError('Ambiguous repository. Run the merge separately in its repo.')
             pos = tail.index('pr')
+            if ambiguous_repo or any('$' in arg or '`' in arg for arg in tail[:pos]):
+                raise ValueError('Ambiguous repository. Run the merge separately in its repo.')
             if tail[pos:pos+2] != ['pr', 'merge']:
                 raise ValueError('Use gh pr merge with an explicit pull request.')
             if any('$' in arg for arg in tail):
