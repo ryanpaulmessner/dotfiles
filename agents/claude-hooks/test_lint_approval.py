@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import tempfile
 import unittest
@@ -78,6 +79,32 @@ else:
         self.assertIn('docket question new --ticket', message)
         return re.search(r'[a-f0-9]{64}', message)[0]
 
+    def test_question_guidance(self):
+        self.stage('clippy.toml', 'x=false')
+        self.stage('guard/lints.floor.toml', 'x=true')
+        self.stage('src/lib.rs', '')
+        self.answer('unrelated')
+        message = self.hook(2)
+        names = 'clippy.toml, guard/lints.floor.toml'
+        self.assertEqual(message.splitlines()[0],
+                         f'BLOCKED: This commit changes docket lint configuration: {names}. '
+                         'That needs owner approval through a docket question.')
+        self.assertNotIn('Cannot verify', message)
+        self.assertNotIn('docket-dnc.1', message)
+        self.assertIn('plain words', message)
+        command = shlex.split(message[message.index('docket question new'):])
+        for flag in ('--ticket', '--evidence'):
+            self.assertEqual(command[command.index(flag) + 1], 'TICKET')
+        ask = command[command.index('--ask') + 1]
+        self.assertIn(names, ask)
+        self.assertNotIn('src/lib.rs', ask)
+        self.assertIn('[What changes and why]', ask.splitlines()[:-1])
+        self.assertRegex(ask.splitlines()[-1], r'^Fingerprint: [0-9a-f]{64}$')
+        self.stage("scripts/owner's check", 'test')
+        message = self.hook(2)
+        command = shlex.split(message[message.index('docket question new'):])
+        self.assertIn("scripts/owner's check", command[command.index('--ask') + 1])
+
     def test_approval(self):
         self.stage('Cargo.toml', ROOT.replace('deny', 'allow'))
         digest = self.fingerprint()
@@ -103,7 +130,7 @@ else:
                                                 'print(json.dumps(dict(q, status="open")))'))
         self.hook(2)
         stub.write_text('#!/bin/sh\necho invalid\n')
-        self.hook(2)
+        self.assertIn('Cannot verify docket lint approval', self.hook(2).splitlines()[0])
         stub.write_text('#!/bin/sh\nexit 1\n')
         self.hook(2)
 

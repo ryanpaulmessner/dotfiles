@@ -103,10 +103,14 @@ def accepted(record, digest):
 
 def require_approval(main, cwd, changes):
     digest = hashlib.sha256(canonical(changes).encode()).hexdigest()
-    names = ', '.join(ascii(name) for name, _, _ in changes)
-    ask = (f'In {main} run:\ndocket question new --ticket docket-dnc.1 --kind confirm '
-           f"--title 'Approve lint configuration?' --ask 'Approve staged lint change {digest}?' "
-           '--recommend yes --evidence docket-dnc.1')
+    names = ', '.join(name if name.isprintable() else ascii(name) for name, _, _ in changes)
+    question = (f'Approve lint changes to {names}?\n'
+                f'[What changes and why]\nFingerprint: {digest}')
+    ask = (f'In {main}, replace both TICKET placeholders with your current ticket ID. '
+           'Before filing, replace the bracketed line with what changes and why in plain words.\n'
+           'docket question new --ticket TICKET --kind confirm '
+           f"--title 'Approve lint configuration?' --ask {shlex.quote(question)} "
+           '--recommend yes --evidence TICKET')
     try:
         binary = shutil.which('docket')
         if not binary or not os.path.isabs(binary):
@@ -131,9 +135,10 @@ def require_approval(main, cwd, changes):
                 record = json.loads(run(main, binary, 'question', 'show', key, '--json'))
                 if record['id'] == key and accepted(record, digest):
                     return
-        raise ValueError('No accepted confirm question')
     except Exception as error:
         raise ValueError(f'{error} for {names}.\n{ask}') from error
+    sys.exit(f'This commit changes docket lint configuration: {names}. '
+             f'That needs owner approval through a docket question.\n{ask}')
 
 
 def same_worktree(cwd, force):

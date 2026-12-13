@@ -69,7 +69,8 @@ stage lint changes separately. The hook compares the index to HEAD, including li
 checks in every `Cargo.toml`. Dependency-only edits pass. For `-a`, paths or a preceding `git add`, protected
 files must already match the index byte for byte. Interactive commits are refused.
 
-On refusal, review the staged diff and run the printed `docket question new` command in docket's main checkout.
+On refusal, review the staged diff. In the printed command, replace both `TICKET` placeholders with your ticket ID
+and explain what changes and why above the fingerprint. File the question in docket's main checkout.
 Retry after the owner accepts that fingerprint. Like merge approval, this trusts docket records, not authenticated
 identity. Agents never pass `--owner` or edit answers. An agent breaking that rule could forge an acceptance;
 verifiable owner identity in docket would close this gap.
