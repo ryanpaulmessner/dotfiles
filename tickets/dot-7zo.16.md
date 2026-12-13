@@ -2,7 +2,7 @@
 id: dot-7zo.16
 title: "Merge approval hook: quoted or split spellings of gh pr merge slip past it"
 type: bug
-status: open
+status: closed
 priority: 1
 parent: dot-7zo
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Both layers tokenise before dispatch (pull request 29); docket's verify-merge runner reports 0 discrepancies against the live hooks, re-run 2026-12-13."
 ---
 
 ## Problem
