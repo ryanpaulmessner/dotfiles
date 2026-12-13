@@ -1,0 +1,25 @@
+# Private config: use absolute paths, not shell variables or tilde expansion.
+# The first three paths must be under home. The unlocked view is always excluded.
+cipher = "<encrypted-store>"
+unlocked = "<unlocked-view>"
+password_file = "<private-passphrase-file>"
+# Additional patterns are relative to home. Review before backing up.
+exclude = ["<cache-directory>", "<work-directory>/**/<build-directory>"]
+
+# Used before repository initialization if reserve_bytes is unset. Replace both.
+estimated_home_bytes = 0
+estimated_cipher_bytes = 0
+
+[media]
+path = "<library-mount>"
+uuid = "<source-filesystem-uuid>"
+
+[[drives]]
+path = "<first-mount>"
+uuid = "<first-filesystem-uuid>"
+# reserve_bytes = 34359738368
+
+[[drives]]
+path = "<second-mount>"
+uuid = "<second-filesystem-uuid>"
+# reserve_bytes = 34359738368
