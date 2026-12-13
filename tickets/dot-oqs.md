@@ -1,0 +1,22 @@
+---
+id: dot-oqs
+title: "Port from the work fork: symlink guard, Ghostty tmux features, WezTerm removal"
+type: task
+status: open
+priority: 2
+parent: null
+blocked_by: []
+related: []
+supersedes: []
+discovered_from: null
+labels: []
+created: 2026-11-22
+closed: null
+close_reason: null
+---
+
+Work fork (refs/remotes/work/master, 11 commits ahead of the split at e01b0f6) changes not taken on 2026-11-21, when only tmux automatic-rename off was ported because foreman and dispatch match build windows by name:
+- fix(task): symlink skips files missing from the repo instead of deleting ~/.<file> (data-loss fix; conflicts with the uncommitted Omarchy edits to taskfiles/dotfiles.yml)
+- tmux terminal-features for xterm-ghostty; Ghostty config and keybindings; WezTerm removed (dot-2dj)
+- config/zsh/git.zsh: gc unalias for Gas City, gct alias
+Never take: the work identity in gitconfig, AIRMUX_COMMAND for the ihs socket, [beads] role.
