@@ -2,7 +2,7 @@
 id: dot-vi4
 title: "Local ticket tracker with dependency graph views"
 type: epic
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: ["wayfinder:map"]
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "design approved 2026-12-12 and handed off to docket; implementation tracked in the docket repo. README needs no update: no reader-facing change in dotfiles (accepted in question dot-q-b15e0c431288af4b)"
 ---
 
 ## Destination
