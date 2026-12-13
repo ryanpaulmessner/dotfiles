@@ -124,6 +124,9 @@ brew 'lazygit'
 brew 'make'
 
 # terminal multiplexer
+# Shell prompt (zshrc)
+brew 'starship'
+
 brew 'tmux'
 
 # vimium like jumps in tmux

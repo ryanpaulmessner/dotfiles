@@ -7,13 +7,6 @@
 # ███▄     ▄█    ▄█    ███   ███    ███
 #  ▀████████▀  ▄████████▀    ███    █▀
 #
-# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
-# Initialization code that may require console input (password prompts, [y/n]
-# confirmations, etc.) must go above this block, everything else may go below.
-if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
-  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
-fi
-
 
 export LANG="en_US.UTF-8"
 export LC_ALL="en_US.UTF-8"
@@ -112,17 +105,12 @@ esac
 # Rust/Cargo binaries are added by config/zsh/rust.zsh or via cargo itself
 
 
-# Prompt Configuration
-# Choose ONE of the following options:
-
-# Option 1: Powerlevel10k (default)
-# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh
-if [[ -f ~/.p10k.zsh ]]; then
-  source ~/.p10k.zsh
-  # On Omarchy, remap p10k's fixed colours onto the system theme palette (config/zsh/omarchy-theme.zsh)
-  omarchy_p10k_follow_theme
+# Prompt: Starship (https://starship.rs). Its config is ~/.config/starship.toml; on Omarchy
+# that is the one Omarchy ships, which uses the terminal palette and follows the system theme.
+if (( $+commands[starship] )); then
+  eval "$(starship init zsh)"
 else
-  echo "⚠️  Powerlevel10k not configured. Run 'p10k configure' to set up your prompt."
+  echo "⚠️  starship is not installed; using the plain zsh prompt."
 fi
 
 # Note: Haskell/GHCup PATH configuration is handled in config/zsh/haskell.zsh
