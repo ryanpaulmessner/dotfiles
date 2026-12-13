@@ -9,6 +9,8 @@ extend-ignore-re = [
   "\\[[A-Za-z]\\][a-z]+",
   # ignore vim leader keymaps like <leader>fo
   "<leader>[a-z]+",
+  # ignore docket question ids (random hex), e.g. dot-q-2581957cd3ba5d86
+  "[a-z]+-q-[0-9a-f]{16}",
   # ignore LESS_TERMCAP variables
   "LESS_TERMCAP_[a-z]+",
 ]
