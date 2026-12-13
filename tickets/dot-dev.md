@@ -34,3 +34,4 @@ Not before the docket window exists.
 
 ## Notes
 - 2026-12-13 user: 2026-12-13: Ryan accepted question dot-q-dcbcbf6b1353a99b: start with the coordinator reading the blueprint as a checklist on one ticket, no new tooling, and report where blueprint and real flow disagree.
+- 2026-12-13 user: 2026-12-13: Ryan chose (question dot-q-b6e3ab664ee7ea12) to fix the six pilot disagreements, keep the blueprint a description the coordinator follows by hand, and revisit a runner after docket's wake-ups and build limit exist (docket-dnc.30.3, .30.4). Draft updated for all six.

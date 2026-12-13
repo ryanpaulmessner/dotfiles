@@ -12,7 +12,8 @@ x-house:
   entry: Ryan starts a project or requests selection from approved tickets.
   coordinator: Existing Claude Code session; record its actual model, never start it on the builder default.
   builder: Pin the dispatch model in interactive pi. Follow dispatch for exceptions and fix rounds.
-  record: Write stage on entry for the selected ticket only after cutover. Keep round evidence in loop.
+  record: The loop document is the stage record during a build. Write the ticket's stage only inside a commit the branch is already making; never as a lone edit in the main checkout.
+  parallel: Several builds may run at once on one base when their files do not overlap. Each has one owner and its own loop.
   stop: Pause on missing authority, ambiguous transitions, stale evidence or failed checks. End is not ticket closure.
 blueprint:
   worker: coordinator
@@ -74,15 +75,15 @@ blueprint:
           when: Ryan stops after ticketing.
     select:
       worker: coordinator
-      prompt: Read the complete ready list. Exclude unresolved decisions and live-only work. Propose one isolated build or explain why none qualify.
+      prompt: Read the go queue first, then the complete ready list. Exclude unresolved decisions and live-only work. Propose isolated builds whose files do not overlap, or explain why none qualify.
       gates:
         dispatch_slice:
-          when: There is a candidate.
+          when: There is a candidate and its scope is not already approved by a go mark or an accepted question that defined it.
           prompt: Ryan, launch this named build for this scope and repo?
           outputs: Approve this build or stop.
       to:
         - stage: prepare
-          when: dispatch_slice approved and eligibility still holds.
+          when: Scope is approved (go mark, accepted defining question or dispatch_slice) and eligibility still holds.
         - stage: end
           when: No candidate qualifies or Ryan declined.
     prepare:
@@ -115,20 +116,20 @@ blueprint:
       to: build
     try-it:
       worker: coordinator
-      prompt: Check clean SHA and preview ownership. Replay seed and recording, share proof and explain gaps. Keep the preview available.
+      prompt: Put the clean SHA in Ryan's hands by its kind. Web app, an owned preview with seed and recording. Native window, install the branch build and relaunch his window on its workspace. Command, the exact lines to run. Say what to try and what he should see; explain gaps. Keep it available.
       gates:
         preview:
           when: Demonstration succeeded.
-          prompt: Ryan, accept this exact SHA for publication?
-          outputs: Accept the named SHA or return findings.
+          prompt: Ryan, having tried it, accept this exact SHA for publication?
+          outputs: Accept the named SHA in terms of what he tried, or return findings.
       to:
         - stage: correct
-          when: Recording failed or preview returned findings.
+          when: Demonstration failed or preview returned findings.
         - stage: publish
           when: preview accepted the unchanged candidate SHA.
     publish:
       worker: coordinator
-      prompt: Recheck authority, branch and verified SHA. For a forge, push only the feature branch and open or inspect the matching PR using pr. Without a forge verify the authorized commit.
+      prompt: Recheck authority, branch and verified SHA. For a forge, push only the feature branch, named with its ticket id, and open or inspect the matching PR using pr. Combine parallel builds into one PR when separate ones would conflict, and say what it includes. Without a forge verify the authorized commit.
       outputs: PR URL, base and head SHA or local-only disposition.
       to:
         - stage: merge-approval
@@ -137,14 +138,14 @@ blueprint:
           when: No forge and local commit satisfies policy.
     merge-approval:
       worker: coordinator
-      prompt: Present the PR and evidence. Request a separate confirm question for that PR and head. Do not merge in this stage.
+      prompt: Present the PR and evidence. Ryan either merges on the forge himself or approves in docket for the coordinator to merge; ask a confirm question only for the second. Do not merge in this stage.
       gates:
         merge:
           prompt: Ryan, approve merging this specific PR at the displayed head?
           outputs: Accept, request changes or decline.
       to:
         - stage: integrate
-          when: merge explicitly accepts the current PR and head.
+          when: merge explicitly accepts the current PR and head, or the PR is observed merged by Ryan.
         - stage: correct
           when: merge requests code changes.
         - stage: end
@@ -155,5 +156,5 @@ blueprint:
       to: close-out
     close-out:
       worker: coordinator
-      prompt: Verify publication policy and evidence, record the result, clear stage and close only satisfied tickets. Run tracker checks. Follow dispatch cleanup and verify teardown before marking the loop closed.
+      prompt: Verify publication policy and evidence, record the result, clear stage and close only satisfied tickets. Carry these ticket edits in the next branch for that repo, never a PR of their own. Run tracker checks. Follow dispatch cleanup and verify teardown before marking the loop closed.
       to: end
