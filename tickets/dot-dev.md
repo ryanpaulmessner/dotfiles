@@ -31,3 +31,6 @@ Probably end at a docket runner: a command that reads the blueprint, watches for
 - How this relates to one coordinator per initiative (dot-ie2).
 
 Not before the docket window exists.
+
+## Notes
+- 2026-12-13 user: 2026-12-13: Ryan accepted question dot-q-dcbcbf6b1353a99b: start with the coordinator reading the blueprint as a checklist on one ticket, no new tooling, and report where blueprint and real flow disagree.
