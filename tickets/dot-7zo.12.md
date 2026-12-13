@@ -2,7 +2,7 @@
 id: dot-7zo.12
 title: "Remove dead tmux helpers and the foreman restart alias"
 type: chore
-status: open
+status: in_progress
 priority: 2
 parent: dot-7zo
 blocked_by: []

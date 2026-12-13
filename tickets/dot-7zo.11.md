@@ -2,7 +2,7 @@
 id: dot-7zo.11
 title: "Editor variables open Neovim in Herdr and in tmux"
 type: task
-status: open
+status: in_progress
 priority: 2
 parent: dot-7zo
 blocked_by: []
