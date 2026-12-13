@@ -156,8 +156,6 @@ alias gcob='gco $(git branch --format="%(refname:short)" | fzf --prompt="Select 
 alias fz="fzf --bind 'f1:execute(less -f {}),ctrl-y:execute-silent(echo {} | pbcopy)+abort' --preview '[[ \$(file --mime {}) =~ binary ]] && echo {} is a binary file || (highlight -O ansi -l {} || coderay {} || rougify {} || cat {}) 2> /dev/null | head -500'"
 alias vfz='vim $(fz)'
 alias preview="fzf --preview 'bat --color \"always\" --line-range 0:30 {}'"
-alias fta='tmux attach -t $(tl | fzf | tr ":" "\n" | head -n1)'
-alias ftk='tmux kill-session -t $(tl | fzf | tr ":" "\n" | head -n1)'
 alias fcd='cd $(fd --type d --exclude node_modules --exclude vendor --exclude build --exclude _build --exclude bundle --exclude Godeps | fzf)'
 
 # network utils
@@ -223,7 +221,6 @@ command -v batcat >/dev/null && alias bat='batcat'
 alias help='tldr'
 
 # quick config
-alias muxconfig='vim ~/.tmux.conf && tmux source-file ~/.tmux.conf'
 alias sshconfig='vim ~/.ssh/config'
 alias aliasconfig='vim ~/.aliases && source ~/.aliases'
 alias hostsconfig='sudo nvim /etc/hosts'
@@ -232,16 +229,6 @@ alias gitconfig="vim ~/.gitconfig"
 
 # tmux
 alias mux='airmux'
-# The coordinator layout on foreman's tmux server: start any stopped foreman unit, then
-# attach (airmux creates only missing windows; config/airmux/coordinator.yml).
-unalias coord 2>/dev/null
-coord() {
-  local unit
-  for unit in foreman-tmux foreman-web foreman-worker; do
-    systemctl --user is-active --quiet "$unit" || systemctl --user start "$unit"
-  done
-  airmux start -t "tmux -L foreman" -f ~/.dotfiles/config/airmux/coordinator.yml
-}
 
 # ripgrep - rg is taken by rails generate alias from the oh-my-zsh rails plugin
 alias rgrep='command rg'
