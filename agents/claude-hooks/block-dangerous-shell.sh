@@ -50,8 +50,8 @@ if grep -Eq '(^|[;&|[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:s
   block "git rm --force discards uncommitted changes; use git rm without --force."
 fi
 without_hc_rm="$(sed -E 's/(^|[;&|[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+rm([[:space:]]|$)/\1git-rm\3/g' <<<"$without_hc_rm")"
-# `docket dep rm <ticket> <blocker>` removes a dependency between tickets, not a file.
-without_hc_rm="$(sed -E 's/(^|[;&|[:space:]])(([^[:space:];&|]*\/)?docket[[:space:]]+dep)[[:space:]]+rm([[:space:]]|$)/\1\2-rm\4/g' <<<"$without_hc_rm")"
+# `docket dep rm` removes a dependency, not a file. Allow its `docket help dep rm` page too.
+without_hc_rm="$(sed -E 's/(^|[;&|[:space:]])(([^[:space:];&|]*\/)?docket[[:space:]]+(help[[:space:]]+)?dep)[[:space:]]+rm([[:space:]]|$)/\1\2-rm\5/g' <<<"$without_hc_rm")"
 if grep -Eq '(^|[;&|[:space:]])rm([[:space:]]|$)' <<<"$without_hc_rm"; then
   block "bare rm is blocked; use /usr/bin/rm only for explicit, intentional throwaway deletes."
 fi
