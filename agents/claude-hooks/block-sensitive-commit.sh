@@ -8,6 +8,13 @@ cwd="$(printf '%s' "$input" | jq -r '.cwd // ""')"
 
 [[ -z $command ]] && exit 0
 
+if [[ $command == *git*commit* ]]; then
+  if ! reason="$(python3 -I "$(dirname "$0")/lint-approval.py" <<<"$input" 2>&1)"; then
+    printf 'BLOCKED: %s\n' "${reason:-could not check lint approval.}" >&2
+    exit 2
+  fi
+fi
+
 if ! grep -Eq '(^|[;&|([:space:]])git[[:space:]].*commit' <<<"$command"; then
   exit 0
 fi
