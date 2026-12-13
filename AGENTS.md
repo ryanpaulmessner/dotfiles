@@ -33,7 +33,8 @@ Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); p
   them: Omarchy's stock config, then `house.conf`, then untracked `config.local`. Omarchy's live theme loads
   last and sets the colors.
 - No terminal for `sudo` in an agent shell: packages need `pkexec` or the user's own terminal.
-- `nvim --headless '+Lazy! sync'` rewrites the tracked `config/nvim/lazy-lock.json`; use `+Lazy! restore`.
+- Use `task nvim:restore` (included in install and sync) to install pinned plugins. `Lazy! sync` updates pins,
+  and even `Lazy! restore` can rewrite `config/nvim/lazy-lock.json` on first launch.
 
 ## Checks (all verified to run)
 

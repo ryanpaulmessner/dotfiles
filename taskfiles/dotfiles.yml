@@ -110,6 +110,7 @@ tasks:
       - task: apt:sync
       - task: pacman:sync
       - task: bat:sync
+      - task: :nvim:restore
       - task: tmux:plugins:install
       - task: gh:plugins:install
       # completions needs the tools to be installed
@@ -142,6 +143,7 @@ tasks:
       - task: apt:sync
       - task: pacman:sync
       - task: bat:sync
+      - task: :nvim:restore
       - task: tmux:sync
       - task: zinit:sync
       - task: gh:sync
