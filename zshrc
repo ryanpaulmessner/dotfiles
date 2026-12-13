@@ -119,6 +119,8 @@ esac
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh
 if [[ -f ~/.p10k.zsh ]]; then
   source ~/.p10k.zsh
+  # On Omarchy, remap p10k's fixed colours onto the system theme palette (config/zsh/omarchy-theme.zsh)
+  omarchy_p10k_follow_theme
 else
   echo "⚠️  Powerlevel10k not configured. Run 'p10k configure' to set up your prompt."
 fi

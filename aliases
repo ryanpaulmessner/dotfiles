@@ -214,6 +214,8 @@ alias ss='imgur-screenshot.sh'
 # debian
 # creates a pbcopy command using xclip
 command -v xclip >/dev/null && alias pbcopy='xclip -sel c'
+# wayland (Omarchy)
+[ -n "$WAYLAND_DISPLAY" ] && command -v wl-copy >/dev/null && alias pbcopy='wl-copy'
 # bat is called batcat on Ubuntu/Debian
 command -v batcat >/dev/null && alias bat='batcat'
 

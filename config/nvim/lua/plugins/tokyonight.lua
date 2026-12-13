@@ -29,6 +29,9 @@ return {
   },
   config = function(_, opts)
     require("tokyonight").setup(opts)
-    vim.cmd.colorscheme("tokyonight-moon")
+    -- On Omarchy the system theme picks the colorscheme (plugins/omarchy-theme.lua).
+    if vim.fn.filereadable(vim.fn.expand("~/.local/state/omarchy/current/theme/neovim.lua")) == 0 then
+      vim.cmd.colorscheme("tokyonight-moon")
+    end
   end,
 }
