@@ -2,7 +2,7 @@
 id: dot-s3c
 title: "Claude hook refuses agent commands that act as the docket owner"
 type: feature
-status: open
+status: closed
 priority: 1
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Claude shell hook refuses agent owner actions on the configured docket repos (owner flag on any verb, direct writes to the approval stores, window decisions); scratch repos pass; tests through the hook."
 ---
 
 Owner decision 2026-12-13 (docket question docket-q-05daa6d7841d9180, option A; research in docket pull request 76, notes/2026-12-13-research-owner-identity.md there). Docket takes the owner flag on the caller's word and agents run as the owner's user. Guard against the realistic failure: an agent acting as owner by mistake or under a bad instruction.
