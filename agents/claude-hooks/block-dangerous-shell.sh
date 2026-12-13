@@ -47,7 +47,7 @@ fi
 if grep -Eq '(^|[;&|[:space:]])git[[:space:]]+branch[[:space:]]+-D([[:space:]]|$)' <<<"$command"; then
   block "git branch -D force-deletes branches."
 fi
-if grep -Eq '(^|[;&|[:space:]])git[[:space:]]+(checkout|restore)[[:space:]]+(\.|:\/|--source[=[:space:]])' <<<"$command"; then
+if grep -Eq '(^|[;&|[:space:]])git[[:space:]]+(checkout|restore)[[:space:]]+(\.|:/|--source[=[:space:]])' <<<"$command"; then
   block "broad git checkout/restore can discard local changes."
 fi
 
