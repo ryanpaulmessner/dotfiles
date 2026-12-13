@@ -29,3 +29,6 @@ Ask first: the app must be closed while its folder is swapped. Ryan does the swa
 - [ ] `AGENTS.local.md` exists and the dotfiles `AGENTS.md` has the Herdr section.
 - [ ] No secret, token or machine path is in any tracked Herdr file (`task dot:leaks` passes).
 - [ ] `task ci:run` passes.
+
+## Notes
+- 2026-12-13 user: 2026-12-12: keys.json is now customized (ctrl-s bound to the leader mod), so track it. config/herdr-app/mods/leader already lives in dotfiles and is linked into the mods folder by hand; fold that link into the config folder move. Backup keys.json.before-leader can be deleted.
