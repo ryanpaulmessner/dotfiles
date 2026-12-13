@@ -2,7 +2,7 @@
 id: dot-v8o
 title: "Commit hook: agent commits that change docket's lint configuration need an answered owner question"
 type: feature
-status: open
+status: closed
 priority: 1
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Claude commit hook refuses agent commits in docket that change lint configuration unless an accepted confirm question carries the change's fingerprint; 19 tests through the hook; merge-style trust, stated."
 ---
 
 Requested by the skills coordinator 2026-12-13; owner decision in skills question sk-q-07b27f3d8ee41fc5 ('through docket, like merges'). Skills ticket sk-9rl (pi house-guard cases) is blocked on this.
