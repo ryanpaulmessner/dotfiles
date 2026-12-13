@@ -32,6 +32,10 @@ if grep -Eq '(^|[;&|[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:s
       main | master | HEAD | */main | */master) block "main and master are protected; push a feature branch and open a pull request." ;;
     esac
   done < <(grep -oE 'git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push[^;&|]*' <<<"$command")
+  # In a repo that uses docket, the branch name carries its ticket id (question docket-q-e08a7bc3400bafb7).
+  if ! reason="$(python3 -I "$(dirname "$0")/branch-ticket.py" <<<"$input" 2>&1)"; then
+    block "${reason:-could not check the branch name for a ticket id.}"
+  fi
 fi
 if grep -Eq '(^|[;&|[:space:]])git[[:space:]]+reset[[:space:]]+--hard([[:space:]]|$)' <<<"$command"; then
   block "git reset --hard destroys worktree state."
