@@ -30,6 +30,7 @@ Handles all application-level installation and configuration:
 installer/
 ├── platforms/          # Platform-specific bootstrap scripts
 │   ├── darwin.sh      # macOS setup (Homebrew, system preferences, apps)
+│   ├── omarchy.sh     # Omarchy setup (pacman packages, default terminal)
 │   └── ubuntu.sh      # Ubuntu setup (apt packages, system libraries)
 └── lib/               # Shared utilities and libraries
     ├── detect-os.sh   # OS detection and platform normalization
@@ -44,11 +45,12 @@ installer/
    - Routes to platform-specific script based on `$PLATFORM`:
      - `platforms/darwin.sh` for macOS
      - `platforms/ubuntu.sh` for Ubuntu
+     - `platforms/omarchy.sh` for Omarchy
    - Calls `task install` to complete installation
 
 2. **`lib/detect-os.sh`**
    - Detects operating system using `uname`
-   - Normalizes to `$PLATFORM` variable: `darwin` or `ubuntu`
+   - Normalizes to `$PLATFORM` variable: `darwin`, `ubuntu` or `omarchy`
    - Validates platform support (errors on unsupported systems)
    - Exports: `$OS`, `$DIST`, `$DISTRO_BASE`, `$PLATFORM`, `$KERNEL`, `$MACH`
 
@@ -56,6 +58,7 @@ installer/
    - Installs tmux terminfo for proper terminal support
    - Installs ASDF version manager (required for Task and other tools)
    - Language runtimes installed separately via `task asdf:tools:install`
+   - Does nothing on Omarchy, which ships the terminfo and uses mise (`task mise:sync`)
 
 4. **Platform Scripts**
 
@@ -75,11 +78,17 @@ installer/
    - Compatible with Ubuntu 24.04 LTS and later
    - Works on bare metal and WSL2
 
+   **`platforms/omarchy.sh`** (Omarchy):
+   - Installs Task (Arch names the binary `go-task`; links it as `~/.local/bin/task`)
+   - Installs the packages Omarchy does not ship via `task pacman:sync`
+   - Makes Ghostty the default terminal
+
 ## Supported Platforms
 
 - **macOS** (darwin) - Primary target, fully supported
 - **Ubuntu** - 24.04 LTS and later, fully supported
 - **Debian** - Detected as Ubuntu for compatibility
+- **Omarchy** - Supported (detected by `/usr/share/omarchy`; plain Arch is not)
 - **Other Linux** - Not supported
 
 ## Usage
@@ -144,7 +153,7 @@ task sync
 ## Troubleshooting
 
 ### "Unsupported platform detected"
-Only macOS and Ubuntu are supported. Check `$PLATFORM` output for detected OS.
+Only macOS, Ubuntu and Omarchy are supported. Check `$PLATFORM` output for detected OS.
 
 ### "command not found: brew" (after darwin.sh)
 The Homebrew installation requires restarting your shell or sourcing the shellenv.

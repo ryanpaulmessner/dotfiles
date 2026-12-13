@@ -1,7 +1,7 @@
 # AGENTS.md — dotfiles
 
 Ryan's dotfiles (fork of dkarter/dotfiles): zsh, tmux, Neovim, WezTerm, git, driven by Task (`taskfiles/`) and asdf
-(`.tool-versions`). Primary machine is Windows 11 + WSL2 Ubuntu; macOS is secondary. `CLAUDE.md` is a symlink to this
+(`.tool-versions`). Platforms: Windows 11 + WSL2 Ubuntu, macOS, and Omarchy (dual-boot on the WSL machine). `CLAUDE.md` is a symlink to this
 file — edit `AGENTS.md`.
 
 ## These files are live
@@ -18,6 +18,22 @@ Machine-specific lines, secrets and key paths go in untracked `.local` files, ne
 - `~/.tmux.conf.local` (sourced from `config/tmux/tmux.conf`)
 
 Tool state written through a `~/.config/<tool>` symlink lands in the repo: add it to `.gitignore`.
+
+## Omarchy
+
+Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); plain Arch is unsupported.
+
+- `dot:symlink` has a per-platform list: on Omarchy it skips `btop`, `hammerspoon`, `lazygit`, `wezterm` and
+  replaces Omarchy's `ghostty`, `nvim`, `tmux` (original moved to `~/.config/<tool>.bak.<timestamp>`). A real
+  directory that is on neither list is left alone with a warning, on every platform.
+- mise, not asdf: the asdf tasks are skipped and `task mise:sync` installs `.tool-versions`. `mise install`
+  fails on yamllint until `uv` is installed, so the task installs `uv` first.
+- Arch names the Task binary `go-task`; the installer links it as `~/.local/bin/task`.
+- `config/ghostty/config` holds only includes, because Ghostty loads included files after the file that names
+  them: Omarchy's stock config, then `house.conf`, then untracked `config.local`. Omarchy's live theme loads
+  last and sets the colors.
+- No terminal for `sudo` in an agent shell: packages need `pkexec` or the user's own terminal.
+- `nvim --headless '+Lazy! sync'` rewrites the tracked `config/nvim/lazy-lock.json`; use `+Lazy! restore`.
 
 ## Checks (all verified to run)
 

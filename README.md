@@ -29,7 +29,7 @@ This is my personal collection of configuration files.
 
 Here are some details about my setup:
 
-- **OS**: Ubuntu (WSL2) / macOS
+- **OS**: Ubuntu (WSL2) / macOS / [Omarchy](https://omarchy.org/)
 - **Shell**: [zsh](https://www.zsh.org/) with [zsh-vi-mode](https://github.com/jeffreytse/zsh-vi-mode) for vim-like editing
 - **Terminal**: [WezTerm](https://wezfurlong.org/wezterm/)
 - **Term Prompt**: [Powerlevel10k](https://github.com/romkatv/powerlevel10k)
@@ -105,9 +105,21 @@ Platform-specific installers ([installer/platforms/](./installer/platforms/)) ha
 - Runs `task apt:sync` using [taskfiles/apt.yml](./taskfiles/apt.yml)
 - Installs apt packages declaratively (similar to Brewfile)
 
-**Key Pattern:** Both platforms use declarative package lists for consistency:
+**Omarchy** ([omarchy.sh](./installer/platforms/omarchy.sh)):
+- Installs Task (if needed)
+- Runs `task pacman:sync` using [taskfiles/pacman.yml](./taskfiles/pacman.yml)
+- Makes Ghostty the default terminal
+- Uses Omarchy's mise for `.tool-versions` (`task mise:sync`) instead of asdf
+
+On Omarchy the dotfiles replace Omarchy's Ghostty, Neovim and tmux config (the originals are moved to
+`~/.config/<tool>.bak.<timestamp>`) and leave its btop and lazygit config alone. Ghostty's font and size
+come from [config/ghostty/house.conf](./config/ghostty/house.conf), so `omarchy font set` and
+`omarchy display text size` do not change them; Ghostty still follows the Omarchy theme.
+
+**Key Pattern:** Every platform uses a declarative package list for consistency:
 - macOS: `Brewfile` → `brew bundle` (via `task brew:sync`)
 - Ubuntu: `taskfiles/apt.yml` → `task apt:sync`
+- Omarchy: `taskfiles/pacman.yml` → `task pacman:sync`
 
 This parallel structure makes it easy to maintain OS-specific dependencies while keeping the orchestration phase cross-platform.
 
@@ -212,6 +224,8 @@ Shows specialized tasks like:
 **Platform-specific sync tasks:**
 - `task apt:sync` - Update Ubuntu/WSL system packages (equivalent to re-running bootstrap)
 - `task brew:sync` - Update macOS Homebrew packages (macOS only)
+- `task pacman:sync` - Install missing Omarchy packages (Omarchy only)
+- `task mise:sync` - Install the `.tool-versions` tools with mise (Omarchy only)
 
 For more details on the bootstrap architecture, see [installer/README.md](./installer/README.md).
 
