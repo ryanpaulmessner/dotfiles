@@ -197,7 +197,12 @@ tasks:
           var: FILES
           as: FILE
         cmd: |
-          ln -s -f "$(realpath ./{{.FILE}})" ~/.{{.FILE}}
+          if [ -e "./{{.FILE}}" ]; then
+            source_path=$(realpath "./{{.FILE}}") || exit 1
+            ln -s -f "$source_path" "$HOME/.{{.FILE}}"
+          else
+            echo "skip {{.FILE}}: not in the repo, ~/.{{.FILE}} left as is"
+          fi
 
       - cmd: |
           # Agent rules live outside ~/.config: the shared instructions at the root of ~/dev

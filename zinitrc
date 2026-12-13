@@ -74,16 +74,27 @@ zinit ice lucid wait \
   atinit'source <(kubectl completion zsh)'
 zinit light Dbz/kube-aliases
 
-# cht.sh
-zinit wait"2a" lucid \
-  id-as"cht.sh" \
-  as"program" \
-  for https://cht.sh/:cht.sh
-  # has'rlwrap' \
+# Zinit's snippet downloader retries without a timeout. Reuse its cache,
+# but only publish complete downloads and retry failures on the next shell.
+_cht_fetch() {
+  local dest=$1 tmp
+  [[ -s $dest ]] && return 0
+  mkdir -p "${dest:h}" || return 1
+  tmp=$(mktemp "$dest.XXXXXX") || return 1
+  if curl -fsL --connect-timeout 1 --max-time 3 "$2" -o "$tmp" &&
+      [[ -s $tmp ]] && mv -f "$tmp" "$dest"; then
+    return 0
+  fi
+  command rm -f "$tmp"
+  return 1
+}
 
-zinit wait"2b" lucid \
-  id-as"cht-completion" \
-  has'rlwrap' \
-  mv"cht* -> _cht" \
-  as"completion" \
-  for https://cheat.sh/:zsh
+if _cht_fetch "$ZINIT[SNIPPETS_DIR]/cht.sh/cht.sh" https://cht.sh/:cht.sh; then
+  [[ -x $ZINIT[SNIPPETS_DIR]/cht.sh/cht.sh ]] || chmod u+x "$ZINIT[SNIPPETS_DIR]/cht.sh/cht.sh"
+  path+=("$ZINIT[SNIPPETS_DIR]/cht.sh")
+  if (( $+commands[rlwrap] )) && _cht_fetch "$ZINIT[SNIPPETS_DIR]/cht-completion/_cht" https://cheat.sh/:zsh; then
+    fpath=("$ZINIT[SNIPPETS_DIR]/cht-completion" $fpath)
+    autoload -Uz _cht
+  fi
+fi
+unfunction _cht_fetch

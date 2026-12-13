@@ -20,3 +20,6 @@ Work fork (refs/remotes/work/master, 11 commits ahead of the split at e01b0f6) c
 - tmux terminal-features for xterm-ghostty; Ghostty config and keybindings; WezTerm removed (dot-2dj)
 - config/zsh/git.zsh: gc unalias for Gas City, gct alias
 Never take: the work identity in gitconfig, AIRMUX_COMMAND for the ihs socket, [beads] role.
+
+## Notes
+- 2026-12-13 user: 2026-12-13 claude: symlink guard ported (fix/backlog-small). Still open, for Ryan: tmux xterm-ghostty terminal-features (test sync and hyperlinks in real Ghostty first); WezTerm removal (still delivers the Windows config from WSL: needs his Windows terminal decision); git.zsh gc unalias not needed here. Never take: work identity, Airmux socket, beads role.

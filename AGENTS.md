@@ -39,7 +39,9 @@ Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); p
 ## Checks (all verified to run)
 
 - `task ci:run`: dprint format check, shellcheck, yamllint, typos, Lua syntax. Also runs in the commit-msg hook.
-- `task ci:fmt:check` / `task fmt`: check / apply dprint formatting. shfmt is not run on `.zsh` (it corrupts zsh).
+- `task ci:fmt:check` / `task fmt`: check / apply dprint formatting.
+- Leave zsh files unformatted, including `zshrc` and `zinitrc`. Even `shfmt -ln zsh` changes the widget key
+  `${widgets[complete-word]}` to `${widgets[complete - word]}` in `scripts/profile-completion.zsh`.
 - `task dot:leaks`: gitleaks over full history with `.gitleaks.toml`; `.gitleaksignore` is the history baseline.
 - `task doctor`: prerequisites, symlinks, and that lefthook owns the git hooks.
 

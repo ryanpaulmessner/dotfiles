@@ -3,7 +3,7 @@
 version: 3
 
 vars:
-  TPM_DIR: ~/.local/share/tmux/plugins/tpm
+  TPM_DIR: ~/.tmux/plugins/tpm
 
 tasks:
   reload:
