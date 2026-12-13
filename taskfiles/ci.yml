@@ -27,8 +27,14 @@ tasks:
   merge-approval:test:
     cmd: python3 agents/claude-hooks/test_merge_approval.py
 
+  branch-ticket:test:
+    cmd: python3 agents/claude-hooks/test_branch_ticket.py
+
   run:
     deps:
+      - task: branch-ticket:test
+        silent: true
+
       - task: merge-approval:test
         silent: true
 

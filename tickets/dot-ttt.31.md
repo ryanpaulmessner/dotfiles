@@ -2,7 +2,7 @@
 id: dot-ttt.31
 title: "Merge the disc rips into Movies and TV"
 type: task
-status: open
+status: closed
 priority: 2
 parent: dot-ttt
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: ["wayfinder:task"]
 created: 2026-11-23
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Done: rips merged into Movies and TV, 1,387 files verified on the drive and the backup. Left for the owner's memory, not tracked: 13 items under Unknown year and one unlisted show. Owner's decision in dot-q-0257f00a42f093fe."
 ---
 
 User request 2026-11-23 (chat): disc rips should not be a separate category; merge them into the rest of the video content. Move each disc-rip folder into the film or TV tree on the media drive, apply the same moves to the backup holding them, keep a journal and translated checksums, re-verify, and drop the separate media-server library.

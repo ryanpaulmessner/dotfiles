@@ -2,7 +2,7 @@
 id: dot-ttt.19
 title: "Set up the encrypted area for documents with personal identifiers"
 type: task
-status: open
+status: closed
 priority: 2
 parent: dot-ttt
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: ["wayfinder:task"]
 created: 2026-11-22
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Done: the vault exists and is locked by default, its encrypted mirror is on backup B, the papers were moved in and loose copies removed (notes of 2026-11-23). Checked 2026-12-13 from mounts and folder names only. The routine mirror moves to the backup ticket. Owner's decision in dot-q-0257f00a42f093fe."
 ---
 
 ## Question
