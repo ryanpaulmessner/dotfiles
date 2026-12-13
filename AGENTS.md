@@ -62,6 +62,18 @@ lefthook is the only hook runner (`lefthook.yml`; installed by `task install`/`t
 - pre-commit: gitleaks and dprint on staged files, then `docket check`.
 - commit-msg: `cog verify` (conventional commits) and `task ci:run`. CI adds a gitleaks history scan.
 
+## Claude commit hook
+
+`agents/claude-hooks/block-sensitive-commit.sh` calls `lint-approval.py` for literal Git commits. In docket,
+stage lint changes separately. The hook compares the index to HEAD, including lint tables and profile overflow
+checks in every `Cargo.toml`. Dependency-only edits pass. For `-a`, paths or a preceding `git add`, protected
+files must already match the index byte for byte. Interactive commits are refused.
+
+On refusal, review the staged diff and run the printed `docket question new` command in docket's main checkout.
+Retry after the owner accepts that fingerprint. Like merge approval, this trusts docket records, not authenticated
+identity. Agents never pass `--owner` or edit answers. An agent breaking that rule could forge an acceptance;
+verifiable owner identity in docket would close this gap.
+
 ## Beads (legacy)
 
 `.codex/hooks.json` and `.agents/skills/beads/` still reference Beads. Never run `bd`.

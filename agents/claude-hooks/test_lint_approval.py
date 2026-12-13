@@ -1,0 +1,321 @@
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import unittest
+
+HOOK = Path(__file__).resolve().with_name('block-sensitive-commit.sh')
+ROOT = '''[workspace.lints.clippy]
+unwrap_used = "deny"
+all = {level = "warn", priority = -1}
+[profile.release]
+overflow-checks = true
+'''
+MEMBER = '[lints]\nworkspace = true\n'
+
+
+class Approval(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.base = Path(folder.name)
+        self.repo = self.base / 'docket'
+        self.repo.mkdir()
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+        self.env.update(HOME=str(self.base), GIT_CONFIG_NOSYSTEM='1',
+                        PATH=f'{self.base}:/usr/bin:/bin')
+        self.git('init', '-q')
+        self.stage('docket.toml', 'prefix = "docket"')
+        self.stage('Cargo.toml', ROOT)
+        self.stage('member/Cargo.toml', MEMBER)
+        self.stage('clippy.toml', 'x = true')
+        self.commit('base')
+
+    def commit(self, message):
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.org', 'commit', '-qm', message)
+
+    def git(self, *args):
+        subprocess.run(['git', *args], cwd=self.repo, env=self.env, check=True)
+
+    def stage(self, name, text):
+        file = self.repo / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(text)
+        self.git('add', '--', name)
+        return file
+
+    def hook(self, code, cmd='git commit -m test', cwd=None):
+        payload = {'cwd': str(cwd or self.repo), 'tool_input': {'command': cmd}}
+        result = subprocess.run([HOOK], env=self.env, input=json.dumps(payload),
+                                text=True, capture_output=True, cwd=self.base)
+        self.assertEqual(result.returncode, code, (cmd, result.stderr))
+        return result.stderr
+
+    def answer(self, fingerprint, **overrides):
+        question = dict(id='docket-q-0123456789abcdef', ask=f'Approve {fingerprint}?',
+                        kind='confirm', status='answered', answer='accept')
+        question.update(overrides)
+        stub = self.base / 'docket-bin' / 'docket'
+        stub.parent.mkdir(exist_ok=True)
+        stub.write_text('''#!/usr/bin/python3
+import json, os, sys
+assert os.getcwd() == %r
+q = %r
+if sys.argv[1:] == ['question', 'ls', '--json']:
+    print(json.dumps([q]))
+else:
+    assert sys.argv[1:] == ['question', 'show', q['id'], '--json']
+    open('../shown', 'w').close()
+    print(json.dumps(q))
+''' % (str(self.repo), question))
+        stub.chmod(0o755)
+        self.env['PATH'] = f'{stub.parent}:/usr/bin:/bin'
+
+    def fingerprint(self):
+        message = self.hook(2)
+        self.assertIn('docket question new --ticket', message)
+        return re.search(r'[a-f0-9]{64}', message)[0]
+
+    def test_approval(self):
+        self.stage('Cargo.toml', ROOT.replace('deny', 'allow'))
+        digest = self.fingerprint()
+        for change in [dict(answer='decline'), dict(ask='wrong'), dict(status='open'),
+                       dict(kind='text'), dict(ask=digest + '0')]:
+            with self.subTest(change=change):
+                self.answer(digest, **change)
+                self.hook(2)
+        self.answer(digest)
+        self.hook(0)
+        self.assertTrue((self.base / 'shown').exists())
+        self.stage('Cargo.toml', ROOT.replace('deny', 'allow') + '[dependencies]\nx="1"')
+        self.hook(0)
+        self.stage('Cargo.toml', ROOT.replace('deny', 'warn'))
+        self.assertNotEqual(digest, self.fingerprint())
+
+    def test_question_must_still_be_accepted(self):
+        self.stage('clippy.toml', 'x=false')
+        digest = self.fingerprint()
+        self.answer(digest)
+        stub = self.base / 'docket-bin/docket'
+        stub.write_text(stub.read_text().replace('print(json.dumps(q))',
+                                                'print(json.dumps(dict(q, status="open")))'))
+        self.hook(2)
+        stub.write_text('#!/bin/sh\necho invalid\n')
+        self.hook(2)
+        stub.write_text('#!/bin/sh\nexit 1\n')
+        self.hook(2)
+
+    def test_bootstrap(self):
+        self.repo = self.base / 'empty' / 'docket'
+        self.repo.mkdir(parents=True)
+        self.git('init', '-q')
+        self.stage('Cargo.toml', ROOT)
+        self.env['DOCKET_APPROVED'] = 'yes'
+        self.stage('approved', 'accept')
+        self.hook(2, 'git commit -m approved')
+        self.answer(self.fingerprint())
+        self.hook(0)
+
+    def test_targets(self):
+        self.stage('clippy.toml', 'x=false')
+        for cmd in ['cd docket && git commit', 'git -C docket commit --amend',
+                    'git -Cdocket commit', 'git --git-dir=docket/.git commit',
+                    'git --git-dir docket/.git --work-tree docket commit',
+                    'GIT_DIR=docket/.git git commit', 'git -C docket/member commit',
+                    'echo hi\ngit -C docket commit']:
+            with self.subTest(cmd=cmd):
+                self.assertIn('question new', self.hook(2, cmd, self.base))
+        self.hook(0, 'git -C .. status')
+        self.git('worktree', 'add', '-q', '--detach', '../linked')
+        self.hook(0, cwd=self.base / 'linked')
+        self.git('-C', '../linked', 'update-index', '--chmod=+x', 'clippy.toml')
+        self.answer(self.fingerprint())
+        self.hook(2, cwd=self.base / 'linked')
+        self.answer(re.search('[a-f0-9]{64}', self.hook(2, cwd=self.base / 'linked'))[0])
+        self.hook(0, cwd=self.base / 'linked')
+
+    def test_combined_source_commit(self):
+        self.stage('lib.rs', 'pub fn sample() {}').write_text('')
+        self.git('config', 'core.autocrlf', 'input')
+        for cmd in ['git add . && git commit -m test', 'git commit -am test',
+                    'git commit --all', 'git commit -- lib.rs', 'git commit lib.rs']:
+            with self.subTest(cmd=cmd):
+                self.hook(0, cmd)
+        for mode in ['-p', '-i', '--interactive', '--patch']:
+            self.hook(2, 'git commit ' + mode)
+        self.stage('clippy.toml', 'x=false')
+        self.hook(2, 'git commit -am test')
+        self.answer(self.fingerprint())
+        self.hook(0, 'git add . && git commit -m test')
+
+    def test_ignored_and_raw_bytes(self):
+        (self.repo / '.gitignore').write_text('scripts/ignored\n')
+        (self.repo / 'scripts').mkdir()
+        (self.repo / 'scripts/ignored').write_text('ignored')
+        self.hook(0, 'git add . && git commit')
+        self.hook(0, 'git commit -a')
+        self.hook(2, 'git add -f . && git commit')
+        self.hook(2, 'git add --force . && git commit')
+        self.git('config', 'core.autocrlf', 'false')
+        self.stage('clippy.toml', 'x=true\r\n')
+        self.answer(self.fingerprint())
+        self.git('config', 'core.autocrlf', 'input')
+        self.hook(2, 'git commit -am test')
+        self.hook(0)
+
+    def test_worktree_safety(self):
+        cmd = 'git add . && git commit'
+        path = self.repo / 'clippy.toml'
+        path.chmod(0o755)
+        self.hook(2, cmd)
+        path.unlink()
+        self.hook(2, cmd)
+        path.symlink_to('Cargo.toml')
+        self.hook(2, cmd)
+        path.unlink()
+        path.write_text('x = true')
+        self.hook(0, cmd)
+        (self.repo / 'guard').mkdir()
+        untracked = self.repo / 'guard/new'
+        untracked.write_text('new')
+        self.hook(2, cmd)
+        untracked.unlink()
+        (self.repo / '.gitattributes').write_text('Cargo.toml filter=example\n')
+        self.git('config', 'filter.example.clean', 'touch ran')
+        self.hook(2, cmd)
+        self.assertFalse((self.repo / 'ran').exists())
+
+    def test_unsafe_index_selection(self):
+        (self.repo / 'clippy.toml').write_text('x=false')
+        for cmd in ['git commit -am test', 'git commit --all', 'git commit -- clippy.toml',
+                    'git commit clippy.toml', 'git add . && git commit',
+                    'GIT_INDEX_FILE=other git commit', 'git commit --pathspec-from-file=paths']:
+            with self.subTest(cmd=cmd):
+                self.hook(2, cmd)
+        self.hook(0, 'git commit --amend --no-edit')
+        self.hook(0, 'git commit -m "add a file"')
+        (self.repo / '.git/index').write_bytes(b'broken')
+        self.hook(2)
+
+    def test_renamed_clone(self):
+        self.repo = self.repo.rename(self.base / 'checkout')
+        self.git('rm', '-q', 'docket.toml')
+        self.stage('clippy.toml', 'x=false')
+        self.fingerprint()
+
+    def test_other_repo(self):
+        self.stage('docket.toml', 'prefix="other"')
+        self.commit('rename')
+        self.stage('Cargo.toml', 'invalid')
+        self.repo.rename(self.base / 'other')
+        self.hook(0, 'git commit -am test', self.base / 'other')
+        self.hook(0, 'git -C other commit', self.base)
+
+    def test_lint_semantics(self):
+        for text in [ROOT.replace('deny', 'warn'), ROOT.replace('unwrap_used = "deny"', ''),
+                     ROOT.replace('priority = -1', 'priority = 0'),
+                     ROOT.replace('[profile.release]', 'foo="allow"\n[profile.release]'),
+                     'workspace.lints.clippy.unwrap_used="allow"',
+                     'workspace = {lints={clippy={unwrap_used="allow"}}}',
+                     ROOT.replace('true', 'false'), ROOT.replace('true', '1'),
+                     ROOT + '[profile.dev.package.foo]\noverflow-checks=false',
+                     ROOT + '[dependencies]\nx="1"\n[lints]\nworkspace=true',
+                     'invalid = [']:
+            with self.subTest(text=text):
+                self.stage('Cargo.toml', text)
+                self.hook(2)
+        equivalent = '''workspace.lints.clippy = {all={priority=-1, level='warn'}, unwrap_used='deny'}
+profile.release.overflow-checks=true # same settings
+'''
+        self.stage('Cargo.toml', equivalent)
+        self.hook(0)
+        self.stage('member/Cargo.toml', '')
+        self.hook(2)
+        self.git('restore', '--staged', '--worktree', 'member/Cargo.toml')
+        self.git('rm', '-q', 'member/Cargo.toml')
+        self.hook(2)
+
+    def test_new_member(self):
+        self.stage('new/src/lib.rs', 'pub fn example() {}')
+        for text in ['', 'lints.workspace = 1', 'lints.workspace=false',
+                     MEMBER + 'extra=true', MEMBER + '[workspace.lints]',
+                     MEMBER + '[profile.test]\noverflow-checks=false']:
+            with self.subTest(text=text):
+                self.stage('new/Cargo.toml', text)
+                self.hook(2)
+        self.stage('new/Cargo.toml', MEMBER)
+        self.hook(0)
+
+    def test_dependencies(self):
+        for version in ['1', '2', None]:
+            deps = f'[dependencies]\nx="{version}"\n[target.\'cfg(unix)\'.dependencies]\ny="1"\n' if version else ''
+            workspace = f'[workspace.dependencies]\nz="{version}"' if version else ''
+            self.stage('Cargo.toml', ROOT + deps + workspace)
+            self.stage('member/Cargo.toml', MEMBER + deps)
+            self.stage('Cargo.lock', str(version))
+            self.hook(0)
+            self.commit('deps')
+
+    def test_source(self):
+        self.stage('src/lib.rs', '#[expect(clippy::float_arithmetic, reason = "pixels")]')
+        self.hook(0)
+
+    def test_tool_paths(self):
+        for path in ['clippy.toml', '.clippy.toml', 'rustfmt.toml', '.rustfmt.toml',
+                     'deny.toml', 'rust-toolchain', 'rust-toolchain.toml', 'mise.toml',
+                     '.mise.toml', '.cargo/config.toml', 'guard/lints.floor.toml',
+                     'guard/text-baseline.toml', 'scripts/sub/with\nnewline', '.github/workflows/test.yml']:
+            with self.subTest(path=path):
+                self.stage(path, 'key=1')
+                self.fingerprint()
+                self.commit('add')
+                self.stage(path, 'key=2')
+                self.fingerprint()
+                self.git('restore', '--staged', '--worktree', path)
+                self.git('rm', '-q', path)
+                self.fingerprint()
+                self.commit('delete')
+
+    def test_rename_copy_mode_and_symlink(self):
+        self.git('mv', 'clippy.toml', 'ordinary')
+        self.fingerprint()
+        self.commit('move')
+        self.stage('deny.toml', 'x = true')
+        self.fingerprint()
+        self.git('restore', '--staged', 'deny.toml')
+        self.git('mv', 'ordinary', 'clippy.toml')
+        self.fingerprint()
+        self.commit('move back')
+        self.git('update-index', '--chmod=+x', 'clippy.toml')
+        self.fingerprint()
+        (self.repo / 'clippy.toml').unlink()
+        (self.repo / 'clippy.toml').symlink_to('deny.toml')
+        self.git('add', 'clippy.toml')
+        self.fingerprint()
+        (self.repo / 'member/Cargo.toml').unlink()
+        (self.repo / 'member/Cargo.toml').symlink_to('../Cargo.toml')
+        self.git('add', 'member/Cargo.toml')
+        self.assertIn('regular file', self.hook(2))
+
+    def test_no_repo_programs(self):
+        self.stage('clippy.toml', 'x=false')
+        program = self.repo / 'docket'
+        program.write_text('#!/bin/sh\ntouch ran\n')
+        program.chmod(0o755)
+        self.env['PATH'] = f'{self.repo}:/usr/bin:/bin'
+        self.assertIn('installed docket', self.hook(2))
+        self.assertFalse((self.repo / 'ran').exists())
+        self.stage('clippy.toml', 'invalid')
+        self.assertNotIn('question new', self.hook(2))
+
+    def test_index_not_worktree(self):
+        self.stage('Cargo.toml', ROOT.replace('deny', 'allow')).write_text(ROOT)
+        self.assertIn('Cargo.toml', self.hook(2))
+        self.stage('Cargo.toml', ROOT + '[dependencies]\nfoo="1"').write_text('bad =')
+        self.hook(0)
+
+
+if __name__ == '__main__':
+    unittest.main()
