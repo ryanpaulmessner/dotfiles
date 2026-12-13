@@ -30,8 +30,17 @@ tasks:
   branch-ticket:test:
     cmd: python3 agents/claude-hooks/test_branch_ticket.py
 
+  backup:test:
+    desc: Run the Omarchy backup tests against scratch directories
+    status:
+      - test ! -d /usr/share/omarchy
+    cmd: python3 -B -m unittest discover -s backup
+
   run:
     deps:
+      - task: backup:test
+        silent: true
+
       - task: branch-ticket:test
         silent: true
 
