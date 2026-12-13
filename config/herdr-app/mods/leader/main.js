@@ -18,6 +18,8 @@ const ONCE = {
   p: ['tab.prev', {}],
   ',': ['tab.rename', {}],
   w: ['mod.open', { name: 'picker' }],
+  '[': ['mod.open', { name: 'copy' }],
+  ']': ['terminal.paste', {}],
 };
 
 export default class Leader extends View {
@@ -95,7 +97,7 @@ export default class Leader extends View {
         ? 'resize: ctrl-h j k l again · any other key ends'
         : this.sticky === 'swap'
           ? 'swap: H J K L again · any other key ends'
-          : 'h j k l move · s v split · z zoom · x close · c new tab · n p 1-9 tabs · , rename · w S go to';
+          : 'h j k l move · s v split · z zoom · x close · c new tab · n p 1-9 tabs · , rename · w S go to · [ copy · ] paste';
     return h_flex()
       .id('leader')
       .track_focus(this.handle)
