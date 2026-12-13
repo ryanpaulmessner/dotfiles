@@ -11,6 +11,12 @@ block() {
 
 [[ -z $command ]] && exit 0
 
+if [[ -f ${HOME:-}/.config/docket/require-merge-approval && $command == *gh* && $command == *merge* ]]; then
+  if ! reason="$(python3 -I "$(dirname "$0")/merge-approval.py" <<<"$input" 2>&1)"; then
+    block "${reason:-could not check merge approval.}"
+  fi
+fi
+
 # Exact destructive git operations. Keep this small; judgment-heavy git policy stays in AGENTS.md.
 # Agents may push a named feature branch to the same name: `git push [-u] <remote> <branch>:<branch>`.
 # The destination must be spelled out: with push.default=tracking/upstream, `git push origin <branch>`
