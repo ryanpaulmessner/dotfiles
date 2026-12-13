@@ -113,6 +113,20 @@ tasks:
       - task: banner
       - task: dot:sync
 
+  docket:install:
+    desc: Install docket from DOCKET_DIR (defaults to ~/dev/utils/docket)
+    env:
+      DOCKET_DIR: '{{.DOCKET_DIR | default (joinPath .HOME "dev/utils/docket")}}'
+    cmds:
+      - cmd: |
+          if [ ! -d "$DOCKET_DIR" ]; then
+            echo "Skipping docket install: checkout not found at $DOCKET_DIR (set DOCKET_DIR to override)"
+            exit 0
+          fi
+          # Use the Rust toolchain pinned in docket's mise.toml.
+          mise -C "$DOCKET_DIR" exec -- cargo install --path crates/docket-cli --locked
+        silent: true
+
   install:sudo-touch-id:
     desc: Sets up touch id as sufficient sudo permission
     summary: Sets up touch id as sufficient sudo permission
@@ -248,6 +262,12 @@ tasks:
 
           # Git hooks: lefthook must own the active hooks (core.hooksPath unset)
           echo "🪝 Git Hooks"
+          if command -v docket &>/dev/null; then
+            echo "  ✅ docket: $(command -v docket)"
+          else
+            echo "  ❌ docket: NOT FOUND (run 'task docket:install')"
+            FAILURES=$((FAILURES + 1))
+          fi
           HOOK="$(git rev-parse --git-path hooks/pre-commit)"
           if [[ -n "$(git config --get core.hooksPath)" ]]; then
             echo "  ❌ core.hooksPath is set to $(git config --get core.hooksPath); unset it and run 'lefthook install'"
