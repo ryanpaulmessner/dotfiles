@@ -86,6 +86,21 @@ includes:
     internal: true
 
 tasks:
+  backup-enable:
+    desc: Install and enable routine backup after the first verified manual run (Omarchy)
+    preconditions:
+      - test -d /usr/share/omarchy
+      - test -f "${XDG_CONFIG_HOME:-$HOME/.config}/routine-backup/config.toml"
+      - command -v restic && command -v rsync && command -v omarchy-notification-send
+    cmds:
+      - |
+          set -eu
+          units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+          install -Dm600 backup/routine.py "$HOME/.local/lib/routine-backup/routine.py"
+          install -Dm644 -t "$units" backup/routine-backup.service backup/routine-backup.timer
+          systemctl --user daemon-reload
+          systemctl --user enable --now routine-backup.timer
+
   install:
     desc: Install dotfiles
     summary: |

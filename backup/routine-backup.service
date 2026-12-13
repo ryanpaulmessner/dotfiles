@@ -1,0 +1,11 @@
+[Unit]
+Description=Verify encrypted home snapshots, vault copies and split media backup
+ConditionPathIsDirectory=/usr/share/omarchy
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/.local/lib/routine-backup/routine.py --apply
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=infinity
