@@ -1,0 +1,5 @@
+prefix = "dot"
+
+[docs]
+allow = []
+legacy = []
