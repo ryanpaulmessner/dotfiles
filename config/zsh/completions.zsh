@@ -35,6 +35,9 @@ done
 
 compinit -C
 
+# Register the optional zinitrc completion after the final compinit.
+(( $+functions[_cht] )) && compdef _cht cht.sh
+
 # Explicitly load task completion (autoload from fpath doesn't always work)
 if [[ -f ~/.cache/zsh/completions/_task ]]; then
   source ~/.cache/zsh/completions/_task
