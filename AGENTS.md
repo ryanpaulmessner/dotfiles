@@ -76,5 +76,6 @@ lefthook is the only hook runner (`lefthook.yml`; installed by `task install`/`t
 ## Tickets
 
 Use `docket` in dotfiles, skills, docket and form-engine. Other repos with `tickets/` keep foreman's ticket verbs until cutover.
+The `tickets` skill has the commands for both.
 Same verbs: `ready`, `show`, `new`, `update`, `note`, `close --reason`, `dep`, `check`, `doc path`.
 Run `task docket:install` to install from `~/dev/utils/docket` (override with `DOCKET_DIR`); run `docket check` after edits.
