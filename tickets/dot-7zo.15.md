@@ -13,6 +13,7 @@ labels: []
 created: 2026-12-13
 closed: null
 close_reason: null
+go: {"by":"owner","at":"2026-12-13T21:17:52.977580221Z"}
 ---
 
 Ryan accepted this in docket question docket-q-e08a7bc3400bafb7 (2026-12-13): pull requests showed no ticket in docket because small branches (docs/..., chore/...) left the id out.
