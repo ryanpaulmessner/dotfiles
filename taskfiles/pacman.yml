@@ -19,7 +19,7 @@ tasks:
       Installs the Arch packages from the package list with `omarchy pkg add`.
 
       This is idempotent and safe to run multiple times. It does nothing on
-      other platforms.
+      other platforms. An existing herdr-app on PATH is left unmanaged.
     platforms: ['linux']
     status:
       # only Omarchy; plain Arch is not supported
@@ -37,5 +37,12 @@ tasks:
             taplo-cli \
             tree \
             zsh
+      - cmd: |
+          # Preserve Herdr installs managed outside the package task.
+          if command -v herdr-app >/dev/null 2>&1; then
+            echo "⏭️  Herdr is already available; leaving it untouched"
+          else
+            omarchy pkg add herdr-app herdr-core
+          fi
       - cmd: |
           echo "✅ Omarchy packages installed/updated successfully"
