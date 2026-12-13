@@ -127,6 +127,14 @@ tasks:
           mise -C "$DOCKET_DIR" exec -- cargo install --path crates/docket-cli --locked
         silent: true
 
+  install:postgres-role:
+    desc: Create the local Postgres role with CREATEDB (Omarchy, run in your terminal for sudo)
+    status:
+      - '! test -d /usr/share/omarchy'
+    silent: true
+    cmds:
+      - bash scripts/postgres-role.sh install
+
   install:sudo-touch-id:
     desc: Sets up touch id as sufficient sudo permission
     summary: Sets up touch id as sufficient sudo permission
@@ -301,6 +309,7 @@ tasks:
           # Omarchy specific checks
           if [[ "$PLATFORM" == "omarchy" ]]; then
             echo "🏹 Omarchy Specific"
+            bash scripts/postgres-role.sh doctor
             for name in ghostty nvim tmux; do
               if [[ -L ~/.config/$name ]]; then
                 echo "  ✅ ~/.config/$name is linked to the dotfiles"
