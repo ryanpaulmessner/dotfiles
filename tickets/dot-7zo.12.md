@@ -2,7 +2,7 @@
 id: dot-7zo.12
 title: "Remove dead tmux helpers and the foreman restart alias"
 type: chore
-status: in_progress
+status: closed
 priority: 2
 parent: dot-7zo
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Dead tmux helpers, sesh config, muxconfig, coord and the airmux layout removed; tmux otherwise unchanged; merged as dotfiles PR #5."
 ---
 
 ## What to build
