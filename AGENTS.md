@@ -33,6 +33,8 @@ Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); p
   them: Omarchy's stock config, then `house.conf`, then untracked `config.local`. Omarchy's live theme loads
   last and sets the colors.
 - No terminal for `sudo` in an agent shell: packages need `pkexec` or the user's own terminal.
+- Once local Postgres is running, run `task install:postgres-role` in your own terminal (sudo). It creates the
+  login role with `CREATEDB` only if missing. `task doctor` checks it without sudo.
 - Use `task nvim:restore` (included in install and sync) to install pinned plugins. `Lazy! sync` updates pins,
   and even `Lazy! restore` can rewrite `config/nvim/lazy-lock.json` on first launch.
 
