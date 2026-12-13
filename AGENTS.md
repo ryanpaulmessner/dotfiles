@@ -37,7 +37,7 @@ Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); p
 
 ## Checks (all verified to run)
 
-- `task ci:run`: dprint format check, shellcheck, yamllint, typos, Lua syntax. Same as the pre-push hook.
+- `task ci:run`: dprint format check, shellcheck, yamllint, typos, Lua syntax. Also runs in the commit-msg hook.
 - `task ci:fmt:check` / `task fmt`: check / apply dprint formatting. shfmt is not run on `.zsh` (it corrupts zsh).
 - `task dot:leaks`: gitleaks over full history with `.gitleaks.toml`; `.gitleaksignore` is the history baseline.
 - `task doctor`: prerequisites, symlinks, and that lefthook owns the git hooks.
@@ -45,19 +45,14 @@ Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); p
 ## Git hooks
 
 lefthook is the only hook runner (`lefthook.yml`; installed by `task install`/`task sync` via `lefthook install`).
-`core.hooksPath` must stay unset — `bd init`/`bd hooks install` set it, so unset it afterwards.
+`core.hooksPath` must stay unset.
 
-- pre-commit: gitleaks on staged changes (default rules + `.ssh/` path rule), dprint on staged files, then
-  `.beads/hooks/pre-commit` (bd hook + house export of `.beads/issues.jsonl`, staged).
-- commit-msg: `cog verify` (conventional commits; `committed.toml` is not used by the hooks).
-- pre-push: `.beads/hooks/pre-push` and `task ci:run`. CI (`.github/workflows/ci.yml`) adds a gitleaks history scan.
+- pre-commit: gitleaks and dprint on staged files, then `docket check`.
+- commit-msg: `cog verify` (conventional commits) and `task ci:run`. CI adds a gitleaks history scan.
 
-## Beads (house mode)
+## Beads (legacy)
 
-Issues use prefix `dot`, embedded Dolt store, no server, no Dolt remote; `.beads/issues.jsonl` is the record that
-travels with the code. Never `bd dolt push/pull` or add remotes. Some bd commands (`init`, `dolt remote remove`)
-make their own git commits — check `git log` after them. `.codex/hooks.json` and `.agents/skills/beads/` are bd's
-Codex integration and are kept.
+`.codex/hooks.json` and `.agents/skills/beads/` still reference Beads. Never run `bd`.
 
 ## Pointers
 
@@ -66,8 +61,8 @@ Codex integration and are kept.
 - Install/bootstrap: README "Dependencies" and `installer/README.md`; plans in `docs/`; past sessions in
   `docs/sessions/`.
 
-<!-- BEGIN FOREMAN -->
 ## Tickets
 
-Use the globally linked `foreman` skill (`~/.agents/skills/foreman/SKILL.md`).
-<!-- END FOREMAN -->
+Use `docket` in dotfiles, skills and docket. Other repos with `tickets/` keep foreman's ticket verbs until cutover.
+Same verbs: `ready`, `show`, `new`, `update`, `note`, `close --reason`, `dep`, `check`, `doc path`.
+Run `task docket:install` to install from `~/dev/utils/docket` (override with `DOCKET_DIR`); run `docket check` after edits.

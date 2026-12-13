@@ -109,6 +109,8 @@ tasks:
       - task: brew:sync
       - task: apt:sync
       - task: pacman:sync
+      - task: :docket:install
+        if: test -d /usr/share/omarchy
       - task: bat:sync
       - task: tmux:plugins:install
       - task: gh:plugins:install
@@ -141,6 +143,8 @@ tasks:
       - task: brew:sync
       - task: apt:sync
       - task: pacman:sync
+      - task: :docket:install
+        if: test -d /usr/share/omarchy
       - task: bat:sync
       - task: tmux:sync
       - task: zinit:sync
