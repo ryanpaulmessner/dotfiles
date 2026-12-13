@@ -112,6 +112,7 @@ tasks:
       - task: :docket:install
         if: test -d /usr/share/omarchy
       - task: bat:sync
+      - task: :nvim:restore
       - task: tmux:plugins:install
       - task: gh:plugins:install
       # completions needs the tools to be installed
@@ -146,6 +147,7 @@ tasks:
       - task: :docket:install
         if: test -d /usr/share/omarchy
       - task: bat:sync
+      - task: :nvim:restore
       - task: tmux:sync
       - task: zinit:sync
       - task: gh:sync
