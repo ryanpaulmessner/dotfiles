@@ -1,0 +1,33 @@
+---
+id: dot-dev
+title: "Write the house workflow as an Open Factory Spec blueprint and decide what reads it"
+type: decision
+status: open
+priority: 2
+parent: null
+blocked_by: []
+related: []
+supersedes: []
+discovered_from: null
+labels: []
+created: 2026-12-13
+closed: null
+close_reason: null
+---
+
+## Question
+
+Nothing reads Open Factory Spec files or queues work for Herdr from them today: the coordinator session follows the `dispatch` skill by hand. What is the factory definition for the house workflow (spec, tickets, build, review, try-it, publish), and what reads it?
+
+## Direction from Ryan (2026-12-12)
+
+Probably end at a docket runner: a command that reads the blueprint, watches for ready tickets and launches Herdr builds stage by stage, writing each ticket's `stage`. Start smaller: the coordinator (the `dispatch` skill) or some scripts read the blueprint first; formalize into the docket runner after it has been used for a while.
+
+## To settle
+
+- The blueprint itself: stages, the worker and model per stage, where the human gates are. Research: builds/dot-vi4.4/report.md (what the spec requires; Warp's examples are not OFS 0.1).
+- Step one: what the skill or scripts read from the blueprint, and what stays prose.
+- What would trigger moving to a docket runner, and what that does to docket's 'no service' rule (docs/specs/docket.md in the docket repo lists a factory runtime as a non-goal, so it needs a spec change).
+- How this relates to one coordinator per initiative (dot-ie2).
+
+Not before the docket window exists.
