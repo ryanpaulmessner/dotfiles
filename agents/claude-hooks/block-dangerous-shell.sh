@@ -55,7 +55,8 @@ fi
 # Root AGENTS.md says rm is aliased to trash in the human shell. In agent shells, block bare rm so deletes
 # are explicit and reviewable. /usr/bin/rm remains possible when the user really asked for removal.
 # `hc rm <terminal>` removes a finished Herdr terminal, not a file: drop that exact form before the check.
-without_hc_rm="$(sed -E 's/(^|[;&|[:space:]])hc[[:space:]]+rm[[:space:]]+[A-Za-z0-9._\/-]+([[:space:]]*($|[;&|]))/\1\2/g' <<<"$command")"
+# The terminal may be a shell variable (`hc rm $t` in a loop).
+without_hc_rm="$(sed -E 's/(^|[;&|[:space:]])hc[[:space:]]+rm[[:space:]]+"?(\$\{?)?[A-Za-z0-9._\/-]+\}?"?([[:space:]]*($|[;&|]))/\1\3/g' <<<"$command")"
 # `git rm` removes tracked files, which git can restore: allow it, except with --force, which discards
 # uncommitted changes.
 if grep -Eq '(^|[;&|[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+rm([[:space:]][^;&|]*)?[[:space:]](--force|-[A-Za-z]*f[A-Za-z]*)([[:space:]]|$)' <<<"$command"; then
