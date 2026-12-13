@@ -24,8 +24,14 @@ tasks:
     desc: Runs yamllint on this repo
     cmd: yamllint --strict --config-file ./config/yamllint/config .
 
+  merge-approval:test:
+    cmd: python3 agents/claude-hooks/test_merge_approval.py
+
   run:
     deps:
+      - task: merge-approval:test
+        silent: true
+
       - task: lua:lint
         silent: true
 

@@ -11,7 +11,8 @@ block() {
 
 [[ -z $command ]] && exit 0
 
-if [[ -f ${HOME:-}/.config/docket/require-merge-approval && $command == *gh* && $command == *merge* ]]; then
+# Even the executable name can be split across quoted fragments.
+if [[ -f ${HOME:-}/.config/docket/require-merge-approval ]]; then
   if ! reason="$(python3 -I "$(dirname "$0")/merge-approval.py" <<<"$input" 2>&1)"; then
     block "${reason:-could not check merge approval.}"
   fi
@@ -46,7 +47,7 @@ fi
 if grep -Eq '(^|[;&|[:space:]])git[[:space:]]+branch[[:space:]]+-D([[:space:]]|$)' <<<"$command"; then
   block "git branch -D force-deletes branches."
 fi
-if grep -Eq '(^|[;&|[:space:]])git[[:space:]]+(checkout|restore)[[:space:]]+(\.|:\/|--source[=[:space:]])' <<<"$command"; then
+if grep -Eq '(^|[;&|[:space:]])git[[:space:]]+(checkout|restore)[[:space:]]+(\.|:/|--source[=[:space:]])' <<<"$command"; then
   block "broad git checkout/restore can discard local changes."
 fi
 

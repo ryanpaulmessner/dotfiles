@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 REPO = r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+"
+UNQUOTE = str.maketrans('', '', "'\"\\")
 PR = rf"https://github\.com/({REPO})/pull/([1-9][0-9]*)"
 ASK = ("Ask in the command's repo: docket question new --ticket TICKET --kind confirm "
        "--title 'Merge PR?' --ask 'Merge this pull request?' --recommend yes --evidence ")
@@ -85,16 +86,26 @@ def target(args, cwd):
 def check(command, cwd):
     # Keep newlines as command boundaries, including multiple merges in one tool call.
     command = command.replace('\\\n', '')
-    if not re.search(r'\bgh\b', command) or not re.search(r'\bpr\b', command):
-        return
-    if '`' in command:
-        raise ValueError('Run the merge separately without backticks.')
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=';&|()\n')
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=';&|()<>\n')
     lexer.whitespace = ' \t\r'
     lexer.whitespace_split = True
     lexer.commenters = ''
+    try:
+        tokens = list(lexer)
+    except ValueError as error:
+        # Unrelated shell text (e.g. a heredoc) need not be valid shlex input.
+        if not re.search(r'\bgh\b', command.translate(UNQUOTE)):
+            return
+        raise ValueError('Cannot parse command. Use gh pr merge with a literal PR URL.') from error
+
+    if '`' in command:
+        joined = ' '.join(tokens)
+        if all(re.search(pattern, joined) for pattern in (r'\bgh\b', r'\bpr\b', r'\bmerge\b')):
+            raise ValueError('Run gh pr merge separately without backticks.')
+
+    ambiguous_repo = False
     segment = []
-    for offset, token in enumerate([*lexer, ';']):
+    for offset, token in enumerate([*tokens, ';']):
         if not re.fullmatch(r'[;&|()\n]+', token):
             segment.append(token)
             continue
@@ -106,16 +117,29 @@ def check(command, cwd):
             cwd = os.path.realpath(os.path.join(cwd, words[1]))
             continue
         if any(w in ('cd', 'pushd', 'popd') or w.startswith(('GH_REPO=', 'GH_HOST=', 'GIT_DIR=')) for w in words):
-            raise ValueError('Ambiguous repository. Run the merge separately in its repo.')
+            ambiguous_repo = True
         for i, word in enumerate(words):
-            if re.search(r'\bgh\s+pr\s+merge\b', word):
-                raise ValueError('Run the merge directly, not inside a shell string.')
+            if re.search(r'\bgh\s+pr\s+merge\b', word.translate(UNQUOTE)):
+                raise ValueError('Run gh pr merge directly, not inside a shell string.')
             if os.path.basename(word) != 'gh':
                 continue
             tail = words[i+1:]
+            # A computed subcommand could be a merge. Never expand it to find out.
+            args = iter(tail)
+            for arg in args:
+                if arg in ('-R', '--repo', '--hostname'):
+                    next(args, None)
+                elif arg.startswith('-') or arg == 'pr':
+                    continue
+                elif '$' in arg or '`' in arg:
+                    raise ValueError('Use literal subcommands, e.g. gh pr merge with a PR URL.')
+                else:
+                    break
             if 'merge' not in tail or 'pr' not in tail:
                 continue
             pos = tail.index('pr')
+            if ambiguous_repo or any('$' in arg or '`' in arg for arg in tail[:pos]):
+                raise ValueError('Ambiguous repository. Run the merge separately in its repo.')
             if tail[pos:pos+2] != ['pr', 'merge']:
                 raise ValueError('Use gh pr merge with an explicit pull request.')
             if any('$' in arg for arg in tail):
