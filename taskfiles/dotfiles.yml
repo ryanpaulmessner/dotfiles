@@ -195,6 +195,21 @@ tasks:
           ln -s -f "$(realpath ./{{.FILE}})" ~/.{{.FILE}}
 
       - cmd: |
+          # Agent rules live outside ~/.config: the shared instructions at the root of ~/dev
+          # (CLAUDE.md and friends there are links to AGENTS.md) and Claude Code's global hooks.
+          if [ -d "$HOME/dev" ]; then
+            ln -s -f "$(realpath ./agents/dev-root/AGENTS.md)" "$HOME/dev/AGENTS.md"
+          fi
+          hooks="$HOME/.claude/hooks"
+          if [ -L "$hooks" ] || [ ! -e "$hooks" ]; then
+            mkdir -p "$HOME/.claude"
+            ln -s -f -n "$(realpath ./agents/claude-hooks)" "$hooks"
+          else
+            echo "⚠️  Not linking Claude hooks: $hooks is a real directory. Move it away and re-run." >&2
+          fi
+        silent: true
+
+      - cmd: |
           # Per-platform link set. Omarchy ships its own config for some tools:
           #   skip    - not used there, or Omarchy's version is kept
           #   replace - ours wins; Omarchy's directory is moved to a timestamped backup
