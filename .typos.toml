@@ -19,6 +19,9 @@ ZVM_VI_OPPEND_CURSOR = "ZVM_VI_OPPEND_CURSOR"
 
 [files]
 extend-exclude = [
+  # ticket records and research reports quote real names (databases, sockets, folders) verbatim
+  "tickets/**",
+  "builds/**",
   "Brewfile.lock.json",
   "iterm/xterm-256color-italic.terminfo",
   "iterm/xterm-256color-italic.ti",
