@@ -2,7 +2,7 @@
 id: dot-7zo.11
 title: "Editor variables open Neovim in Herdr and in tmux"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: dot-7zo
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Editor variables route to a Herdr pane, the tmux popup, or the current terminal; verified in real terminals; merged as dotfiles PR #5. Ticket's expected failing baseline was not reproduced; nvr override in tmux left as is."
 ---
 
 ## What to build
