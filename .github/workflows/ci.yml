@@ -75,15 +75,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install ASDF
-        uses: asdf-vm/actions/setup@v1
-
-      - name: ASDF Plugin Add
-        run: |
-          asdf plugin add neovim https://github.com/richin13/asdf-neovim.git
-
-      - name: ASDF Install
-        uses: asdf-vm/actions/install@v1
+      - name: Install Neovim
+        uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
 
       - name: Run Diagnostics Check
         run: |
@@ -120,7 +116,10 @@ jobs:
         # yamllint disable-line rule:line-length
         uses: codespell-project/actions-codespell@2391250ab05295bddd51e36a8c6295edb6343b0e
         with:
-          skip: docs
+          # tickets/ and builds/ are working notes, as in .typos.toml
+          skip: docs,tickets,builds
+          # `fo` is a key binding in KEYBINDINGS.md
+          ignore_words_list: fo
 
   brewfile-lint:
     name: 'Lint: Brewfile'

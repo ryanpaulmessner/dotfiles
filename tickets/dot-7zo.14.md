@@ -2,7 +2,7 @@
 id: dot-7zo.14
 title: "Omarchy package task installs Herdr"
 type: task
-status: open
+status: in_progress
 priority: 2
 parent: dot-7zo
 blocked_by: []
