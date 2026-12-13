@@ -54,6 +54,14 @@ For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup
 - `task dot:leaks`: gitleaks over full history with `.gitleaks.toml`; `.gitleaksignore` is the history baseline.
 - `task doctor`: prerequisites, symlinks, and that lefthook owns the git hooks.
 
+## Claude shell hook
+
+Ask the owner through `docket question new`. Don't pass `--owner`, write approvals directly or drive owner
+controls in the running window. `agents/claude-hooks/docket-owner.py` checks literal shell commands against
+`repos` in the user's `docket/config.toml` (XDG config home). Linked worktrees share Git's common directory.
+For owner tests use an unregistered Git repo and separate XDG config and runtime directories. Unknown targets
+are refused. This deters mistakes; it isn't proof of identity and can't see inside arbitrary programs or file tools.
+
 ## Git hooks
 
 lefthook is the only hook runner (`lefthook.yml`; installed by `task install`/`task sync` via `lefthook install`).

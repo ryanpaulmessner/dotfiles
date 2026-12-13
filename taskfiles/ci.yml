@@ -30,6 +30,9 @@ tasks:
   branch-ticket:test:
     cmd: python3 agents/claude-hooks/test_branch_ticket.py
 
+  docket-owner:test:
+    cmd: python3 agents/claude-hooks/test_docket_owner.py
+
   backup:test:
     desc: Run the Omarchy backup tests against scratch directories
     status:
@@ -42,6 +45,9 @@ tasks:
         silent: true
 
       - task: branch-ticket:test
+        silent: true
+
+      - task: docket-owner:test
         silent: true
 
       - task: merge-approval:test
