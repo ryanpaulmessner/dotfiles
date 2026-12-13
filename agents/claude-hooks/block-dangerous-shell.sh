@@ -10,6 +10,7 @@ block() {
 }
 
 [[ -z $command ]] && exit 0
+python3 -I "$(dirname "$0")/docket-owner.py" <<<"$input" 2>/dev/null || block 'Owner action or unclear target: ask the owner through a docket question.'
 
 # Even the executable name can be split across quoted fragments.
 if [[ -f ${HOME:-}/.config/docket/require-merge-approval ]]; then
