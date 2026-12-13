@@ -2,7 +2,7 @@
 id: dot-ttt.30
 title: "Media metadata and subtitles"
 type: task
-status: open
+status: closed
 priority: 2
 parent: dot-ttt
 blocked_by: ["dot-ttt.28"]
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: ["wayfinder:task"]
 created: 2026-11-23
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Done in substance: film and TV info, the full music tag pass and its backup. Subtitles continue daily on their own; about 2,200 tracks have no local cover art and are not being chased. Owner's decision in dot-q-0257f00a42f093fe."
 ---
 
 ## Question

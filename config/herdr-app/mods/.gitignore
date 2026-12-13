@@ -1,3 +1,8 @@
-# Herdr writes these type files into every mod folder
-*.d.ts
-jsconfig.json
+*
+!/.gitignore
+!/copy/
+!/leader/
+!/copy/main.js
+!/copy/mod.json
+!/leader/main.js
+!/leader/mod.json

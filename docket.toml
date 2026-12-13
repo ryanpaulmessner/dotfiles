@@ -1,5 +1,5 @@
 prefix = "dot"
 
 [docs]
-allow = []
+allow = ["config/herdr-app/AGENTS.local.md"]
 legacy = []

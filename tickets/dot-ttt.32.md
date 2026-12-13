@@ -1,0 +1,34 @@
+---
+id: dot-ttt.32
+title: "Routine backup: media drive, vault mirror and home folder, scheduled and verified"
+type: task
+status: open
+priority: 1
+parent: dot-ttt
+blocked_by: []
+related: []
+supersedes: []
+discovered_from: null
+labels: []
+created: 2026-12-13
+closed: null
+close_reason: null
+---
+
+## Why
+No routine backup exists (checked 2026-12-13: no timer or service). The two backup drives and the vault's encrypted mirror were last refreshed by hand on 2026-11-24, and the media server adds files daily, so they drift. Named as open in dot-ttt.19 and dot-ttt.30. Owner approved filing this in dot-q-0257f00a42f093fe.
+
+## Earlier decisions that still hold
+- Both backup SSDs hold a full backup of the media library, plus the vault mirror and home folder backups (2026-11-23).
+- Only the encrypted form of the vault is ever copied; the vault is never opened by the backup.
+- Backups are additive unless the owner approves a deletion.
+
+## Acceptance
+- [ ] A scheduled job (systemd user timer) copies the media drive to both backup drives, mirrors the vault's encrypted store, and backs up the home folder, with an exclude list the owner has seen
+- [ ] Each run verifies what it copied and writes a short log; a missing drive or a failed run raises a desktop notification, and success is quiet
+- [ ] Nothing is deleted from a backup without an explicit, separate approval; the job says what it would delete
+- [ ] A restore of one file from each backup has been tried and written down
+- [ ] The owner has seen one real run's summary
+
+## Ask first
+The schedule, the home folder exclude list, and anything that deletes. The builder reads folder names and sizes only: it does not open personal files or the vault.

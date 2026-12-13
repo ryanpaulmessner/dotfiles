@@ -24,7 +24,7 @@ Tool state written through a `~/.config/<tool>` symlink lands in the repo: add i
 Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); plain Arch is unsupported.
 
 - `dot:symlink` has a per-platform list: on Omarchy it skips `btop`, `hammerspoon`, `lazygit`, `wezterm` and
-  replaces Omarchy's `ghostty`, `nvim`, `tmux` (original moved to `~/.config/<tool>.bak.<timestamp>`). A real
+  replaces `ghostty`, `nvim`, `tmux`, `herdr`, `herdr-app`, `herdr-core` (original moved to `~/.config/<tool>.bak.<timestamp>`). A real
   directory that is on neither list is left alone with a warning, on every platform.
 - mise, not asdf: the asdf tasks are skipped and `task mise:sync` installs `.tool-versions`. `mise install`
   fails on yamllint until `uv` is installed, so the task installs `uv` first.
@@ -35,6 +35,13 @@ Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); p
 - No terminal for `sudo` in an agent shell: packages need `pkexec` or the user's own terminal.
 - Use `task nvim:restore` (included in install and sync) to install pinned plugins. `Lazy! sync` updates pins,
   and even `Lazy! restore` can rewrite `config/nvim/lazy-lock.json` on first launch.
+
+## Herdr
+
+`herdr-app` with herdr-core (`hc`) is primary; `herdr` is the unused multiplexer. Ask before the first link:
+close the app first. On Omarchy, `rsync` preserves state without replacing repo files. Track the app's settings,
+keys, local notes, programs and personal mods/layouts/themes, core config and templates, and `herdr/config.toml`.
+For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup), then `AGENTS.local.md`.
 
 ## Checks (all verified to run)
 
