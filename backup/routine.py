@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import time
 import tomllib
@@ -109,6 +110,18 @@ def vault(config, root, apply, stamp):
     src, dest = f'{source}/', 'vault-cipher/'
     extra = (0, 0)
     if target.exists():
+        # --backup-dir protects displaced files, not an empty directory that
+        # rsync replaces with a file. Reject type changes before copying.
+        for directory, dirs, files in os.walk(source):
+            relative = Path(directory).relative_to(source)
+            for name in dirs + files:
+                entry = relative / name
+                try:
+                    current = (target / entry).lstat()
+                except FileNotFoundError:
+                    continue
+                if stat.S_IFMT(current.st_mode) != stat.S_IFMT((source / entry).lstat().st_mode):
+                    raise Failure('cipher-type-conflict')
         extra = rsync(root, ['--dry-run', '--ignore-existing', dest, src])
     options = ['--backup', f'--backup-dir=../{versions}'] if apply else ['--dry-run']
     count, size = rsync(root, [*options, src, dest])
@@ -339,7 +352,7 @@ def run(config, state, apply):
 
 def main():
     os.umask(0o077)
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args()
     config_dir = Path(os.getenv('XDG_CONFIG_HOME') or Path.home() / '.config')

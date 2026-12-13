@@ -46,6 +46,22 @@ class BackupTest(unittest.TestCase):
         self.assertNotIn(str(self.root), out.getvalue())
         return status, out.getvalue()
 
+    def test_apply_cannot_be_abbreviated(self):
+        with (patch('sys.argv', ['routine', '--a']), patch.object(routine, 'run') as run,
+              patch.object(Path, 'open', return_value=io.BytesIO()),
+              patch.object(routine.os, 'umask'), contextlib.redirect_stderr(io.StringIO()),
+              self.assertRaises(SystemExit) as exc):
+            routine.main()
+        self.assertEqual(2, exc.exception.code)
+        run.assert_not_called()
+
+    def test_cipher_never_replaces_a_directory_with_a_file(self):
+        conflict = self.a / 'vault-cipher/gocryptfs.conf'
+        conflict.mkdir(parents=True)
+        status, log = self.run_job()
+        self.assertEqual(1, status, log)
+        self.assertTrue(conflict.is_dir())
+
     def test_wrong_id_skips_only_that_drive_and_notifies(self):
         self.config['drives'][0]['uuid'] = 'unexpected'
         status, log = self.run_job()
