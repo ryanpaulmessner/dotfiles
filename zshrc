@@ -105,9 +105,10 @@ esac
 # Rust/Cargo binaries are added by config/zsh/rust.zsh or via cargo itself
 
 
-# Prompt: Starship (https://starship.rs). Its config is ~/.config/starship.toml; on Omarchy
-# that is the one Omarchy ships, which uses the terminal palette and follows the system theme.
+# Prompt: Starship (https://starship.rs), configured in config/starship/starship.toml.
+# It uses only the terminal's 16 named colours, so it follows the terminal theme.
 if (( $+commands[starship] )); then
+  [[ -r ~/.config/starship/starship.toml ]] && export STARSHIP_CONFIG=~/.config/starship/starship.toml
   eval "$(starship init zsh)"
 else
   echo "⚠️  starship is not installed; using the plain zsh prompt."
