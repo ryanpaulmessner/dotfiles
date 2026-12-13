@@ -227,7 +227,12 @@ tasks:
           replace=""
           if [ -d /usr/share/omarchy ]; then
             skip="btop hammerspoon lazygit wezterm"
-            replace="ghostty nvim tmux"
+            replace="ghostty nvim tmux herdr herdr-app herdr-core"
+            app="$HOME/.config/herdr-app"
+            if [ ! -L "$app" ] && [ -S "$app/herdr-app.sock" ]; then
+              echo 'Close Herdr before linking its config.' >&2
+              exit 1
+            fi
           fi
 
           for folder in ./config/*; do
@@ -253,9 +258,17 @@ tasks:
             case " $replace " in
               *" $name "*)
                 backup="$target.bak.$(date +%Y%m%d%H%M%S)"
+                case "$name" in
+                  herdr|herdr-app|herdr-core)
+                    # Keep runtime state alongside our files, not over them. In particular,
+                    # the old mods/{leader,copy} links must not replace their own targets.
+                    rsync -rl --ignore-existing --exclude=.git --exclude=.gitignore \
+                      --exclude=herdr-app.sock "$target/" "$source_path/" || exit 1
+                    ;;
+                esac
                 echo "Symlinking $name (existing config moved to $backup)..."
-                mv "$target" "$backup"
-                ln -s "$source_path" "$target"
+                mv "$target" "$backup" || exit 1
+                ln -s "$source_path" "$target" || exit 1
                 ;;
               *)
                 echo "⚠️  Not linking $name: $target is a real directory. Move it away and re-run to link it." >&2
