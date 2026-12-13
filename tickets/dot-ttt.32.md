@@ -32,3 +32,6 @@ No routine backup exists (checked 2026-12-13: no timer or service). The two back
 
 ## Ask first
 The schedule, the home folder exclude list, and anything that deletes. The builder reads folder names and sizes only: it does not open personal files or the vault.
+
+## Notes
+- 2026-12-13 user: 2026-12-13: built and merged-ready (pull request pending). Owner decisions: nightly 03:30 with catch-up (dot-q-74db4d874dd2f8c5); media split across both drives, home and vault on both (dot-q-591f1e3458bad41e); home encrypted with restic, proposed excludes (dot-q-c6804725f132d894). Open: owner installs restic, fixes one unreadable item, creates passphrase and markers, first real run, restore drill from each drive, then enables the timer. Not verified by the build: real home backup, restic check, timer, notification.

@@ -2,7 +2,7 @@
 id: dot-ttt.33
 title: "Omarchy setup creates the Postgres role for the user"
 type: task
-status: open
+status: closed
 priority: 2
 parent: dot-ttt
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "task install:postgres-role creates the role when missing (owner's terminal, sudo) and is a no-op here; doctor warns when missing; tests and task ci:run pass."
 ---
 
 ## Problem
