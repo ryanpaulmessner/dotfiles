@@ -17,13 +17,6 @@ python3 -I "$(dirname "$0")/docket-owner.py" <<<"$input" 2>/dev/null || {
   block 'Owner action or unclear target: ask the owner through a docket question.'
 }
 
-# Even the executable name can be split across quoted fragments.
-if [[ -f ${HOME:-}/.config/docket/require-merge-approval ]]; then
-  if ! reason="$(python3 -I "$(dirname "$0")/merge-approval.py" <<<"$input" 2>&1)"; then
-    block "${reason:-could not check merge approval.}"
-  fi
-fi
-
 # Exact destructive git operations. Keep this small; judgment-heavy git policy stays in AGENTS.md.
 # Agents may push a named feature branch to the same name: `git push [-u] <remote> <branch>:<branch>`.
 # The destination must be spelled out: with push.default=tracking/upstream, `git push origin <branch>`
@@ -61,7 +54,7 @@ fi
 # are explicit and reviewable. /usr/bin/rm remains possible when the user really asked for removal.
 # Parse from the hook directory so mise/asdf finds the pinned shfmt even outside this repo.
 if ! reason="$(
-  python3 -I - "$0" 3<<<"$command" 2>&1 <<'PY'
+  python3 -I - "$0" 3<<<"$input" 2>&1 <<'PY'
 import json
 import os
 from pathlib import Path
@@ -106,7 +99,7 @@ option_values = {
 }
 
 
-def wrapped(program, rest, raw):
+def wrapped(program, rest, raw, shell):
     while rest and rest[0].startswith('-'):
         flag = rest.pop(0)
         if flag == '--':
@@ -127,11 +120,13 @@ def wrapped(program, rest, raw):
         # These wrappers normally pass a joined command string to a shell.
         parse(' '.join(rest))
         return raw
-    check(rest, raw[-len(rest):])
+    check(rest, raw[-len(rest):], shell)
     return raw[:-len(rest)]  # The nested command has already checked its own arguments.
 
 
-def check(args, raw):
+def check(args, raw, shell):
+    if merge:
+        merge(args, shell)
     name, *rest = args
     if name == 'rm':
         sys.exit(bare)
@@ -156,7 +151,7 @@ def check(args, raw):
         for i, arg in enumerate(args):
             if i >= start and arg in ('-exec', '-execdir', '-ok', '-okdir'):
                 end = next((j for j in range(i + 1, len(args)) if args[j] in (';', '+')), len(args))
-                check(args[i + 1:end], raw[i + 1:end])
+                check(args[i + 1:end], raw[i + 1:end], shell)
                 start = end + 1
     elif program in ('sh', 'bash', 'zsh', 'dash', 'ksh'):
         while rest and rest[0].startswith('-'):
@@ -171,7 +166,7 @@ def check(args, raw):
     elif program == 'eval':
         parse(' '.join(rest))
     elif program in option_values:
-        raw = wrapped(program, rest, raw)
+        raw = wrapped(program, rest, raw, shell)
 
     # Preserve the old conservative refusal for unquoted arguments, including
     # commands consumed by wrappers we don't recognize. Quoted data is exempt.
@@ -179,7 +174,7 @@ def check(args, raw):
         sys.exit(bare)
 
 
-def parse(text):
+def parse(text, shell=True):
     source = text.encode()
     for dialect in ('bash', 'zsh'):
         try:
@@ -196,20 +191,31 @@ def parse(text):
         if node.get('Type') == 'CallExpr' and node.get('Args'):
             args = node['Args']
             raw = [source[a['Pos']['Offset']:a['End']['Offset']].decode() for a in args]
-            check([word(a['Parts']) for a in args], raw)
+            check([word(a['Parts']) for a in args], raw, shell)
         return node
 
     if json.loads(tree, object_hook=visit).get('Type') != 'File':
         raise ValueError
 
 
+merge = None
 try:
     with open(3) as stream:
-        command = stream.read()
+        payload = json.load(stream)
+    tool = payload['tool_input']
+    command = tool.get('command') or tool['cmd']
     plain = command.replace('\\\n', '').translate(str.maketrans('', '', "'\"\\"))
-    if re.search(r'\brm\b', plain):
-        parse(command)
+    # Literal words may be split across quotes. Computed subcommands also need inspection.
+    if (re.search(r'\bgh\b', plain) and ('merge' in plain or '$' in plain or '`' in plain)
+            and (Path.home() / '.config/docket/require-merge-approval').is_file()):
+        import runpy
+        approval = runpy.run_path(str(hook_dir / 'merge-approval.py'))
+        merge = approval['checker'](command, payload.get('cwd') or os.getcwd())
+    if merge or re.search(r'\brm\b', plain):
+        parse(command, shell=False)
 except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError, RecursionError):
+    if merge:
+        approval['refuse']('Cannot parse command. Use gh pr merge with a literal PR URL.')
     sys.exit('could not parse shell command for removal checks.')
 PY
 )"; then
