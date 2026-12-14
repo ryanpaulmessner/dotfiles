@@ -2,7 +2,7 @@
 id: dot-dev
 title: "Write the house workflow as an Open Factory Spec blueprint and decide what reads it"
 type: decision
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-14
+close_reason: "Owner picked close (dot-q-d5e9c9a3cfb5a5af): the workflow blueprint stays a checklist the coordinator follows by hand and no runner is built. Blueprint merged in pull request 48; the five-decision trial is recorded in builds/dot-dev/loop.md with no mistake recurring."
 ---
 
 ## Question

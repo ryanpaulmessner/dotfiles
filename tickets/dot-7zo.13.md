@@ -2,7 +2,7 @@
 id: dot-7zo.13
 title: "Track Herdr's user-owned config in dotfiles"
 type: feature
-status: open
+status: closed
 priority: 2
 parent: dot-7zo
 blocked_by: []
@@ -11,9 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
-go: {"by":"owner","at":"2026-12-13T21:17:54.739161291Z"}
+closed: 2026-12-14
+close_reason: "No build needed after the owner's link migration: per-file links replaced the whole-folder links this ticket describes (pull requests 59 and 70), so box 1 no longer applies. Verified 2026-12-14: tracked Herdr files are linked; live proof passed (owner changed a setting in the app: settings.json is still a link and the change shows as a diff to the tracked file, no other Herdr file in git status); telemetry off, theme omarchy; AGENTS.local.md and the AGENTS.md Herdr section exist; task dot:leaks clean; task doctor and the link check pass."
 ---
 
 ## What to build
