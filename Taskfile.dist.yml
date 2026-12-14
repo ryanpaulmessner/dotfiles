@@ -48,29 +48,14 @@ includes:
     aliases: [github]
     taskfile: ./taskfiles/github.yml
 
-  go:
-    taskfile: ./taskfiles/go.yml
-
-  lint:
-    taskfile: ./taskfiles/lint.yml
-
   darwin:
     taskfile: ./taskfiles/darwin.yml
 
   nvim:
     taskfile: ./taskfiles/nvim.yml
 
-  node:
-    taskfile: ./taskfiles/node.yml
-
-  python:
-    taskfile: ./taskfiles/python.yml
-
   rust:
     taskfile: ./taskfiles/rust.yml
-
-  zig:
-    taskfile: ./taskfiles/zig.yml
 
   shell:
     aliases: [sh]
@@ -105,6 +90,10 @@ tasks:
     cmds:
       - task: banner
       - task: dot:sync
+
+  claude:hooks:
+    desc: Merge the tracked Claude Code hooks into user settings
+    cmd: python3 scripts/claude-hooks.py
 
   docket:install:
     desc: Install docket from DOCKET_DIR (defaults to ~/dev/utils/docket)
@@ -255,6 +244,12 @@ tasks:
             echo "  ✅ Core dotfiles are symlinked"
           else
             echo "  ⚠️  Dotfiles not yet symlinked (run 'task install')"
+          fi
+          echo ""
+
+          echo "Claude Code hooks"
+          if ! python3 scripts/claude-hooks.py --check; then
+            FAILURES=$((FAILURES + 1))
           fi
           echo ""
 
