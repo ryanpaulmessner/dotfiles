@@ -47,7 +47,7 @@ Here are some details about my setup:
   - [Claude Code](https://github.com/coder/claudecode.nvim) — AI coding assistant integration
   - [GitHub Copilot](https://github.com/github/copilot.vim) & [Code Companion](https://github.com/olimorris/codecompanion.nvim) — AI assistance
 - **Modern CLI Tools**: [ripgrep](https://github.com/BurntSushi/ripgrep), [fd](https://github.com/sharkdp/fd), [bat](https://github.com/sharkdp/bat), [fzf](https://github.com/junegunn/fzf), [zoxide](https://github.com/ajeetdsouza/zoxide), [lazygit](https://github.com/jesseduffield/lazygit)
-- **Git Workflow**: [Conventional Commits](https://www.conventionalcommits.org/), [Lefthook](https://github.com/evilmartians/lefthook), [Release Please](https://github.com/googleapis/release-please)
+- **Git Workflow**: [Conventional Commits](https://www.conventionalcommits.org/), [Lefthook](https://github.com/evilmartians/lefthook)
 
 ## Screenshots
 
@@ -158,16 +158,7 @@ I don't recommend using other people's dotfiles, at least not when you're just s
 
 ## Ended up cloning anyway?
 
-My dotfiles are now automatically versioned and contain a [Changelog](./CHANGELOG.md)! The main branch will be continuously updated, and you can use git tags to check out specific versions.
-
-> :warning: notice how I said automatically version and not semantically
-> versioned. While I do try to keep a good git hygiene, and the versioning script
-> follows conventional commits to determine the semantic version, I may still
-> introduce a breaking change without a warning (these are my personal dotfiles
-> after all :). The best course of action might be to have an independent fork
-> and follow the changelog.
-
-Releases and versioning is done using [Release Please](https://github.com/googleapis/release-please), GitHub Actions, and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+These dotfiles can change without warning. Review the Git history before updating your fork. The [changelog](./CHANGELOG.md) covers past releases only.
 
 ---
 
@@ -232,7 +223,7 @@ For more details on the bootstrap architecture, see [installer/README.md](./inst
 
 # Development
 
-- This repo uses conventional commits for versioning and automated releases
+- The `commit-msg` hook checks commit messages against Conventional Commits.
 - Git hooks are automatically installed by `task install` (via lefthook)
 
 ---
