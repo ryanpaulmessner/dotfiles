@@ -65,6 +65,15 @@ controls in the running window. `agents/claude-hooks/docket-owner.py` checks lit
 For owner tests use an unregistered Git repo and separate XDG config and runtime directories. Unknown targets
 are refused. This deters mistakes; it isn't proof of identity and can't see inside arbitrary programs or file tools.
 
+## Claude Stop hook
+
+`agents/claude-hooks/recorded-asks.py` reminds coordinators once when they end a turn with a question in prose.
+File the ask with `docket question new` or cite an open question ID from this repo. The hook checks successful
+Bash calls since the last prompt. `DOCKET_ASK_VERBS` takes comma-separated verbs (default `question new`).
+
+A Herdr `role=coordinator` label or a configured docket main checkout qualifies. Without Herdr only the checkout
+counts. Ticket labels, builds, linked worktrees, subagents and `stop_hook_active` continuations are excluded.
+
 ## Git hooks
 
 lefthook is the only hook runner (`lefthook.yml`; installed by `task install`/`task sync` via `lefthook install`).
@@ -78,7 +87,8 @@ lefthook is the only hook runner (`lefthook.yml`; installed by `task install`/`t
 `agents/claude-hooks/block-sensitive-commit.sh` calls `lint-approval.py` for literal Git commits. In docket,
 stage lint changes separately. The hook compares the index to HEAD, including lint tables and profile overflow
 checks in every `Cargo.toml`. Dependency-only edits pass. For `-a`, paths or a preceding `git add`, protected
-files must already match the index byte for byte. Interactive commits are refused.
+files must already match the index byte for byte. Interactive commits are refused. If the hook cannot determine
+which directory a commit targets, run the commit separately with a literal path instead of a shell variable.
 
 On refusal, review the staged diff. In the printed command, replace both `TICKET` placeholders with your ticket ID
 and explain what changes and why above the fingerprint. File the question in docket's main checkout.

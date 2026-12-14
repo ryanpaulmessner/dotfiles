@@ -36,6 +36,9 @@ tasks:
   docket-owner:test:
     cmd: python3 agents/claude-hooks/test_docket_owner.py
 
+  recorded-asks:test:
+    cmd: python3 agents/claude-hooks/test_recorded_asks.py
+
   dangerous-shell:test:
     cmd: python3 agents/claude-hooks/test_dangerous_shell.py
 
@@ -55,6 +58,9 @@ tasks:
 
       - task: docket-owner:test
       - task: dangerous-shell:test
+        silent: true
+
+      - task: recorded-asks:test
         silent: true
 
       - task: merge-approval:test

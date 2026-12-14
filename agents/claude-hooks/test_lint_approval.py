@@ -145,6 +145,13 @@ else:
         self.answer(self.fingerprint())
         self.hook(0)
 
+    def test_unresolved_commit_directory(self):
+        self.env.pop('D', None)
+        message = self.hook(2, 'D=$(mktemp -d); git -C $D/atlas commit')
+        self.assertIn("commit's target directory could not be determined from the command", message)
+        self.assertIn('separate command with a literal path', message)
+        self.assertNotIn('Errno', message)
+
     def test_targets(self):
         self.stage('clippy.toml', 'x=false')
         for cmd in ['cd docket && git commit', 'git -C docket commit --amend',
