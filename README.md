@@ -35,7 +35,6 @@ Here are some details about my setup:
 - **Term Prompt**: [Starship](https://starship.rs)
 - **Terminal Multiplexer**: [Tmux](https://github.com/tmux/tmux)
 - **Shell History**: [zsh-histdb](https://github.com/larkery/zsh-histdb) — SQLite-based command history
-- **Session Manager**: [airmux](https://github.com/dermoumi/airmux) — Rust-powered tmux session manager
 - **Automation**: [Task](https://taskfile.dev/) — Modern task runner for all operations
 - **Version Management**: [asdf](https://asdf-vm.com/) — Multi-language runtime manager
 - **Editor**: [Neovim](https://github.com/neovim/neovim/) (nightly)
@@ -235,7 +234,6 @@ For more details on the bootstrap architecture, see [installer/README.md](./inst
 
 - This repo uses conventional commits for versioning and automated releases
 - Git hooks are automatically installed by `task install` (via lefthook)
-- To start development use [airmux](https://github.com/dermoumi/airmux) (alias `mux`) inside the project directory
 
 ---
 
