@@ -57,6 +57,23 @@ For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup
 - `task dot:leaks`: gitleaks over full history with `.gitleaks.toml`; `.gitleaksignore` is the history baseline.
 - `task doctor`: prerequisites, symlinks, and that lefthook owns the git hooks.
 
+## Agent hooks
+
+`task dot:symlink` links the scripts but does not register them. `task claude:hooks` (also in install and sync)
+merges `agents/claude-hooks.json` into `~/.claude/settings.json`. It owns only the exact command strings in
+that fragment. `task doctor` checks for drift. Run these from the main checkout. Restart Claude Code after changes.
+
+| Script | Claude Code | pi house-guard |
+| --- | --- | --- |
+| `block-dangerous-shell.sh` | PreToolUse Bash | bash |
+| `block-sensitive-commit.sh` | PreToolUse Bash | bash |
+| `recorded-asks.py` | Stop | none |
+| `check-file.py` in skills | none | edit and write via `docket-owner.py` |
+
+The shell guard calls `docket-owner.py`, `branch-ticket.py` for pushes and `merge-approval.py` when enabled.
+The commit guard calls `lint-approval.py`. Don't register these helpers separately. Bash guards fail closed:
+if a script goes missing or times out (15 seconds), repair the installation from a human terminal.
+
 ## Claude shell hook
 
 Ask the owner through `docket question new`. Don't pass `--owner`, write approvals directly or drive owner

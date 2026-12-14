@@ -126,6 +126,7 @@ tasks:
       - task: pacman:sync
       - task: :docket:install
         if: test -d /usr/share/omarchy
+      - task: :claude:hooks
       - task: bat:sync
       - task: :nvim:restore
       - task: tmux:plugins:install
@@ -161,6 +162,7 @@ tasks:
       - task: pacman:sync
       - task: :docket:install
         if: test -d /usr/share/omarchy
+      - task: :claude:hooks
       - task: bat:sync
       - task: :nvim:restore
       - task: tmux:sync
