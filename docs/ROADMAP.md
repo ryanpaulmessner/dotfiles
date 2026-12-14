@@ -801,19 +801,7 @@ keys = {
 ### Category 6: Documentation & Learning 📚
 
 #### 6.1 Tmux Plugin Keybindings Cheatsheet
-**Status**: ⬜ Not created
-**Effort**: 30 minutes
-**Impact**: LOW - Better discoverability
-
-**Tmux Plugins Currently Installed** (but keybindings unknown):
-- tmux-sessionist
-- tmux-copycat
-- tmux-thumbs (prefix + F)
-- extrakto (prefix + TAB)
-- tmux-ff (prefix + P for pane finder)
-- better-vim-tmux-resizer (Alt+hjkl)
-
-**Create**: `/home/rpmessner/.dotfiles/docs/tmux-keybindings.md`
+**Status**: Documented in [KEYBINDINGS.md](../KEYBINDINGS.md#tmux), including tmux-ff and Extrakto.
 
 #### 6.2 Snippet Usage Guide
 **Status**: ⬜ Not created (pending snippet implementation)
