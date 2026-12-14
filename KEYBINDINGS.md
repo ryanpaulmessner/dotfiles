@@ -229,15 +229,6 @@ Run `task tmux:plugins:install` inside tmux from the dotfiles directory.
 | `<leader>ya`    | Yank entire file          |
 | `<leader>yA`    | Yank file to clipboard    |
 
-### Testing (vim-test)
-
-| Binding         | Action                    |
-|-----------------|---------------------------|
-| `<leader>tn`    | Test nearest              |
-| `<leader>tf`    | Test file                 |
-| `<leader>ts`    | Test suite                |
-| `<leader>tl`    | Test last                 |
-
 ### Motion (Flash)
 
 | Binding           | Action                  |
