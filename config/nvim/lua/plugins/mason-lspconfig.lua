@@ -12,6 +12,7 @@ return {
     },
   },
   opts = {
+    automatic_enable = { exclude = require("config.lsp").excluded_servers },
     ensure_installed = {
       "clangd",
     },
