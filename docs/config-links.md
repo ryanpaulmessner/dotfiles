@@ -41,5 +41,8 @@ BASH
 
 Omarchy refresh copies over regular Ghostty and tmux entry files, not their linked house configs. After a
 refresh, compare any local changes and rerun the helper to restore the entry files. Herdr refresh skips linked
-keys. On macOS use the same migration without `herdr` in the loop: the multiplexer folder still links there,
-and Ghostty and tmux link their files directly instead of using refresh-safe copies.
+keys. On macOS, Ghostty and tmux link their files directly instead of using refresh-safe copies.
+
+Neither platform manages the old `herdr` multiplexer. If `~/.config/herdr` still links to the removed
+checkout folder, save that link outside `~/.config` before the loop. Recover any needed config from the
+previous Git revision. Leave the stock Omarchy directory alone.

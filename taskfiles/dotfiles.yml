@@ -245,10 +245,10 @@ tasks:
           #   skip    - not used there, or Omarchy's version is kept
           #   replace - ours wins; Omarchy's directory is moved to a timestamped backup
           # File-managed tools never enter the folder loop, even on macOS.
-          skip="ghostty tmux herdr-app herdr-core"
+          skip="ghostty tmux herdr-app herdr-core herdr"
           replace=""
           if [ -d /usr/share/omarchy ]; then
-            skip="$skip herdr btop hammerspoon lazygit wezterm"
+            skip="$skip btop hammerspoon lazygit wezterm"
             replace="nvim"
           fi
 

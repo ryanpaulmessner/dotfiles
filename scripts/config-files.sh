@@ -61,7 +61,6 @@ manage() {
 
 # A skip cannot retire an old directory link. Don't leave an unsafe layout unnoticed.
 for tool in herdr-core herdr; do
-  if [[ $tool == herdr && ! -d /usr/share/omarchy ]]; then continue; fi
   if [[ $mode == plan ]]; then
     echo "skip $tool"
   elif [[ -L $config/$tool ]]; then

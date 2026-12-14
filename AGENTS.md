@@ -46,7 +46,7 @@ Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); p
 `herdr-app` with herdr-core (`hc`) is primary. Ask the owner to close the app before changing its links.
 Link each tracked app file (settings, keys, local notes and personal mod files); keep state and generated files
 in the real app directory. Leave core unlinked until it has shared config. The unused `herdr` multiplexer
-keeps Omarchy defaults; its repo folder remains for macOS.
+is unmanaged on both platforms. Leave Omarchy's stock config alone.
 For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup), then `AGENTS.local.md`.
 
 `coord [name|path]` (in `aliases`) starts or focuses a repo's coordinator by calling the skills repo's
