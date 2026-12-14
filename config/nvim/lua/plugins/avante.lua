@@ -1,7 +1,7 @@
 return {
   "yetone/avante.nvim",
   event = "VeryLazy",
-  version = false, -- set this if you want to always pull the latest change
+  tag = "v0.3.1", -- Later releases require mega.cmdparse and mega.logging.
   opts = {
     -- Provider configuration
     provider = "ollama",
@@ -9,7 +9,9 @@ return {
     system_prompt = "You are an expert coding assistant. Always analyze the current file and project context before responding. Pay attention to the programming language and framework being used.",
     providers = {
       ollama = {
-        ["local"] = true,
+        is_env_set = function()
+          return require("avante.providers.ollama").check_endpoint_alive()
+        end,
         endpoint = "http://127.0.0.1:11434",
         model = "qwen2.5-coder:1.5b",
         timeout = 30000,
@@ -83,7 +85,7 @@ return {
       list_opener = "copen",
     },
   },
-  -- if you want to build from source then do `make BUILD_FROM_SOURCE=true`
+  -- v0.3.1 builds the native modules from source with Cargo.
   build = "make",
   dependencies = {
     "nvim-treesitter/nvim-treesitter",
