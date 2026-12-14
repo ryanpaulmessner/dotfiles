@@ -223,7 +223,7 @@ def step(done, order):
     return next((effect for effect, ready in transitions if ready and effect not in done), None)
 
 
-def offer_password_file(settings, data, config, stack):
+def offer_password_file(settings, lock, data, config, stack):
     print('password_file is a placeholder. Use an absolute file path under home, outside both vault folders.')
     confirm('Save password_file as a file named passphrase beside config.toml?')
     private(settings.parent, stat.S_IFDIR | 0o700, 'the settings folder for password_file')
@@ -247,7 +247,8 @@ def offer_password_file(settings, data, config, stack):
     fcntl.flock(replacement, fcntl.LOCK_EX | fcntl.LOCK_NB)
     replacement.write(updated)
     replacement.flush()
-    if settings.read_bytes() != data:
+    private(settings, stat.S_IFREG | 0o600)
+    if not os.path.samefile(lock.fileno(), settings) or settings.read_bytes() != data:
         stop('The private config changed. Restart the guide.')
     path.replace(settings)
     return updated
@@ -272,7 +273,11 @@ def guide(settings, state, data, config):
     while effect := step(done, order):
         match effect:
             case 'password':
-                password_file(config, progress)
+                try:
+                    password_file(config, progress)
+                except (OSError, ValueError):
+                    stop('Check password_file: use a regular file (0600) in a private folder (0700) '
+                         'you own, without symlinks. Check that you can access the folder.')
             case 'repository-0' | 'repository-1':
                 index = int(effect[-1])
                 stage(4 + order.index(index), f'Prepare backup drive {index + 1} for encrypted snapshots.')
@@ -309,7 +314,7 @@ def main():
         data = lock.read()
         config = tomllib.loads(data.decode())
         if re.fullmatch(r'<[^<>]*>', str(config.get('password_file'))):
-            data = offer_password_file(settings, data, config, stack)
+            data = offer_password_file(settings, lock, data, config, stack)
         else:
             routine.exclusions(config)
         guide(settings, state, data, config)

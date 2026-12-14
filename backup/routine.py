@@ -174,7 +174,7 @@ def restic(config, root, apply):
                 if re.search(rb'"message_type"\s*:\s*"error"', line):
                     errors += 1
                     # Keep one extra distinct name to signal truncation, but count every error.
-                    if len(items) <= ITEM_LIMIT:
+                    if args[0] == 'backup' and len(items) <= ITEM_LIMIT:
                         with contextlib.suppress(ValueError, AttributeError):
                             item = json.loads(line).get('item')
                             if isinstance(item, str) and item and item not in items:
@@ -389,7 +389,8 @@ def run(config, state, apply, *, interactive=False):
                 if len(home_items) > ITEM_LIMIT:
                     print(f'Only the first {ITEM_LIMIT} unreadable items are shown.')
                 print('If these items should belong to you, use sudo to take ownership. '
-                      'Otherwise, to skip them, add their paths relative to home to exclude in config.toml.')
+                      'To skip them instead, add their paths relative to home to exclude in config.toml. '
+                      'Changing config.toml starts a new setup record; inspect existing repositories first.')
             media(config, apply, job)
         logs = sorted(p for p in state.iterdir() if re.fullmatch(r'run-\d{8}T\d{6}\.\d{6}Z\.log', p.name))
         for old in logs[:-30]:

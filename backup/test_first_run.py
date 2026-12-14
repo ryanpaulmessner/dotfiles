@@ -154,6 +154,24 @@ esac''')
         self.assertIn('0600', out)
         self.assertNotIn(self.password.name, out)
 
+    def test_password_file_parent_is_not_a_directory(self):
+        self.install()
+        self.password.touch()
+        self.config.write_text(self.config.read_text().replace(str(self.password), str(self.password / 'hidden')))
+        out = self.guide('y 1 y', 1)
+        self.assertIn('password_file', out)
+        self.assertIn('0700', out)
+        self.assertNotIn('hidden', out)
+
+    def test_default_requires_private_settings_folder(self):
+        self.install()
+        original = self.config.read_text().replace(str(self.password), '<placeholder>')
+        self.config.write_text(original)
+        self.config.parent.chmod(0o755)
+        out = self.guide('y y', 1)
+        self.assertIn('0700', out)
+        self.assertEqual(original, self.config.read_text())
+
     def test_preview_lists_unreadable_items_only_in_guide(self):
         self.install()
         for i in range(6):
