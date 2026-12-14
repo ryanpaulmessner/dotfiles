@@ -41,11 +41,11 @@ This makes sure you find the real problem so your fix can actually solve it.
   `/verify-before-claiming` before reporting implementation done. Expensive deterministic NEVERs are enforced
   by Claude hooks in `~/.claude/hooks/`; prose rules here are memory, not enforcement.
 
-## Environment (WSL2 / Ubuntu)
+## Environment (Omarchy and macOS)
 
 - `rm` is aliased to `trash` and **fails in the agent shell — use `/usr/bin/rm`** for throwaway deletes.
-- Keep projects in `/home`, not `/mnt/c` (speed). `fd`, `rg`, `bat`, `lazygit` are available.
-- WoW client lives on `/mnt/e/World of Warcraft/`; Windows clipboard = `/mnt/c/Windows/system32/clip.exe`.
+- `fd`, `rg`, `bat`, `lazygit` are available.
+- Check the WoW workspace instructions for the local client path.
 - Secrets live in `~/.ssh/` — never put a secret file's path or value in any tracked file.
 - `~/.zshrc`, `~/.gitconfig`, `~/.aliases` and `~/.config/<tool>` are symlinks into `~/dev/dotfiles` (pushed to GitHub). Secrets, key paths and machine-specific lines go in the untracked `~/.zshrc.local`, `~/.gitconfig.local` or `~/.aliases.local`.
 - Claude global hooks block bare `rm`, destructive git operations, any `git push` that is not a named feature branch, and commits whose staged

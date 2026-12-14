@@ -1,8 +1,7 @@
 # AGENTS.md — dotfiles
 
-Ryan's dotfiles (fork of dkarter/dotfiles): zsh, tmux, Neovim, Ghostty, git, driven by Task (`taskfiles/`) and asdf
-(`.tool-versions`). Platforms: Windows 11 + WSL2 Ubuntu, macOS, and Omarchy (dual-boot on the WSL machine). `CLAUDE.md` is a symlink to this
-file — edit `AGENTS.md`.
+Platforms: Omarchy and macOS. Task (`taskfiles/`) configures zsh, tmux, Neovim, Ghostty and git.
+Omarchy uses mise and macOS uses asdf for `.tool-versions`. `CLAUDE.md` is a symlink to this file — edit `AGENTS.md`.
 
 ## These files are live
 
@@ -23,8 +22,7 @@ Tool state written through a `~/.config/<tool>` symlink lands in the repo: add i
 
 Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); plain Arch is unsupported.
 
-- `dot:symlink` has a per-platform list: on Omarchy it skips `btop`, `hammerspoon` and `lazygit` and
-  replaces `ghostty`, `nvim`, `tmux`, `herdr`, `herdr-app`, `herdr-core` (original moved to `~/.config/<tool>.bak.<timestamp>`). A real
+- On Omarchy, `dot:symlink` skips `btop`, `hammerspoon` and `lazygit`. It replaces `ghostty`, `nvim`, `tmux`, `herdr`, `herdr-app`, `herdr-core` (original moved to `~/.config/<tool>.bak.<timestamp>`). A real
   directory that is on neither list is left alone with a warning, on every platform.
 - mise, not asdf: the asdf tasks are skipped and `task mise:sync` installs `.tool-versions`. `mise install`
   fails on yamllint until `uv` is installed, so the task installs `uv` first.

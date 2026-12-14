@@ -29,7 +29,7 @@ This is my personal collection of configuration files.
 
 Here are some details about my setup:
 
-- **OS**: Ubuntu (WSL2) / macOS / [Omarchy](https://omarchy.org/)
+- **OS**: [Omarchy](https://omarchy.org/) or macOS
 - **Shell**: [zsh](https://www.zsh.org/) with [zsh-vi-mode](https://github.com/jeffreytse/zsh-vi-mode) for vim-like editing
 - **Terminal**: [Ghostty](https://ghostty.org/) with [shared settings](./config/ghostty/). Homebrew installs it on macOS 13 or later.
 - **Term Prompt**: [Starship](https://starship.rs)
