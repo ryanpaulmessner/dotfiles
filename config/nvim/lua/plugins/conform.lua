@@ -37,9 +37,6 @@ return {
       go = { "gofmt", "goimports" },
       -- zig
       zig = { "zigfmt" },
-      -- ruby
-      ruby = { "rubocop" },
-      eruby = { "erb_format" },
       -- toml
       toml = { "taplo" },
       -- terraform
