@@ -16,6 +16,8 @@ import routine
 
 
 TIMER = 'routine-backup.timer'
+BACKUP_OK = 'First backup verified.\n'
+RESTORE_OK = 'Full check passed; restored test file matched.\n'
 
 
 def stage(number, purpose):
@@ -141,11 +143,8 @@ def prepare(config, index, progress):
         print('Repository initialized.')
 
 
-def backup(config, state, progress):
+def preview(config, state, progress):
     stage(6, 'Preview the changes before writing the first backup.')
-    if (progress / 'backup').exists():
-        print('First backup already verified.')
-        return
     sample = Path.home() / f'.routine-backup-test-{progress.name}'
     print('Home exclusions: unlocked view, encrypted store, password file, plus:')
     for pattern in config['exclude']:
@@ -158,25 +157,25 @@ def backup(config, state, progress):
         stop('The restore test file changed. Inspect it before continuing.')
     if routine.run(config, state, False, interactive=True):
         stop('Preview incomplete. Fix the failed job above before restarting the guide.')
+
+
+def backup(config, state, progress):
     print('Review the counts and available space above. Changed media files are replaced in place.')
     confirm('Write and verify the backup on both drives?')
     if routine.run(config, state, True, interactive=True):
         stop('Backup incomplete. Fix the failed job above before restarting the guide.')
-    record(progress / 'backup', sample.name)
+    record(progress / 'backup', BACKUP_OK)
 
 
 def drill(config, index, progress):
     receipt = progress / f'restored-{index}'
-    if receipt.exists():
-        print(f'Drive {index + 1}: full check and restore already passed.')
-        return
     sample = Path.home() / f'.routine-backup-test-{progress.name}'
     confirm(f'Drive {index + 1}: run the full check and restore the test file in memory?')
     with routine.mounted(config['drives'][index]) as root:
         restic(config, root, 'check', '--read-data')
         if restic(config, root, 'dump', 'latest', str(sample)) != (progress.name + '\n').encode():
             stop('Restore mismatch. Inspect the backup before continuing.')
-    record(receipt, 'Full check passed; restored test file matched.\n')
+    record(receipt, RESTORE_OK)
     print(f'Drive {index + 1}: restored file matches.')
 
 
@@ -185,20 +184,7 @@ def scheduled():
                for verb in ('is-enabled', 'is-active'))
 
 
-def guide(settings, state):
-    data = settings.read_bytes()
-    config = tomllib.loads(data.decode())
-    routine.exclusions(config)
-    progress = state / 'first-run' / hashlib.sha256(data).hexdigest()[:20]
-    order = choose_drives(config, progress)
-    password_file(config, progress)
-    for number, index in enumerate(order, 4):
-        stage(number, f'Prepare backup drive {index + 1} for encrypted snapshots.')
-        prepare(config, index, progress)
-    backup(config, state, progress)
-    stage(7, 'Read every pack and verify a restore from each drive.')
-    for index in order:
-        drill(config, index, progress)
+def schedule(settings, data):
     stage(8, 'Schedule nightly backups at 03:30 with catch-up at login.')
     if not scheduled():
         print('The timer needs setup.')
@@ -210,6 +196,70 @@ def guide(settings, state):
             stop('Check the timer: systemctl --user status routine-backup.timer')
     print('Backup verified, both restores passed, timer enabled and active.')
     subprocess.run(['systemctl', '--user', 'list-timers', TIMER], check=True)
+
+
+# A successful effect adds its name to done. Only repository, backup and
+# restore receipts survive a restart: an unfinished backup needs a fresh preview.
+REPOSITORIES = {'repository-0', 'repository-1'}
+RESTORES = {'restored-0', 'restored-1'}
+
+
+def step(done, order):
+    if ('backup' in done and not REPOSITORIES <= done) or (done & RESTORES and 'backup' not in done):
+        return 'inconsistent'
+    first, second = order
+    transitions = (
+        ('password', True),
+        (f'repository-{first}', 'password' in done),
+        (f'repository-{second}', f'repository-{first}' in done),
+        ('preview', REPOSITORIES <= done and 'backup' not in done),
+        ('backup', 'preview' in done),
+        (f'restored-{first}', 'backup' in done),
+        (f'restored-{second}', f'restored-{first}' in done),
+        ('timer', RESTORES <= done),
+    )
+    return next((effect for effect, ready in transitions if ready and effect not in done), None)
+
+
+def guide(settings, state):
+    data = settings.read_bytes()
+    config = tomllib.loads(data.decode())
+    routine.exclusions(config)
+    progress = state / 'first-run' / hashlib.sha256(data).hexdigest()[:20]
+    order = choose_drives(config, progress)
+    done = {key for key in REPOSITORIES if (progress / key).is_file()}
+    for key in RESTORES | {'backup'}:
+        receipt = progress / key
+        if os.path.lexists(receipt):
+            private(receipt, stat.S_IFREG | 0o600)
+            if receipt.read_text() != (BACKUP_OK if key == 'backup' else RESTORE_OK):
+                stop('Inconsistent setup records. Inspect the first-run directory before continuing.')
+            done.add(key)
+    if 'backup' in done:
+        print('First backup already verified.')
+    for index in order:
+        if f'restored-{index}' in done:
+            print(f'Drive {index + 1}: full check and restore already passed.')
+    while effect := step(done, order):
+        match effect:
+            case 'password':
+                password_file(config, progress)
+            case 'repository-0' | 'repository-1':
+                index = int(effect[-1])
+                stage(4 + order.index(index), f'Prepare backup drive {index + 1} for encrypted snapshots.')
+                prepare(config, index, progress)
+            case 'preview':
+                preview(config, state, progress)
+            case 'backup':
+                backup(config, state, progress)
+            case 'restored-0' | 'restored-1':
+                stage(7, 'Check all backup data and verify a restore.')
+                drill(config, int(effect[-1]), progress)
+            case 'timer':
+                schedule(settings, data)
+            case _:
+                stop('Inconsistent setup records. Inspect the first-run directory before continuing.')
+        done.add(effect)
 
 
 def main():

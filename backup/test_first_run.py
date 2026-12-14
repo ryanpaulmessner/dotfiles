@@ -1,4 +1,3 @@
-import os
 import shutil
 import subprocess
 import tempfile
@@ -115,6 +114,14 @@ esac''')
         self.assertIn('Next 03:30', out)
         self.assertIn('timer enabled and active', self.guide('y'))
         self.assertEqual(['applied', 'applied'], (self.root / 'actions').read_text().splitlines())
+
+    def test_stale_restore_cannot_enable_timer(self):
+        self.install()
+        self.guide('y 2 y y y y y y y n')
+        receipt, = (self.root / 'state').rglob('backup')
+        receipt.unlink()
+        self.assertIn('Inconsistent setup', self.guide('y y y y', 1))
+        self.assertFalse((self.root / 'enabled').exists())
 
     def test_missing_drive_stops_before_writes(self):
         self.install()
