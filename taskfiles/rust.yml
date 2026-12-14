@@ -30,7 +30,6 @@ tasks:
       - cargo install bottom
       - cargo install du-dust
       - cargo install lolcrab
-      - cargo install airmux
       - asdf reshim rust
 
   cache:

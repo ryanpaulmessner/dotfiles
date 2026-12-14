@@ -9,7 +9,7 @@ The dotfiles installation uses a **two-phase architecture**:
 ### Phase 1: Bootstrap (This Directory)
 Handles system-level prerequisites that are required before Task can run:
 - OS detection and validation
-- System package managers (Homebrew, apt)
+- System package managers (Homebrew, pacman)
 - Essential system packages
 - ASDF version manager
 - Platform-specific system configuration
@@ -30,8 +30,7 @@ Handles all application-level installation and configuration:
 installer/
 ├── platforms/          # Platform-specific bootstrap scripts
 │   ├── darwin.sh      # macOS setup (Homebrew, system preferences, apps)
-│   ├── omarchy.sh     # Omarchy setup (pacman packages, default terminal)
-│   └── ubuntu.sh      # Ubuntu setup (apt packages, system libraries)
+│   └── omarchy.sh     # Omarchy setup (pacman packages, default terminal)
 └── lib/               # Shared utilities and libraries
     ├── detect-os.sh   # OS detection and platform normalization
     └── shared.sh      # Cross-platform setup (ASDF, tmux terminfo)
@@ -41,18 +40,15 @@ installer/
 
 1. **`setup.sh`** (repository root)
    - Sources `lib/detect-os.sh` to detect OS and set `$PLATFORM` variable
-   - Runs `lib/shared.sh` for cross-platform prerequisites
+   - Rejects unsupported systems before running `lib/shared.sh` for shared prerequisites
    - Routes to platform-specific script based on `$PLATFORM`:
      - `platforms/darwin.sh` for macOS
-     - `platforms/ubuntu.sh` for Ubuntu
      - `platforms/omarchy.sh` for Omarchy
    - Calls `task install` to complete installation
 
 2. **`lib/detect-os.sh`**
    - Detects operating system using `uname`
-   - Normalizes to `$PLATFORM` variable: `darwin`, `ubuntu` or `omarchy`
-   - Validates platform support (errors on unsupported systems)
-   - Exports: `$OS`, `$DIST`, `$DISTRO_BASE`, `$PLATFORM`, `$KERNEL`, `$MACH`
+   - Sets `$PLATFORM` to `darwin`, `omarchy` or `unsupported`
 
 3. **`lib/shared.sh`**
    - Installs tmux terminfo for proper terminal support
@@ -66,17 +62,10 @@ installer/
    - Disables macOS press-and-hold, enables key repeat
    - Installs Homebrew if missing
    - Installs Task (go-task) via Homebrew
-   - Runs `task brew:sync` to install all Brewfile packages
+   - Runs `task brew:sync` to install Brewfile packages, including Ghostty (requires macOS 13 or later)
    - Installs sudo-touchid for Touch ID sudo authentication
    - Installs TerminalVim and BTop applications
    - Configures file handlers for TerminalVim
-
-   **`platforms/ubuntu.sh`** (Ubuntu):
-   - Installs all required system packages via apt
-   - Includes development libraries for Ruby, Python, Node.js, Erlang
-   - Installs build tools, compilers, and system utilities
-   - Compatible with Ubuntu 24.04 LTS and later
-   - Works on bare metal and WSL2
 
    **`platforms/omarchy.sh`** (Omarchy):
    - Installs Task (Arch names the binary `go-task`; links it as `~/.local/bin/task`)
@@ -85,9 +74,7 @@ installer/
 
 ## Supported Platforms
 
-- **macOS** (darwin) - Homebrew packages, asdf for `.tool-versions` and Ghostty as the target terminal. Unverified on a Mac.
-- **Ubuntu** - 24.04 LTS and later, fully supported
-- **Debian** - Detected as Ubuntu for compatibility
+- **macOS** (darwin) - Homebrew installs Ghostty. Runtime versions come from `.tool-versions` via asdf. Unverified on a Mac.
 - **Omarchy** - Supported (detected by `/usr/share/omarchy`; plain Arch is not)
 - **Other Linux** - Not supported
 
@@ -131,7 +118,7 @@ task sync
 
 ### Bootstrap Phase Dependencies
 - **macOS**: Git and, if asdf is missing, GitHub SSH access. The installer sets up Homebrew.
-- **Ubuntu**: apt package manager (pre-installed)
+- **Omarchy**: pacman (pre-installed)
 
 ### Installed by Bootstrap
 - ASDF version manager
@@ -153,16 +140,13 @@ task sync
 ## Troubleshooting
 
 ### "Unsupported platform detected"
-Only macOS, Ubuntu and Omarchy are supported. Check `$PLATFORM` output for detected OS.
+Only macOS and Omarchy are supported. Check `$PLATFORM` output for detected OS.
 
 ### "command not found: brew" (after darwin.sh)
 The Homebrew installation requires restarting your shell or sourcing the shellenv.
 
 ### ASDF installation fails
 Ensure you have git installed and SSH keys configured for GitHub access.
-
-### Ubuntu package installation fails
-Run `sudo apt update` before installation. Ensure you're on Ubuntu 24.04 or later.
 
 ## Historical Context
 

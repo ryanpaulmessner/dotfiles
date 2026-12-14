@@ -227,9 +227,6 @@ alias hostsconfig='sudo nvim /etc/hosts'
 alias zshconfig="vim -o ~/.zshrc && source ~/.zshrc"
 alias gitconfig="vim ~/.gitconfig"
 
-# tmux
-alias mux='airmux'
-
 # coord [name|path]: start or focus the Herdr coordinator for a repo.
 # No argument: the repo of the current folder. A name is a repo in the docket config (coord docket).
 coord() {
