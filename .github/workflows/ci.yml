@@ -117,7 +117,7 @@ jobs:
         uses: codespell-project/actions-codespell@2391250ab05295bddd51e36a8c6295edb6343b0e
         with:
           # tickets/ and builds/ are working notes, as in .typos.toml
-          skip: docs,tickets,builds
+          skip: docs,tickets,builds,questions,steps
           # `fo` is a key binding in KEYBINDINGS.md; `NEVERs` is a term in the agent instructions
           ignore_words_list: fo,nevers
 
