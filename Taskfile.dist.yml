@@ -48,29 +48,14 @@ includes:
     aliases: [github]
     taskfile: ./taskfiles/github.yml
 
-  go:
-    taskfile: ./taskfiles/go.yml
-
-  lint:
-    taskfile: ./taskfiles/lint.yml
-
   darwin:
     taskfile: ./taskfiles/darwin.yml
 
   nvim:
     taskfile: ./taskfiles/nvim.yml
 
-  node:
-    taskfile: ./taskfiles/node.yml
-
-  python:
-    taskfile: ./taskfiles/python.yml
-
   rust:
     taskfile: ./taskfiles/rust.yml
-
-  zig:
-    taskfile: ./taskfiles/zig.yml
 
   shell:
     aliases: [sh]
