@@ -96,6 +96,7 @@ Platform-specific installers ([installer/platforms/](./installer/platforms/)) ha
 **macOS** ([darwin.sh](./installer/platforms/darwin.sh)):
 - Installs Homebrew (if needed)
 - Runs `brew bundle` using [Brewfile](./Brewfile)
+- Installs Ghostty via Homebrew and uses asdf for `.tool-versions`. This setup is unverified on a Mac.
 - Configures macOS-specific settings (key repeat, TouchID, etc.)
 
 **Omarchy** ([omarchy.sh](./installer/platforms/omarchy.sh)):
@@ -173,16 +174,13 @@ Use this when:
 - You've modified the Taskfile installation logic
 
 ### `task sync`
-Synchronize and update existing configurations without full reinstallation:
+After pulling changes, run this from the checkout:
 ```sh
 task sync
 ```
 
-Use this for:
-- Daily/weekly updates (`git pull && task sync`)
-- Updating tool versions from `.tool-versions`
-- Refreshing symlinks after configuration changes
-- Quick updates without reinstalling everything
+Sync relinks configs, updates tools from `.tool-versions`, installs Git hooks and restores pinned Neovim plugins.
+It also runs the package task for your platform: `brew:sync` on macOS or `pacman:sync` on Omarchy.
 
 ### `task -l`
 List all available tasks and their descriptions:
@@ -198,11 +196,11 @@ Shows specialized tasks like:
 
 ## Command Comparison
 
-| Command | Bootstrap (System Packages) | Orchestration (Tools/Config) | Use Case |
+| Command | System packages | Tools and configuration | Use case |
 |---------|----------------------------|------------------------------|----------|
 | `./setup.sh` | ✅ Runs platform installer | ✅ Full installation | Fresh machine setup |
-| `task install` | ❌ Assumes already done | ✅ Full installation | Re-run after bootstrap |
-| `task sync` | ❌ No | 🔄 Updates only | Daily updates (`git pull && task sync`) |
+| `task install` | Runs platform package tasks | Full installation | Re-run after bootstrap |
+| `task sync` | Runs platform package tasks | Updates tools and relinks configs | After `git pull` |
 
 **Platform-specific sync tasks:**
 - `task brew:sync` - Update macOS Homebrew packages (macOS only)

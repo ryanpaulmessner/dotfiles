@@ -113,14 +113,7 @@ M.setup = function()
         color = active,
       },
     },
-    lualine_b = {
-      {
-        "navic",
-        color_correction = "static",
-        navic_opts = nil,
-        separator = { right = " " },
-      },
-    },
+    lualine_b = {},
     lualine_c = {},
     lualine_x = {
       -- show available plugin updates

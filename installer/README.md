@@ -52,7 +52,7 @@ installer/
 
 3. **`lib/shared.sh`**
    - Installs tmux terminfo for proper terminal support
-   - Installs ASDF version manager (required for Task and other tools)
+   - On macOS, clones asdf v0.14.1 over SSH if `asdf` is missing. Homebrew supplies Task.
    - Language runtimes installed separately via `task asdf:tools:install`
    - Does nothing on Omarchy, which ships the terminfo and uses mise (`task mise:sync`)
 
@@ -74,7 +74,7 @@ installer/
 
 ## Supported Platforms
 
-- **macOS** (darwin) - Primary target, fully supported
+- **macOS** (darwin) - Homebrew installs Ghostty. Runtime versions come from `.tool-versions` via asdf. Unverified on a Mac.
 - **Omarchy** - Supported (detected by `/usr/share/omarchy`; plain Arch is not)
 - **Other Linux** - Not supported
 
@@ -108,7 +108,7 @@ To skip bootstrap and only run Task installation:
 task install
 ```
 
-To update tools and sync configurations without reinstalling:
+To run the platform package tasks, update tools and relink configurations:
 
 ```bash
 task sync
@@ -117,7 +117,7 @@ task sync
 ## Dependencies
 
 ### Bootstrap Phase Dependencies
-- **macOS**: None (installs Homebrew)
+- **macOS**: Git and, if asdf is missing, GitHub SSH access. The installer sets up Homebrew.
 - **Omarchy**: pacman (pre-installed)
 
 ### Installed by Bootstrap

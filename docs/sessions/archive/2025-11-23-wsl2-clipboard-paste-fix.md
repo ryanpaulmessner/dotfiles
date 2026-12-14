@@ -122,7 +122,7 @@ if-shell "uname -r | grep -i microsoft" \
 
 ### Documentation Files
 
-3. **docs/sessions/2025-11-23-wsl2-clipboard-paste-fix.md** (this file)
+3. **docs/sessions/archive/2025-11-23-wsl2-clipboard-paste-fix.md** (this file)
 
 ---
 
@@ -192,13 +192,13 @@ When enabled, tmux tried to use OSC 52 to sync pasted content back to the "termi
 
 ## Related Sessions
 
-- **Previous Session**: `docs/sessions/2025-11-23-wsl2-clipboard-integration.md`
+- **Previous Session**: `docs/sessions/archive/2025-11-23-wsl2-clipboard-integration.md`
   - Initial clipboard implementation (copy was working)
   - Paste was reported working at end of session
   - Likely broken during cleanup/documentation phase
 
-- **WSL2 Setup**: `docs/sessions/2025-11-20-wsl2-ubuntu-installation.md`
-- **WezTerm Cross-Platform**: `docs/sessions/2025-11-21-wezterm-wsl-cross-platform-fixes.md`
+- **WSL2 Setup**: `docs/sessions/archive/2025-11-20-wsl2-ubuntu-installation.md`
+- **WezTerm Cross-Platform**: `docs/sessions/archive/2025-11-21-wezterm-wsl-cross-platform-fixes.md`
 
 ---
 

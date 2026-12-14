@@ -120,7 +120,7 @@ verifiable owner identity in docket would close this gap.
 
 ## Beads (legacy)
 
-`.codex/hooks.json` and `.agents/skills/beads/` still reference Beads. Never run `bd`.
+Never run `bd`. Use `docket` for this repo. Keep the ignores for local Beads state.
 
 ## Pointers
 
