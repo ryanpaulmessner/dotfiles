@@ -26,7 +26,6 @@ Recent sessions (most recent first):
   - Changed tmux prefix from Ctrl+Z to Ctrl+S for better ergonomics
   - Disabled Ctrl+Z in neovim terminal mode to prevent accidental suspends
   - Added stty -ixon to disable flow control
-  - Added safe suspend binding (Leader+z) in WezTerm
   - Completed ROADMAP Section 5.1
 
 - [2025-11-22: .tool-versions Cleanup & Documentation Reorganization](./sessions/2025-11-22-tool-versions-cleanup-docs-reorganization.md)
@@ -41,11 +40,7 @@ Recent sessions (most recent first):
   - Added Task automation for installation
   - Set up dotfiles session profile
 
-- [2025-11-21: WezTerm WSL Cross-Platform Fixes](./sessions/2025-11-21-wezterm-wsl-cross-platform-fixes.md)
-  - Comprehensive WezTerm configuration overhaul
-  - Fixed font rendering issues on Windows WSL
-  - Implemented tmux-style leader key bindings
-  - Added cross-platform support (macOS, Linux, Windows WSL)
+- [2025-11-21: Archived terminal fixes](./sessions/)
 
 - [2025-11-21: Installer Refactoring](./sessions/2025-11-21-installer-refactoring.md)
   - Removed ~500 lines of dead code (installer.rb)
@@ -58,10 +53,7 @@ Recent sessions (most recent first):
   - Documented cross-platform considerations for architecture-specific binaries
   - Added verification commands and prevention strategies
 
-- [2025-11-20: WSL2 Ubuntu Installation](./sessions/2025-11-20-wsl2-ubuntu-installation.md)
-  - Documented WSL2 Ubuntu setup process
-  - Identified and fixed installation issues
-  - Updated tool versions
+- [2025-11-20: Archived installation notes](./sessions/)
 
 - [2025-11-19: Elixir and Phoenix Development Environment Setup](./sessions/2025-11-19-elixir-phoenix-setup.md)
   - Added Elixir 1.19.3, Erlang 28.1.1, Rebar 3.25.1 to tool versions
