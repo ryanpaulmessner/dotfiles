@@ -4,6 +4,7 @@
 import json
 import os
 import subprocess
+import tempfile
 import unittest
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "block-dangerous-shell.sh")
@@ -12,6 +13,31 @@ HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "block-dangerous
 def run(command):
     payload = json.dumps({"cwd": os.path.expanduser("~"), "tool_input": {"command": command}})
     return subprocess.run(["bash", HOOK], input=payload, text=True, capture_output=True).returncode
+
+
+class RefusalText(unittest.TestCase):
+    def test_script_destination(self):
+        ordinary = 'Owner action or unclear target: ask the owner through a docket question.'
+        unclear = ('The guard could not tell where this script writes. Write the file with the file tool '
+                   'or split the command so the destination is a literal path.')
+        with tempfile.TemporaryDirectory() as home:
+            env = dict(HOME=home, PATH=os.environ['PATH'], XDG_RUNTIME_DIR=home)
+            for command, message in [
+                ("python -c \"open(dest, 'w').write('questions/q.md')\"", unclear),
+                ("python -c \"dest = '.git/docket/build-limit'; dest.unlink()\"", unclear),
+                ("python -c \"Path(dest).touch() # steps/s\"", unclear),
+                ("python -c \"open('questions/q.md',\"", unclear),
+                ("python - <<'PY'\nopen(dest, 'a') # docket/config.toml\nPY", unclear),
+                ("node -e \"fs.writeFileSync('questions/q.md', data)\"", unclear),
+                ("python -c \"open('questions/q.md', 'w')\"", ordinary),
+                ('docket go demo-1 --owner', ordinary),
+                ('git reset --hard', 'git reset --hard destroys worktree state.'),
+            ]:
+                with self.subTest(command=command):
+                    payload = json.dumps({'cwd': home, 'tool_input': {'command': command}})
+                    result = subprocess.run(['bash', HOOK], input=payload, env=env, text=True, capture_output=True)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stderr, f'BLOCKED: {message}\nCommand: {command}\n')
 
 
 class HcRm(unittest.TestCase):

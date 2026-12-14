@@ -139,6 +139,48 @@ class DocketOwner(unittest.TestCase):
         self.check('echo x > ./questions/new.md')
         self.check('echo x > src/../questions/q.md')
 
+    def test_report(self):
+        self.check("""python3 - <<'PY'
+from pathlib import Path
+Path('builds/demo/report.md').write_text('questions/x.md and tickets/y.md; docket go --owner')
+PY""", 0)
+
+        for body in ('open("report", "w").write("questions/q.md")',
+                     'open("questions/q.md").read(); open("report", "x")',
+                     'shutil.copy("questions/q.md", "report")', 'Path(dest).write_text("tickets/y.md")',
+                     'open(dest, "w").write("--owner")', 'open(dest, "w").write("src/questions/q.md")',
+                     'Path("src/steps/s").write_bytes(data)'):
+            self.check(f"python -c '{body}'", 0)
+        self.check("python -c \"open('questions/q.md', 'w')\"", 0, self.other)
+        self.check("python3 - <<'PY'\nopen('out', 'w').write('`docket go demo --owner`')\nPY", 0)
+        self.check("python3 - <<'PY'\nopen('out', 'w').write('questions/x.md')\nPY", 0)
+        self.check("python3 -c 'invalid syntax # tickets/y.md'", 0)
+
+    def test_script_targets(self):
+        for body in ('open("questions/q.md", "w")', 'open(file="questions/q.md", mode="r+")',
+                     'open("questions/q.md", "ab")', 'open("questions/q.md", "x")',
+                     'Path("questions/q.md").write_text(data)', 'Path("steps/s").write_bytes(data)',
+                     'Path("questions").mkdir()', 'Path("questions/q.md").touch()',
+                     'Path("questions/q.md").unlink()', 'Path("questions/q.md").rename("out")',
+                     'Path("out").replace("questions/q.md")', 'os.remove("questions/q.md")',
+                     'os.unlink("steps/s")', 'os.rename("steps/s", "out")',
+                     'os.rename("out", "questions/q.md")', 'shutil.copy("out", "steps/s")',
+                     'shutil.copyfile(src="out", dst="steps/s")', 'shutil.move("steps/s", "out")',
+                     'shutil.move("out", "steps/s")', 'Path(".git/docket/hold/demo").touch()',
+                     f'open("{self.config}", "w")'):
+            self.check(f"python3 -c '{body}'")
+        self.check("python3 - <<'PY'\nPath('questions/q.md').write_text('report')\nPY")
+        self.check("python3 - <<'PY'\nprint('questions/q.md')\nPY\ntouch steps/s")
+        self.check("python3 - <<'PY'\nprint('questions/q.md')\nPY\ndocket go demo-1 --owner")
+        self.check("python3 - <<'PY' > questions/q.md\nprint('ok')\nPY")
+        self.check("python3 - <<-PY\n\topen('steps/s', 'w')\n\tPY")
+        self.check("python -c \"open('report', 'w'); Path('steps/s').open('a')\"")
+        self.check("python -c\"open('questions/q.md', 'w')\"")
+        self.check("python - <<PY\nprint('`docket go demo --owner`')\nPY")
+        self.check('touch steps/s', cwd=self.link)
+        self.check('touch steps/s', 0, self.other)
+        self.check('touch src/steps/s', 0)
+
     def test_reads(self):
         for cmd in ('cat .git/docket/build-limit', 'ls .git/docket/go/', 'git diff questions/q.md',
                     'rg answer questions/', 'jq .answer questions/q.md', 'cat questions/q.md > copy',
