@@ -36,6 +36,9 @@ tasks:
   docket-owner:test:
     cmd: python3 agents/claude-hooks/test_docket_owner.py
 
+  dangerous-shell:test:
+    cmd: python3 agents/claude-hooks/test_dangerous_shell.py
+
   backup:test:
     desc: Run the Omarchy backup tests against scratch directories
     status:
@@ -51,6 +54,7 @@ tasks:
         silent: true
 
       - task: docket-owner:test
+      - task: dangerous-shell:test
         silent: true
 
       - task: merge-approval:test
