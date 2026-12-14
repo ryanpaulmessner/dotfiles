@@ -7,7 +7,7 @@ file — edit `AGENTS.md`.
 ## These files are live
 
 `task dot:symlink` links each root file in its `FILES` list (`zshrc`, `zshenv`, `aliases`, `gitconfig`, `gitignore`,
-`gitmessage`, ...) to `~/.<name>`, and every `config/<tool>/` to `~/.config/<tool>`. Editing them changes the running
+`gitmessage`, ...) to `~/.<name>`. Most `config/<tool>/` directories link to `~/.config/<tool>`; see exceptions below. Editing them changes the running
 environment, and the repo is public on GitHub. After a shell or git config edit, check `zsh -ic 'echo ok'` starts
 cleanly and `git config --get user.email` resolves.
 
@@ -23,9 +23,12 @@ Tool state written through a `~/.config/<tool>` symlink lands in the repo: add i
 
 Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); plain Arch is unsupported.
 
-- `dot:symlink` has a per-platform list: on Omarchy it skips `btop`, `hammerspoon`, `lazygit`, `wezterm` and
-  replaces `ghostty`, `nvim`, `tmux`, `herdr`, `herdr-app`, `herdr-core` (original moved to `~/.config/<tool>.bak.<timestamp>`). A real
-  directory that is on neither list is left alone with a warning, on every platform.
+- `task dot:plan` previews file links and copies. Before linking, follow [the owner migration](docs/config-links.md).
+  Ghostty, tmux and Herdr app use real directories on both platforms. On Omarchy, `dot:symlink` skips `btop`,
+  `hammerspoon`, `lazygit`, `wezterm` and `herdr`, and backs up and replaces only the `nvim` directory.
+  The folder loop leaves other real directories alone with a warning.
+- Omarchy refresh follows file links. Keep `ghostty/config` and `tmux/tmux.conf` as regular entry files that
+  load linked `house.conf` and `dotfiles.conf` respectively. `task doctor` detects overwritten copies.
 - mise, not asdf: the asdf tasks are skipped and `task mise:sync` installs `.tool-versions`. `mise install`
   fails on yamllint until `uv` is installed, so the task installs `uv` first.
 - Arch names the Task binary `go-task`; the installer links it as `~/.local/bin/task`.
@@ -40,9 +43,10 @@ Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); p
 
 ## Herdr
 
-`herdr-app` with herdr-core (`hc`) is primary; `herdr` is the unused multiplexer. Ask before the first link:
-close the app first. On Omarchy, `rsync` preserves state without replacing repo files. Track the app's settings,
-keys, local notes, programs and personal mods/layouts/themes, core config and templates, and `herdr/config.toml`.
+`herdr-app` with herdr-core (`hc`) is primary. Ask the owner to close the app before changing its links.
+Link each tracked app file (settings, keys, local notes and personal mod files); keep state and generated files
+in the real app directory. Leave core unlinked until it has shared config. The unused `herdr` multiplexer
+keeps Omarchy defaults; its repo folder remains for macOS.
 For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup), then `AGENTS.local.md`.
 
 `coord [name|path]` (in `aliases`) starts or focuses a repo's coordinator by calling the skills repo's
