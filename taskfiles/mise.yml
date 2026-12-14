@@ -3,7 +3,7 @@
 # mise - version manager on Omarchy
 # ============================================================
 # Omarchy ships mise, which reads the same .tool-versions file asdf uses on
-# macOS and Ubuntu. These tasks do nothing on the other platforms.
+# macOS. These tasks do nothing on macOS.
 #
 version: 3
 

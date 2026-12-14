@@ -62,21 +62,12 @@ includes:
     dir: ../
     internal: true
 
-  apt:
-    taskfile: ./apt.yml
-    internal: true
-
   pacman:
     taskfile: ./pacman.yml
     internal: true
 
   mise:
     taskfile: ./mise.yml
-    dir: ../
-    internal: true
-
-  wezterm:
-    taskfile: ./wezterm.yml
     dir: ../
     internal: true
 
@@ -112,7 +103,6 @@ tasks:
       - task: shell:zsh:default
       - task: create:dirs
       - task: symlink
-      - task: wezterm:sync
       - task: darwin:set:defaults
       - task: zinit:install
       - task: zinit:plugins:update
@@ -122,7 +112,6 @@ tasks:
       - task: git:hooks:sync
       - task: fonts:sync
       - task: brew:sync
-      - task: apt:sync
       - task: pacman:sync
       - task: :docket:install
         if: test -d /usr/share/omarchy
@@ -152,12 +141,10 @@ tasks:
     cmds:
       - task: create:dirs
       - task: symlink
-      - task: wezterm:sync
       - task: asdf:sync
       - task: mise:sync
       - task: git:hooks:sync
       - task: brew:sync
-      - task: apt:sync
       - task: pacman:sync
       - task: :docket:install
         if: test -d /usr/share/omarchy
@@ -206,9 +193,7 @@ tasks:
         - markdownlint-cli2.jsonc
         - npmrc
         - prettierrc
-        - pryrc
         - psqlrc
-        - stylelintrc
         - zinitrc
         - zshenv
         - zshrc
@@ -248,7 +233,7 @@ tasks:
           skip="ghostty tmux herdr-app herdr-core herdr"
           replace=""
           if [ -d /usr/share/omarchy ]; then
-            skip="$skip btop hammerspoon lazygit wezterm"
+            skip="$skip btop hammerspoon lazygit"
             replace="nvim"
           fi
 

@@ -1,8 +1,7 @@
 # AGENTS.md — dotfiles
 
-Ryan's dotfiles (fork of dkarter/dotfiles): zsh, tmux, Neovim, WezTerm, git, driven by Task (`taskfiles/`) and asdf
-(`.tool-versions`). Platforms: Windows 11 + WSL2 Ubuntu, macOS, and Omarchy (dual-boot on the WSL machine). `CLAUDE.md` is a symlink to this
-file — edit `AGENTS.md`.
+Platforms: Omarchy and macOS. Task (`taskfiles/`) configures zsh, tmux, Neovim, Ghostty and git.
+Omarchy uses mise and macOS uses asdf for `.tool-versions`. `CLAUDE.md` is a symlink to this file — edit `AGENTS.md`.
 
 ## These files are live
 
@@ -25,7 +24,7 @@ Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); p
 
 - `task dot:plan` previews file links and copies. Before linking, follow [the owner migration](docs/config-links.md).
   Ghostty, tmux and Herdr app use real directories on both platforms. On Omarchy, `dot:symlink` skips `btop`,
-  `hammerspoon`, `lazygit`, `wezterm` and `herdr`, and backs up and replaces only the `nvim` directory.
+  `hammerspoon`, `lazygit` and `herdr`, and backs up and replaces only the `nvim` directory.
   The folder loop leaves other real directories alone with a warning.
 - Omarchy refresh follows file links. Keep `ghostty/config` and `tmux/tmux.conf` as regular entry files that
   load linked `house.conf` and `dotfiles.conf` respectively. `task doctor` detects overwritten copies.
