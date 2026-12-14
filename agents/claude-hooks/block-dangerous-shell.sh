@@ -81,12 +81,16 @@ claude_optional = {'--cloud', '-d', '--debug', '--from-pr', '--prompt-suggestion
 
 
 def check_plugins(args, raw):
+    help_flags = {'-h', '--help'}
+    help_requested = False
     i = 0
     while i < len(args) and args[i].startswith('-'):
         option = args[i]
         i += 1
         if option == '--':
             break
+        if option in help_flags:
+            help_requested = True
         if option in claude_values or (option in claude_optional and i < len(args)
                 and not args[i].startswith('-') and args[i] not in ('plugin', 'plugins')):
             i += 1
@@ -98,13 +102,19 @@ def check_plugins(args, raw):
     if args[i:i + 1] == ['marketplace']:
         i += 1
         actions = {'add', 'remove', 'rm', 'update'}
+        if args[i:i + 2] == ['help', 'rm']:
+            return raw[:i + 2] + raw[i + 3:]
     if i < len(args) and args[i] in actions:
-        options = args[:args.index('--')] if '--' in args else args
-        if '-h' not in options and '--help' not in options:
+        for option in args[i + 1:]:
+            if option == '--':
+                break
+            if option in help_flags:
+                help_requested = True
+        if not help_requested:
             sys.exit(plugin_refusal)
-        # The marketplace rm alias in a help request isn't a removal command.
+        # Exempt only the marketplace alias, not other bare rm arguments.
         if args[i] == 'rm':
-            return raw[i + 2:]
+            return raw[:i + 1] + raw[i + 2:]
     return raw
 
 

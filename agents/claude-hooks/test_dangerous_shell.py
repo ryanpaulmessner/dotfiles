@@ -63,6 +63,7 @@ class ClaudePlugins(unittest.TestCase):
     def test_wrappers_and_options(self):
         for command in [
             'claude --verbose --model sonnet plugins i demo',
+            'claude --name --help plugin install demo',
             'claude --name plugin plugin install demo', 'claude plugin install demo -- --help',
             'command /usr/bin/claude --settings=demo plugin enable demo',
             'sh -c "claude plugin update demo"', 'eval "claude plugin uninstall demo"',
@@ -78,6 +79,7 @@ class ClaudePlugins(unittest.TestCase):
         for command in [
             'claude plugin list', 'claude plugins marketplace list', 'claude plugin details install',
             'claude plugin --help', 'claude plugin help install', 'claude plugin install --help',
+            'claude plugin marketplace help rm',
             'claude plugin marketplace rm -h', 'claude --version', 'claude update',
             'claude plugin install "--help"', 'claude --verbose mcp plugin install',
             'claude plugin configure demo', 'claude plugin validate demo',
