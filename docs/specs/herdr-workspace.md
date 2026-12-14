@@ -98,8 +98,8 @@ antigravity hook is removed.
     Herdr, which sends Ryan's answer back to the asking session. When docket ships, questions become
     docket records with history; that change belongs to the docket spec, and `dispatch` then follows it.
 18. (user) Builds never push. At close-out the coordinator pushes the feature branch and opens a PR; main
-    and master are never pushed. A PR is merged only after Ryan approves that PR, in the Herdr questions
-    view or in chat.
+    and master are never pushed. A PR is merged only after the owner selects Approve for that PR on
+    docket's Pull requests screen. Agents never ask for merge approval.
 19. (agent call) The standing rules every brief repeats today (report path discipline, how to report, how
     to ask, never push, one writer per worktree) live once, as a block in the `dispatch` skill that the
     coordinator puts at the top of each brief. No herdr-core template is used: a template fixes the
