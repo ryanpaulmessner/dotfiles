@@ -111,8 +111,9 @@ def check(args, last):
         if len(rest) != 2 or not re.fullmatch(r'"?(?:\$\{?)?[A-Za-z0-9._/-]+\}?"?', last):
             sys.exit(bare)
     elif program == 'git':
-        while rest[:1] == ['-C']:
-            rest = rest[2:]
+        while rest and rest[0].startswith('-'):
+            if rest.pop(0) in ('-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env'):
+                rest.pop(0)
         if rest[:1] == ['rm'] and any(re.fullmatch(r'--force|-[A-Za-z]*f[A-Za-z]*', a) for a in rest[1:]):
             sys.exit('git rm --force discards uncommitted changes; use git rm without --force.')
     elif program in ('sh', 'bash', 'zsh', 'dash', 'ksh'):

@@ -62,6 +62,18 @@ class RemovalCommands(unittest.TestCase):
         self.assertEqual(run('git rm old.txt'), 0)
         self.assertEqual(run('/usr/bin/rm old.txt'), 0)
 
+    def test_refusals_identify_the_rule(self):
+        for command, reason in [
+            ('rm x', 'bare rm is blocked'),
+            ('git -c color.ui=false rm -rf old.txt', 'git rm --force discards'),
+            ('echo "unterminated rm x', 'could not parse shell command'),
+        ]:
+            with self.subTest(command=command):
+                payload = json.dumps({'tool_input': {'command': command}})
+                result = subprocess.run(['bash', HOOK], input=payload, text=True, capture_output=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertTrue(result.stderr.startswith(f'BLOCKED: {reason}'), result.stderr)
+
     def test_executable_words_are_refused(self):
         for command in [
             'rm x', 'true; rm x', 'true && rm x', 'false || rm x', 'echo x | rm x',
