@@ -64,6 +64,48 @@ import sys
 
 hook_dir = Path(sys.argv[1]).resolve().parent
 bare = 'bare rm is blocked; use /usr/bin/rm only for explicit, intentional throwaway deletes.'
+plugin_refusal = 'leave Claude plugin installs to the owner, with no sessions open'
+
+
+# Global options from claude --help. A value can itself be named 'plugin'.
+claude_values = {
+    '--add-dir', '--agent', '--agents', '--allowedTools', '--allowed-tools', '--append-system-prompt',
+    '--autocompact', '--betas', '--debug-file', '--disallowedTools', '--disallowed-tools', '--effort',
+    '--environment', '--fallback-model', '--file', '--input-format', '--json-schema', '--max-budget-usd',
+    '--mcp-config', '--model', '-n', '--name', '--output-format', '--permission-mode', '--permission-prompts',
+    '--plugin-dir', '--plugin-url', '--remote-control-session-name-prefix', '--session-id', '--setting-sources',
+    '--settings', '--system-prompt', '--system-prompt-snapshot', '--tools',
+}
+claude_optional = {'--cloud', '-d', '--debug', '--from-pr', '--prompt-suggestions', '--remote-control',
+                   '-r', '--resume', '--teleport', '-w', '--worktree'}
+
+
+def check_plugins(args, raw):
+    i = 0
+    while i < len(args) and args[i].startswith('-'):
+        option = args[i]
+        i += 1
+        if option == '--':
+            break
+        if option in claude_values or (option in claude_optional and i < len(args)
+                and not args[i].startswith('-') and args[i] not in ('plugin', 'plugins')):
+            i += 1
+    if i >= len(args) or args[i] not in ('plugin', 'plugins'):
+        return raw
+    i += 1
+    actions = {'install', 'i', 'enable', 'disable', 'update', 'uninstall', 'remove',
+               'init', 'new', 'prune', 'autoremove'}
+    if args[i:i + 1] == ['marketplace']:
+        i += 1
+        actions = {'add', 'remove', 'rm', 'update'}
+    if i < len(args) and args[i] in actions:
+        options = args[:args.index('--')] if '--' in args else args
+        if '-h' not in options and '--help' not in options:
+            sys.exit(plugin_refusal)
+        # The marketplace rm alias in a help request isn't a removal command.
+        if args[i] == 'rm':
+            return raw[i + 2:]
+    return raw
 
 
 def word(parts, quoted=False):
@@ -131,6 +173,8 @@ def check(args, raw, shell):
     if name == 'rm':
         sys.exit(bare)
     program = os.path.basename(name)
+    if program == 'claude':
+        raw = check_plugins(rest, raw)
     if program == 'hc' and rest[:1] == ['rm']:
         # Only one literal terminal or a loop variable, never a computed list.
         if len(rest) != 2 or not re.fullmatch(r'"?(?:\$\{?)?[A-Za-z0-9._/-]+\}?"?', raw[-1]):
@@ -199,6 +243,7 @@ def parse(text, shell=True):
 
 
 merge = None
+plugins = False
 try:
     with open(3) as stream:
         payload = json.load(stream)
@@ -211,11 +256,14 @@ try:
         import runpy
         approval = runpy.run_path(str(hook_dir / 'merge-approval.py'))
         merge = approval['checker'](command, payload.get('cwd') or os.getcwd())
-    if merge or re.search(r'\brm\b', plain):
+    plugins = bool(re.search(r'\bclaude\b', plain) and re.search(r'\bplugins?\b', plain))
+    if merge or plugins or re.search(r'\brm\b', plain):
         parse(command, shell=False)
 except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError, RecursionError):
     if merge:
         approval['refuse']('Cannot parse command. Use gh pr merge with a literal PR URL.')
+    if plugins:
+        sys.exit(plugin_refusal)
     sys.exit('could not parse shell command for removal checks.')
 PY
 )"; then

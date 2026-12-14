@@ -42,6 +42,53 @@ class RefusalText(unittest.TestCase):
                     self.assertEqual(result.stderr, f'BLOCKED: {message}\nCommand: {command}\n')
 
 
+class ClaudePlugins(unittest.TestCase):
+    def assertOwnerOnly(self, command):
+        payload = json.dumps({'tool_input': {'command': command}})
+        result = subprocess.run(['bash', HOOK], input=payload, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stderr, 'BLOCKED: leave Claude plugin installs to the owner, '
+                         f'with no sessions open\nCommand: {command}\n')
+
+    def test_plugin_changes(self):
+        for action in [
+            'install demo', 'i demo', 'enable demo', 'disable --all', 'update demo',
+            'uninstall demo', 'remove demo', 'init demo', 'new demo', 'prune', 'autoremove',
+            'marketplace add org/demo', 'marketplace remove demo', 'marketplace rm demo',
+            'marketplace update',
+        ]:
+            with self.subTest(action=action):
+                self.assertOwnerOnly(f'claude plugin {action}')
+
+    def test_wrappers_and_options(self):
+        for command in [
+            'claude --verbose --model sonnet plugins i demo',
+            'claude --name plugin plugin install demo', 'claude plugin install demo -- --help',
+            'command /usr/bin/claude --settings=demo plugin enable demo',
+            'sh -c "claude plugin update demo"', 'eval "claude plugin uninstall demo"',
+            'xargs -n 1 claude plugin install', 'sudo -u user env A=1 timeout 5 claude plugin disable demo',
+            'find . -exec claude plugin marketplace add {} +',
+            'echo "$(claude plugin install demo)"', 'cl"au"de plug"in" in"stall" demo',
+            'claude plugin install "unterminated',
+        ]:
+            with self.subTest(command=command):
+                self.assertOwnerOnly(command)
+
+    def test_inspection_and_messages(self):
+        for command in [
+            'claude plugin list', 'claude plugins marketplace list', 'claude plugin details install',
+            'claude plugin --help', 'claude plugin help install', 'claude plugin install --help',
+            'claude plugin marketplace rm -h', 'claude --version', 'claude update',
+            'claude plugin install "--help"', 'claude --verbose mcp plugin install',
+            'claude plugin configure demo', 'claude plugin validate demo',
+            'claude -p "claude plugin install demo"', 'claude mcp add plugin install',
+            'docket note demo-1 "claude plugin install demo"',
+            'hc send t42 "avoid claude plugin marketplace rm demo"',
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(run(command), 0)
+
+
 class RemovalCommands(unittest.TestCase):
     def test_message_text_is_data(self):
         for command in [
