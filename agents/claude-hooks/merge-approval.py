@@ -46,7 +46,7 @@ def checkout(repo):
         if not (path / '.git').exists():
             continue
         try:
-            result = subprocess.run(['git', 'remote', 'get-url', 'origin'], cwd=path, env=env,
+            result = subprocess.run(['git', '-C', path, 'remote', 'get-url', 'origin'], env=env,
                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                     stderr=subprocess.DEVNULL, timeout=3, text=True)
         except (OSError, subprocess.SubprocessError, UnicodeError):

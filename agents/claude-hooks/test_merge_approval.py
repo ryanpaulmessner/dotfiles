@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -103,7 +104,16 @@ class MergeApproval(unittest.TestCase):
 
     def test_shared_walk(self):
         self.approve(self.project)
+        parser = self.home / 'shfmt'
+        self.env['REAL_SHFMT'] = shutil.which('shfmt')
+        parser.write_text('#!/bin/sh\necho call >> "$HOME/calls"\nexec "$REAL_SHFMT" "$@"\n')
+        parser.chmod(0o755)
+        self.check('gh pr list --repo example/project', 0)
         self.check(f'command gh pr merge {URL}; echo "rm"', 0)
+        self.assertEqual((self.home / 'calls').read_text(), 'call\n')
+
+    def test_multiple_and_nested_commands(self):
+        self.approve(self.project)
         self.check(f'gh pr merge {URL}; gh pr merge 43 --repo example/project', 2, 'No approval')
         self.check(f'docket note dot-123 "$(gh pr merge {URL}1)"', 2, 'No approval')
 
