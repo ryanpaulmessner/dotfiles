@@ -65,6 +65,15 @@ controls in the running window. `agents/claude-hooks/docket-owner.py` checks lit
 For owner tests use an unregistered Git repo and separate XDG config and runtime directories. Unknown targets
 are refused. This deters mistakes; it isn't proof of identity and can't see inside arbitrary programs or file tools.
 
+## Claude Stop hook
+
+`agents/claude-hooks/recorded-asks.py` reminds coordinators once when they end a turn with a question in prose.
+File the ask with `docket question new` or cite an open question ID from this repo. The hook checks successful
+Bash calls since the last prompt. `DOCKET_ASK_VERBS` takes comma-separated verbs (default `question new`).
+
+A Herdr `role=coordinator` label or a configured docket main checkout qualifies. Without Herdr only the checkout
+counts. Ticket labels, builds, linked worktrees, subagents and `stop_hook_active` continuations are excluded.
+
 ## Git hooks
 
 lefthook is the only hook runner (`lefthook.yml`; installed by `task install`/`task sync` via `lefthook install`).
