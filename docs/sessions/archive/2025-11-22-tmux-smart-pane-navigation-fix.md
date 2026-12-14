@@ -77,7 +77,7 @@ Tested with the reproduction case above:
 
 ## Related Context
 
-This fix completes the unified pane/window management system implemented on 2025-11-22 (see `docs/sessions/2025-11-22-macos-unified-keybind-fixes-and-rust-consolidation.md`). The unified system provides consistent keybindings across vim, tmux, and WezTerm for:
+This fix completes the unified pane/window management system implemented on 2025-11-22 (see `docs/sessions/archive/2025-11-22-macos-unified-keybind-fixes-and-rust-consolidation.md`). The unified system provides consistent keybindings across vim, tmux, and WezTerm for:
 - Navigate: `hjkl`
 - Swap/Move: `HJKL`
 - Resize: `Ctrl+hjkl`

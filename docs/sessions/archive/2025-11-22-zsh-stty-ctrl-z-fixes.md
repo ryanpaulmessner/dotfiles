@@ -223,7 +223,7 @@ Unified split bindings to match vim's convention:
 5. `scripts/tmux-smart-select-pane.sh` - New script for intelligent pane selection
 6. `.airmux.yml` - Renamed editor window to dots
 7. `CLAUDE.md` - Updated key bindings documentation
-8. `docs/sessions/2025-11-22-tmux-leader-key-change.md` - Added follow-up section
+8. `docs/sessions/archive/2025-11-22-tmux-leader-key-change.md` - Added follow-up section
 
 ## Testing Results
 

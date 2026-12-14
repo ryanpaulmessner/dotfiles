@@ -218,7 +218,7 @@ The solution was to either:
   - Line 30: Disabled OMZ mix-fast snippet (commented out)
 
 ### Documentation (This File)
-- `docs/sessions/2025-11-22-build-tool-completions-fix.md` - Created
+- `docs/sessions/archive/2025-11-22-build-tool-completions-fix.md` - Created
 
 ---
 
