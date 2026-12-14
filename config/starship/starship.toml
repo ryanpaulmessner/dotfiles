@@ -55,7 +55,6 @@ format = '[ $symbol]($style)'
 
 [os.symbols]
 Arch = '󰣇 '
-Ubuntu = ' '
 Macos = ' '
 Linux = ' '
 

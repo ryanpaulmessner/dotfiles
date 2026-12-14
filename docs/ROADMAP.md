@@ -749,41 +749,8 @@ Include:
 #### Problem
 Installation system has evolved from 3 parallel systems (setup.sh + installer.rb + Taskfile) which created redundancy and confusion. Phase 1 removed dead code (installer.rb). Phase 2 will consolidate to a clean two-layer architecture.
 
-#### 7.1 Remove Debian Support
-**Status**: ⬜ Not started
-**Effort**: 10 minutes
-**Rationale**: User doesn't use Debian, only Ubuntu + macOS
-
-**Tasks**:
-- [ ] Delete `installer/debian-setup.sh`
-- [ ] Update `setup.sh` (remove lines 53-55)
-- [ ] Update README.md (remove Debian references)
-
-#### 7.2 Reorganize Installer Directory
-**Status**: ⬜ Not started
-**Effort**: 30 minutes
-**Impact**: MEDIUM - Better organization and maintainability
-
-**Proposed Structure**:
-```
-installer/
-├── bootstrap.sh (new, replaces ../setup.sh)
-├── platforms/
-│   ├── ubuntu.sh
-│   └── darwin.sh
-├── lib/
-│   ├── detect-os.sh
-│   ├── shared.sh
-│   ├── gitconfig.sh
-│   └── title.txt
-└── README.md (new)
-```
-
-**Tasks**:
-- [ ] Create new directory structure
-- [ ] Move and rename existing files
-- [ ] Update internal path references
-- [ ] Test on both Ubuntu and macOS
+#### 7.1–7.2 Platform support and installer layout
+Superseded by the [installer guide](../installer/README.md).
 
 #### 7.3 Update ASCII Art
 **Status**: ⬜ Not started
@@ -815,7 +782,7 @@ Replace "DOTFILES" in `installer/lib/title.txt` with "ryan's dotfiles"
 
 #### Key Principles
 1. **Single source of truth** - No duplicate logic
-2. **Platform clarity** - Only support Ubuntu + macOS (what user uses)
+2. **Platform clarity** - List supported platforms in the installer guide
 3. **Clear separation** - System deps (bash) vs dotfiles/tools (Taskfile)
 4. **Safe iteration** - Small changes, frequent reviews
 

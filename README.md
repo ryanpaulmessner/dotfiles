@@ -97,11 +97,6 @@ Platform-specific installers ([installer/platforms/](./installer/platforms/)) ha
 - Runs `brew bundle` using [Brewfile](./Brewfile)
 - Configures macOS-specific settings (key repeat, TouchID, etc.)
 
-**Ubuntu/WSL** ([ubuntu.sh](./installer/platforms/ubuntu.sh)):
-- Installs Task (if needed)
-- Runs `task apt:sync` using [taskfiles/apt.yml](./taskfiles/apt.yml)
-- Installs apt packages declaratively (similar to Brewfile)
-
 **Omarchy** ([omarchy.sh](./installer/platforms/omarchy.sh)):
 - Installs Task (if needed)
 - Runs `task pacman:sync` using [taskfiles/pacman.yml](./taskfiles/pacman.yml)
@@ -115,7 +110,6 @@ come from [config/ghostty/house.conf](./config/ghostty/house.conf), so `omarchy 
 
 **Key Pattern:** Every platform uses a declarative package list for consistency:
 - macOS: `Brewfile` → `brew bundle` (via `task brew:sync`)
-- Ubuntu: `taskfiles/apt.yml` → `task apt:sync`
 - Omarchy: `taskfiles/pacman.yml` → `task pacman:sync`
 
 This parallel structure makes it easy to maintain OS-specific dependencies while keeping the orchestration phase cross-platform.
@@ -219,7 +213,6 @@ Shows specialized tasks like:
 | `task sync` | ❌ No | 🔄 Updates only | Daily updates (`git pull && task sync`) |
 
 **Platform-specific sync tasks:**
-- `task apt:sync` - Update Ubuntu/WSL system packages (equivalent to re-running bootstrap)
 - `task brew:sync` - Update macOS Homebrew packages (macOS only)
 - `task pacman:sync` - Install missing Omarchy packages (Omarchy only)
 - `task mise:sync` - Install the `.tool-versions` tools with mise (Omarchy only)

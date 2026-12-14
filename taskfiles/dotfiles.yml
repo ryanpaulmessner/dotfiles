@@ -62,10 +62,6 @@ includes:
     dir: ../
     internal: true
 
-  apt:
-    taskfile: ./apt.yml
-    internal: true
-
   pacman:
     taskfile: ./pacman.yml
     internal: true
@@ -116,7 +112,6 @@ tasks:
       - task: git:hooks:sync
       - task: fonts:sync
       - task: brew:sync
-      - task: apt:sync
       - task: pacman:sync
       - task: :docket:install
         if: test -d /usr/share/omarchy
@@ -150,7 +145,6 @@ tasks:
       - task: mise:sync
       - task: git:hooks:sync
       - task: brew:sync
-      - task: apt:sync
       - task: pacman:sync
       - task: :docket:install
         if: test -d /usr/share/omarchy
