@@ -30,6 +30,10 @@ A pruned dotfiles repo for two platforms (Omarchy and macOS), with documentation
 
 ## Decisions so far
 
+- Documentation sweep (dot-6el.6): all six picked; dot-6el.13 (fixes, Beads, session archive, mux, macOS wording), dot-6el.14 (roadmap list, research).
+- Neovim plugins (dot-6el.3): all eight picked; dot-6el.15 (removals and swaps), then dot-6el.16 (upgrade pass), dot-6el.17 (language pack list, research).
+- Mac terminal after WezTerm: Ghostty, added in dot-6el.8.
+- Omarchy fit (dot-6el.4): all seven changes picked; carried out in dot-6el.9 (links and herdr copy), dot-6el.10 (font, prompt, palettes), dot-6el.11 (packaged Neovim), dot-6el.12 (optional tool configs, research).
 - WSL and Windows retirement (dot-6el.2): all five groups go, including the native Ubuntu installer target and WezTerm on every platform; carried out in dot-6el.8.
 - tmux: what a little-used setup needs (dot-6el.5): trimmed. Owner's own keys plus two plugins (picker, extractor); carried out in dot-6el.7.
 
