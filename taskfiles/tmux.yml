@@ -45,7 +45,7 @@ tasks:
       - '[ -z "$TMUX" ]'
     cmds:
       - task: reload
-      - cmd: '{{.TPM_DIR}}/bin/update_plugins app'
+      - cmd: '{{.TPM_DIR}}/bin/update_plugins all'
         silent: true
 
   plugins:clean:

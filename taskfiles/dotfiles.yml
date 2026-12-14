@@ -115,6 +115,7 @@ tasks:
       - task: pacman:sync
       - task: :docket:install
         if: test -d /usr/share/omarchy
+      - task: :claude:hooks
       - task: bat:sync
       - task: :nvim:restore
       - task: tmux:plugins:install
@@ -148,6 +149,7 @@ tasks:
       - task: pacman:sync
       - task: :docket:install
         if: test -d /usr/share/omarchy
+      - task: :claude:hooks
       - task: bat:sync
       - task: :nvim:restore
       - task: tmux:sync
@@ -230,10 +232,11 @@ tasks:
           #   skip    - not used there, or Omarchy's version is kept
           #   replace - ours wins; Omarchy's directory is moved to a timestamped backup
           # File-managed tools never enter the folder loop, even on macOS.
-          skip="ghostty tmux herdr-app herdr-core herdr"
+          # Go telemetry can outlive the retired config in an existing checkout.
+          skip="go ghostty tmux herdr-app herdr-core herdr"
           replace=""
           if [ -d /usr/share/omarchy ]; then
-            skip="$skip btop hammerspoon lazygit"
+            skip="$skip btop carapace hammerspoon lazygit pg_format"
             replace="nvim"
           fi
 

@@ -23,8 +23,9 @@ Tool state written through a `~/.config/<tool>` symlink lands in the repo: add i
 Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); plain Arch is unsupported.
 
 - `task dot:plan` previews file links and copies. Before linking, follow [the owner migration](docs/config-links.md).
-  Ghostty, tmux and Herdr app use real directories on both platforms. On Omarchy, `dot:symlink` skips `btop`,
-  `hammerspoon`, `lazygit` and `herdr`, and backs up and replaces only the `nvim` directory.
+  Ghostty, tmux and Herdr app use real directories on both platforms. `dot:symlink` skips leftover `go` state,
+  `herdr` and `herdr-core` on both platforms. On Omarchy it also skips `btop`, `carapace`, `hammerspoon`,
+  `lazygit` and `pg_format`, and backs up and replaces only the `nvim` directory.
   The folder loop leaves other real directories alone with a warning.
 - Omarchy refresh follows file links. Keep `ghostty/config` and `tmux/tmux.conf` as regular entry files that
   load linked `house.conf` and `dotfiles.conf` respectively. `task doctor` detects overwritten copies.
@@ -60,6 +61,23 @@ For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup
   `${widgets[complete-word]}` to `${widgets[complete - word]}` in `scripts/profile-completion.zsh`.
 - `task dot:leaks`: gitleaks over full history with `.gitleaks.toml`; `.gitleaksignore` is the history baseline.
 - `task doctor`: prerequisites, symlinks, and that lefthook owns the git hooks.
+
+## Agent hooks
+
+`task dot:symlink` links the scripts but does not register them. `task claude:hooks` (also in install and sync)
+merges `agents/claude-hooks.json` into `~/.claude/settings.json`. It owns only the exact command strings in
+that fragment. `task doctor` checks for drift. Run these from the main checkout. Restart Claude Code after changes.
+
+| Script | Claude Code | pi house-guard |
+| --- | --- | --- |
+| `block-dangerous-shell.sh` | PreToolUse Bash | bash |
+| `block-sensitive-commit.sh` | PreToolUse Bash | bash |
+| `recorded-asks.py` | Stop | none |
+| `check-file.py` in skills | none | edit and write via `docket-owner.py` |
+
+The shell guard calls `docket-owner.py`, `branch-ticket.py` for pushes and `merge-approval.py` when enabled.
+The commit guard calls `lint-approval.py`. Don't register these helpers separately. Bash guards fail closed:
+if a script goes missing or times out (15 seconds), repair the installation from a human terminal.
 
 ## Claude shell hook
 
