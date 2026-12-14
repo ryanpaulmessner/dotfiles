@@ -12,8 +12,9 @@ REMOTE = rf'(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)({RE
 PR = rf"https://github\.com/({REPO})/pull/([1-9][0-9]*)"
 APPROVAL = ("Only the owner can approve this PR by selecting Approve on docket's Pull requests screen. "
             "Do not ask for approval.")
-RUN_ALONE = ('In the PR repository, run this command alone: '
-             'gh pr merge <number> --merge --repo <owner/name>')
+RUN_ALONE = ('Get the SHA: gh pr view <number> --repo <owner/name> --json headRefOid\n'
+             'In the PR repository, run this command alone: '
+             'gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>')
 
 
 def read_json(cwd, *args):
@@ -38,7 +39,7 @@ def checkout(repo):
             raise ValueError
         paths = {path.resolve() for path in paths}
     except (OSError, KeyError, TypeError, ValueError, RuntimeError):
-        sys.exit(f'Could not read configured checkouts from {config} for {repo}.\n{APPROVAL}')
+        refuse(f'Could not read configured checkouts from {config} for {repo}. Check the repos list.')
 
     matches = []
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
@@ -50,34 +51,60 @@ def checkout(repo):
                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                     stderr=subprocess.DEVNULL, timeout=3, text=True)
         except (OSError, subprocess.SubprocessError, UnicodeError):
-            sys.exit(f'Could not check GitHub origin at {path} from {config}.\n{APPROVAL}')
+            refuse(f'Could not check GitHub origin at {path} from {config}. Verify the remote.')
         remote = re.fullmatch(REMOTE, result.stdout.strip(), re.IGNORECASE)
         if result.returncode == 0 and remote and remote[1].lower().removesuffix('.git') == repo.lower():
             matches.append(path)
     if len(matches) != 1:
         count = 'Multiple configured checkouts' if matches else 'No configured checkout'
-        sys.exit(f'{count} for {repo} in {config} (GitHub origin).\n{APPROVAL}')
+        refuse(f'{count} for {repo} in {config} (GitHub origin). Configure exactly one checkout.')
     return matches[0]
 
 
-def require_approval(url, cwd):
+def require_approval(url, cwd, pin=None):
+    try:
+        pr = read_json(cwd, 'gh', 'pr', 'view', url, '--json', 'headRefOid,state')
+    except ValueError:
+        refuse(f'Could not read {url}. Check gh authentication and connectivity, then retry.')
+    head = pr.get('headRefOid') if isinstance(pr, dict) else None
+    if not isinstance(head, str) or not re.fullmatch('[0-9a-f]{40}', head):
+        refuse(f'Invalid head for {url}. Check gh pr view and retry.')
+    if pr.get('state') != 'OPEN':
+        refuse(f'Cannot confirm {url} is OPEN. Check the PR state before retrying.')
+    require_record(url, head, cwd)
+    if pin is not None and pin != head:
+        refuse(f'Wrong head pin for {url}. Use the current head {head}.')
+
+
+def require_record(url, head, cwd):
     try:
         questions = read_json(cwd, 'docket', 'question', 'ls', '--json')
         if not isinstance(questions, list) or not all(isinstance(q, dict) for q in questions):
             raise ValueError('Invalid approval list.')
-        # Mirror docket_core Question::approves: never match free text or history.
-        for q in questions:
-            if (q.get('kind') == 'confirm' and q.get('status') == 'answered'
-                    and q.get('answer') == 'accept' and isinstance(q.get('evidence'), list)
-                    and url in q['evidence']):
-                return
     except ValueError:
-        sys.exit(f'Could not read merge approvals for {url}. Checked {cwd}.\n{APPROVAL}')
-    sys.exit(f'No approval on record for {url}. Checked {cwd}.\n{APPROVAL}')
+        refuse(f'Could not read merge approvals for {url}. Check docket in {cwd} and retry.')
+
+    reason = 'No approval on record'
+    for q in questions:
+        if not (q.get('kind') == 'confirm' and q.get('status') == 'answered'
+                and q.get('answer') == 'accept' and isinstance(q.get('evidence'), list)
+                and url in q['evidence']):
+            continue
+        history = q.get('history')
+        last = history[-1] if isinstance(history, list) and history else None
+        if not isinstance(last, dict) or not last.get('head'):
+            reason = 'No recorded head on the approval'
+        elif last.get('action') != 'accept':
+            reason = 'No final acceptance in the approval history'
+        elif last['head'] != head:
+            reason = 'The approved head differs from the current head'
+        else:
+            return
+    refuse(f'{reason} for {url}. Checked {cwd}. The owner must approve again on the Pull requests screen.')
 
 
 def target(args, cwd):
-    repo = selector = None
+    repo = selector = pin = None
     words = iter(args)
     for word in words:
         flag, equals, value = word.partition('=')
@@ -93,22 +120,29 @@ def target(args, cwd):
             repo = repo.removeprefix('github.com/')
             if not re.fullmatch(REPO, repo):
                 raise ValueError('Unidentifiable GitHub repository.')
-        elif flag in ('-A', '--author-email', '-b', '--body', '-F', '--body-file',
-                      '--match-head-commit', '-t', '--subject'):
+        elif flag == '--match-head-commit':
+            if pin is not None:
+                raise ValueError('Duplicate head pin. Supply exactly one.')
+            pin = value if equals else next(words, '')
+        elif flag == '--auto':
+            raise ValueError('Remove --auto. Use an immediate pinned merge.')
+        elif flag in ('-A', '--author-email', '-b', '--body', '-F', '--body-file', '-t', '--subject'):
             if not equals and next(words, None) is None:
                 raise ValueError(f'Missing value for {flag}.')
-        elif re.fullmatch(r'(-[dmrs]+|--(admin|auto|delete-branch|disable-auto|merge|rebase|squash))(=(true|false))?', word):
+        elif re.fullmatch(r'(-[dmrs]+|--(admin|delete-branch|disable-auto|merge|rebase|squash))(=(true|false))?', word):
             continue
         elif word.startswith('-') or selector is not None:
             raise ValueError('Unsupported flags or ambiguous pull request.')
         else:
             selector = word
 
+    if not re.fullmatch('[0-9a-f]{40}', pin or ''):
+        raise ValueError('Require --match-head-commit with the full 40-hex SHA.')
     match = re.fullmatch(PR, selector or '')
     if match:
         if repo and repo.lower() != match[1].lower():
             raise ValueError('Repository flag conflicts with pull request URL.')
-        return selector, checkout(match[1])
+        return selector, checkout(match[1]), pin
     if not re.fullmatch('[1-9][0-9]*', selector or ''):
         raise ValueError('Cannot identify pull request. Specify its number or GitHub URL.')
     if not repo:
@@ -117,8 +151,8 @@ def target(args, cwd):
         url = result.get('url') if isinstance(result, dict) else None
         if not isinstance(url, str) or not re.fullmatch(rf'https://github\.com/{REPO}', url):
             raise ValueError('Cannot identify repository. Specify the GitHub pull request URL.')
-        return f'{url}/pull/{selector}', cwd
-    return f'https://github.com/{repo}/pull/{selector}', checkout(repo)
+        return f'{url}/pull/{selector}', cwd, pin
+    return f'https://github.com/{repo}/pull/{selector}', checkout(repo), pin
 
 
 def refuse(reason):

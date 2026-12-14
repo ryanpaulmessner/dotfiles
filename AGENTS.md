@@ -91,8 +91,10 @@ text: the guard still refuses an unquoted `rm` argument to catch wrappers it doe
 
 The same walk blocks Claude plugin and marketplace changes but allows inspection, help and quoted messages.
 
-For PR merges, wait for the owner to select **Approve** on docket's **Pull requests** screen. Never ask for
-merge approval. After approval, run `gh pr merge <number> --merge --repo <owner/name>` alone from any directory.
+Wait for the owner to select **Approve** for the current head on docket's **Pull requests** screen. Never ask for
+merge approval. A changed or unrecorded head needs fresh approval. Get the full SHA with
+`gh pr view <number> --repo <owner/name> --json headRefOid`. Run
+`gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>` alone from any directory. Never use `--auto`.
 A repo flag or GitHub PR URL must match the GitHub `origin` of exactly one checkout in docket's `repos`.
 Without either, the hook uses the working directory. The merge and removal checks share one shfmt walk:
 quoted ticket text is data, but a merge inside a shell string is refused.
