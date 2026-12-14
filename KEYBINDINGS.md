@@ -171,7 +171,8 @@ Run `task tmux:plugins:install` inside tmux from the dotfiles directory.
 | `<leader>ff`    | Find files (hidden)       |
 | `<leader>fg`    | Find with grep            |
 | `<leader>lg`    | Live grep                 |
-| `<leader>fw`    | Find word under cursor    |
+| `<leader>fw`    | Find word or selection    |
+| `<leader>rg`    | Grep word or selection (Snacks, includes hidden files; Ctrl+Q for quickfix) |
 | `<leader>fh`    | Find help                 |
 | `<leader>fk`    | Find keymaps              |
 | `<leader>fd`    | Find dotfiles             |
@@ -266,8 +267,6 @@ Run `task tmux:plugins:install` inside tmux from the dotfiles directory.
 | `<leader>am`    | Select model              |
 | `<leader>ab`    | Add current buffer        |
 | `<leader>as`    | Send selection (visual)   |
-| `<leader>ah`    | Claude history (session)  |
-| `<leader>aH`    | Claude history (all)      |
 
 ### Visual Mode
 
@@ -290,8 +289,6 @@ Run `task tmux:plugins:install` inside tmux from the dotfiles directory.
 | `<leader>rl`    | Reload current lua file   |
 | `<leader>ps`    | Plugin sync (Lazy)        |
 | `<leader>pc`    | Plugin clean              |
-| `<leader>th`    | Toggle Hardtime           |
-| `<leader>vg`    | Vim Be Good (practice)    |
 | `[j / ]j`       | Portal jumplist           |
 
 ### Terminal

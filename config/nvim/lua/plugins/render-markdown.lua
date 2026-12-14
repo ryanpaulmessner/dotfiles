@@ -2,7 +2,7 @@
 -- Used by Avante and great for any markdown editing
 return {
   "MeanderingProgrammer/render-markdown.nvim",
-  dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-tree/nvim-web-devicons" },
+  dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-mini/mini.icons" },
   ft = { "markdown", "Avante" },
   opts = {
     file_types = { "markdown", "Avante" },
