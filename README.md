@@ -35,7 +35,6 @@ Here are some details about my setup:
 - **Term Prompt**: [Starship](https://starship.rs)
 - **Terminal Multiplexer**: [Tmux](https://github.com/tmux/tmux)
 - **Shell History**: [zsh-histdb](https://github.com/larkery/zsh-histdb) — SQLite-based command history
-- **Session Manager**: [airmux](https://github.com/dermoumi/airmux) — Rust-powered tmux session manager
 - **Automation**: [Task](https://taskfile.dev/) — Modern task runner for all operations
 - **Version Management**: [asdf](https://asdf-vm.com/) — Multi-language runtime manager
 - **Editor**: [Neovim](https://github.com/neovim/neovim/) (nightly)
@@ -48,7 +47,7 @@ Here are some details about my setup:
   - [Claude Code](https://github.com/coder/claudecode.nvim) — AI coding assistant integration
   - [GitHub Copilot](https://github.com/github/copilot.vim) & [Code Companion](https://github.com/olimorris/codecompanion.nvim) — AI assistance
 - **Modern CLI Tools**: [ripgrep](https://github.com/BurntSushi/ripgrep), [fd](https://github.com/sharkdp/fd), [bat](https://github.com/sharkdp/bat), [fzf](https://github.com/junegunn/fzf), [zoxide](https://github.com/ajeetdsouza/zoxide), [lazygit](https://github.com/jesseduffield/lazygit)
-- **Git Workflow**: [Conventional Commits](https://www.conventionalcommits.org/), [Lefthook](https://github.com/evilmartians/lefthook), [Release Please](https://github.com/googleapis/release-please)
+- **Git Workflow**: [Conventional Commits](https://www.conventionalcommits.org/), [Lefthook](https://github.com/evilmartians/lefthook)
 
 ## Screenshots
 
@@ -78,7 +77,9 @@ Vim and tmux use the same pane commands with different prefixes:
 - `HJKL` → swap (layout change)
 - `Ctrl+hjkl` → resize (dimension change)
 
-This unified approach eliminates context-switching overhead when moving between tools.
+In tmux, `Ctrl+Z` also works as the prefix. Repeat either prefix to send it through. `Prefix Tab` returns to the last window and `Prefix w` opens the tree. In copy mode, `y`, `Enter` and mouse release save the selection in tmux and copy it with `pbcopy` on macOS or `wl-copy` on Wayland when available.
+
+Tmux starts without plugins. To install TPM and both plugins, run `task tmux:plugins:install` from the dotfiles directory **inside tmux**. Use `Prefix P` for windows, `Prefix Alt+P` (uppercase P) for panes and `Prefix F` to extract output. Run `task tmux:sync` inside tmux to install, update and clean plugins.
 
 For a complete keybindings reference, see **[KEYBINDINGS.md](./KEYBINDINGS.md)**.
 
@@ -95,6 +96,7 @@ Platform-specific installers ([installer/platforms/](./installer/platforms/)) ha
 **macOS** ([darwin.sh](./installer/platforms/darwin.sh)):
 - Installs Homebrew (if needed)
 - Runs `brew bundle` using [Brewfile](./Brewfile)
+- Installs Ghostty via Homebrew and uses asdf for `.tool-versions`. This setup is unverified on a Mac.
 - Configures macOS-specific settings (key repeat, TouchID, etc.)
 
 **Omarchy** ([omarchy.sh](./installer/platforms/omarchy.sh)):
@@ -150,16 +152,7 @@ I don't recommend using other people's dotfiles, at least not when you're just s
 
 ## Ended up cloning anyway?
 
-My dotfiles are now automatically versioned and contain a [Changelog](./CHANGELOG.md)! The main branch will be continuously updated, and you can use git tags to check out specific versions.
-
-> :warning: notice how I said automatically version and not semantically
-> versioned. While I do try to keep a good git hygiene, and the versioning script
-> follows conventional commits to determine the semantic version, I may still
-> introduce a breaking change without a warning (these are my personal dotfiles
-> after all :). The best course of action might be to have an independent fork
-> and follow the changelog.
-
-Releases and versioning is done using [Release Please](https://github.com/googleapis/release-please), GitHub Actions, and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+These dotfiles can change without warning. Review the Git history before updating your fork. The [changelog](./CHANGELOG.md) covers past releases only.
 
 ---
 
@@ -181,16 +174,13 @@ Use this when:
 - You've modified the Taskfile installation logic
 
 ### `task sync`
-Synchronize and update existing configurations without full reinstallation:
+After pulling changes, run this from the checkout:
 ```sh
 task sync
 ```
 
-Use this for:
-- Daily/weekly updates (`git pull && task sync`)
-- Updating tool versions from `.tool-versions`
-- Refreshing symlinks after configuration changes
-- Quick updates without reinstalling everything
+Sync relinks configs, updates tools from `.tool-versions`, installs Git hooks and restores pinned Neovim plugins.
+It also runs the package task for your platform: `brew:sync` on macOS or `pacman:sync` on Omarchy.
 
 ### `task -l`
 List all available tasks and their descriptions:
@@ -206,11 +196,11 @@ Shows specialized tasks like:
 
 ## Command Comparison
 
-| Command | Bootstrap (System Packages) | Orchestration (Tools/Config) | Use Case |
+| Command | System packages | Tools and configuration | Use case |
 |---------|----------------------------|------------------------------|----------|
 | `./setup.sh` | ✅ Runs platform installer | ✅ Full installation | Fresh machine setup |
-| `task install` | ❌ Assumes already done | ✅ Full installation | Re-run after bootstrap |
-| `task sync` | ❌ No | 🔄 Updates only | Daily updates (`git pull && task sync`) |
+| `task install` | Runs platform package tasks | Full installation | Re-run after bootstrap |
+| `task sync` | Runs platform package tasks | Updates tools and relinks configs | After `git pull` |
 
 **Platform-specific sync tasks:**
 - `task brew:sync` - Update macOS Homebrew packages (macOS only)
@@ -223,9 +213,8 @@ For more details on the bootstrap architecture, see [installer/README.md](./inst
 
 # Development
 
-- This repo uses conventional commits for versioning and automated releases
+- The `commit-msg` hook checks commit messages against Conventional Commits.
 - Git hooks are automatically installed by `task install` (via lefthook)
-- To start development use [airmux](https://github.com/dermoumi/airmux) (alias `mux`) inside the project directory
 
 ---
 

@@ -48,29 +48,14 @@ includes:
     aliases: [github]
     taskfile: ./taskfiles/github.yml
 
-  go:
-    taskfile: ./taskfiles/go.yml
-
-  lint:
-    taskfile: ./taskfiles/lint.yml
-
   darwin:
     taskfile: ./taskfiles/darwin.yml
 
   nvim:
     taskfile: ./taskfiles/nvim.yml
 
-  node:
-    taskfile: ./taskfiles/node.yml
-
-  python:
-    taskfile: ./taskfiles/python.yml
-
   rust:
     taskfile: ./taskfiles/rust.yml
-
-  zig:
-    taskfile: ./taskfiles/zig.yml
 
   shell:
     aliases: [sh]
@@ -105,6 +90,10 @@ tasks:
     cmds:
       - task: banner
       - task: dot:sync
+
+  claude:hooks:
+    desc: Merge the tracked Claude Code hooks into user settings
+    cmd: python3 scripts/claude-hooks.py
 
   docket:install:
     desc: Install docket from DOCKET_DIR (defaults to ~/dev/utils/docket)
@@ -258,6 +247,12 @@ tasks:
           fi
           echo ""
 
+          echo "Claude Code hooks"
+          if ! python3 scripts/claude-hooks.py --check; then
+            FAILURES=$((FAILURES + 1))
+          fi
+          echo ""
+
           # Git hooks: lefthook must own the active hooks (core.hooksPath unset)
           echo "🪝 Git Hooks"
           if command -v docket &>/dev/null; then
@@ -289,18 +284,23 @@ tasks:
             echo ""
           fi
 
+          if bash scripts/config-files.sh check; then
+            echo "  ✅ Herdr app, Ghostty and tmux config files match"
+          else
+            echo "  ❌ Check docs/config-links.md before relinking"
+            FAILURES=$((FAILURES + 1))
+          fi
+
           # Omarchy specific checks
           if [[ "$PLATFORM" == "omarchy" ]]; then
             echo "🏹 Omarchy Specific"
             bash scripts/postgres-role.sh doctor
-            for name in ghostty nvim tmux; do
-              if [[ -L ~/.config/$name ]]; then
-                echo "  ✅ ~/.config/$name is linked to the dotfiles"
-              else
-                echo "  ❌ ~/.config/$name is not linked (run 'task dot:symlink')"
-                FAILURES=$((FAILURES + 1))
-              fi
-            done
+            if [[ -L ~/.config/nvim ]]; then
+              echo "  ✅ ~/.config/nvim is linked to the dotfiles"
+            else
+              echo "  ❌ ~/.config/nvim is not linked (run 'task dot:symlink')"
+              FAILURES=$((FAILURES + 1))
+            fi
             echo ""
           fi
 

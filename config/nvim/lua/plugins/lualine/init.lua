@@ -5,14 +5,7 @@ return {
   "nvim-lualine/lualine.nvim",
   event = { "BufReadPost", "BufNewFile" },
   dependencies = {
-    "nvim-tree/nvim-web-devicons",
-    {
-      "SmiteshP/nvim-navic",
-      dependencies = { "neovim/nvim-lspconfig" },
-      opts = {
-        highlight = true,
-      },
-    },
+    "nvim-mini/mini.icons",
   },
   config = function()
     require("plugins.lualine.setup").setup()

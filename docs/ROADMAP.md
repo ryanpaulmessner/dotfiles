@@ -596,7 +596,7 @@ alias tp='tmux-project'
 - Disabled `Ctrl+Z` in neovim terminal mode (prevents accidental suspends)
 - Added `stty -ixon` to disable flow control (allows Ctrl+S to work)
 
-**Session Reference**: `docs/sessions/2025-11-22-tmux-leader-key-change.md`
+**Session Reference**: `docs/sessions/archive/2025-11-22-tmux-leader-key-change.md`
 
 #### 5.2 Productivity Aliases
 **Status**: ⬜ Partially implemented
@@ -698,19 +698,7 @@ See [Unified Window/Pane Management](../KEYBINDINGS.md#unified-windowpane-manage
 ### Category 6: Documentation & Learning 📚
 
 #### 6.1 Tmux Plugin Keybindings Cheatsheet
-**Status**: ⬜ Not created
-**Effort**: 30 minutes
-**Impact**: LOW - Better discoverability
-
-**Tmux Plugins Currently Installed** (but keybindings unknown):
-- tmux-sessionist
-- tmux-copycat
-- tmux-thumbs (prefix + F)
-- extrakto (prefix + TAB)
-- tmux-ff (prefix + P for pane finder)
-- better-vim-tmux-resizer (Alt+hjkl)
-
-**Create**: `/home/rpmessner/.dotfiles/docs/tmux-keybindings.md`
+**Status**: Documented in [KEYBINDINGS.md](../KEYBINDINGS.md#tmux), including tmux-ff and Extrakto.
 
 #### 6.2 Snippet Usage Guide
 **Status**: ⬜ Not created (pending snippet implementation)

@@ -6,7 +6,7 @@ Omarchy uses mise and macOS uses asdf for `.tool-versions`. `CLAUDE.md` is a sym
 ## These files are live
 
 `task dot:symlink` links each root file in its `FILES` list (`zshrc`, `zshenv`, `aliases`, `gitconfig`, `gitignore`,
-`gitmessage`, ...) to `~/.<name>`, and every `config/<tool>/` to `~/.config/<tool>`. Editing them changes the running
+`gitmessage`, ...) to `~/.<name>`. Most `config/<tool>/` directories link to `~/.config/<tool>`; see exceptions below. Editing them changes the running
 environment, and the repo is public on GitHub. After a shell or git config edit, check `zsh -ic 'echo ok'` starts
 cleanly and `git config --get user.email` resolves.
 
@@ -22,8 +22,13 @@ Tool state written through a `~/.config/<tool>` symlink lands in the repo: add i
 
 Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); plain Arch is unsupported.
 
-- On Omarchy, `dot:symlink` skips `btop`, `hammerspoon` and `lazygit`. It replaces `ghostty`, `nvim`, `tmux`, `herdr`, `herdr-app`, `herdr-core` (original moved to `~/.config/<tool>.bak.<timestamp>`). A real
-  directory that is on neither list is left alone with a warning, on every platform.
+- `task dot:plan` previews file links and copies. [Owner migration](docs/config-links.md): `task dot:migrate-links`.
+  Ghostty, tmux and Herdr app use real directories on both platforms. `dot:symlink` skips leftover `go` state,
+  `herdr` and `herdr-core` on both platforms. On Omarchy it also skips `btop`, `carapace`, `hammerspoon`,
+  `lazygit` and `pg_format`, and backs up and replaces only the `nvim` directory.
+  The folder loop leaves other real directories alone with a warning.
+- Omarchy refresh follows file links. Keep `ghostty/config` and `tmux/tmux.conf` as regular entry files that
+  load linked `house.conf` and `dotfiles.conf` respectively. `task doctor` detects overwritten copies.
 - mise, not asdf: the asdf tasks are skipped and `task mise:sync` installs `.tool-versions`. `mise install`
   fails on yamllint until `uv` is installed, so the task installs `uv` first.
 - Arch names the Task binary `go-task`; the installer links it as `~/.local/bin/task`.
@@ -38,9 +43,11 @@ Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); p
 
 ## Herdr
 
-`herdr-app` with herdr-core (`hc`) is primary; `herdr` is the unused multiplexer. Ask before the first link:
-close the app first. On Omarchy, `rsync` preserves state without replacing repo files. Track the app's settings,
-keys, local notes, programs and personal mods/layouts/themes, core config and templates, and `herdr/config.toml`.
+`herdr-app` with herdr-core (`hc`) is primary. Keep the app open and its real directory and socket in place.
+Use `scripts/config-files.sh` for atomic file replacements and Omarchy's old `copy` and `leader` mod links.
+Link each tracked app file (settings, keys, local notes and personal mod files); keep state and generated files
+in the real app directory. Leave core unlinked until it has shared config. The unused `herdr` multiplexer
+is unmanaged on both platforms. Leave Omarchy's stock config alone.
 For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup), then `AGENTS.local.md`.
 
 `coord [name|path]` (in `aliases`) starts or focuses a repo's coordinator by calling the skills repo's
@@ -54,6 +61,23 @@ For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup
   `${widgets[complete-word]}` to `${widgets[complete - word]}` in `scripts/profile-completion.zsh`.
 - `task dot:leaks`: gitleaks over full history with `.gitleaks.toml`; `.gitleaksignore` is the history baseline.
 - `task doctor`: prerequisites, symlinks, and that lefthook owns the git hooks.
+
+## Agent hooks
+
+`task dot:symlink` links the scripts but does not register them. `task claude:hooks` (also in install and sync)
+merges `agents/claude-hooks.json` into `~/.claude/settings.json`. It owns only the exact command strings in
+that fragment. `task doctor` checks for drift. Run these from the main checkout. Restart Claude Code after changes.
+
+| Script | Claude Code | pi house-guard |
+| --- | --- | --- |
+| `block-dangerous-shell.sh` | PreToolUse Bash | bash |
+| `block-sensitive-commit.sh` | PreToolUse Bash | bash |
+| `recorded-asks.py` | Stop | none |
+| `check-file.py` in skills | none | edit and write via `docket-owner.py` |
+
+The shell guard calls `docket-owner.py`, `branch-ticket.py` for pushes and `merge-approval.py` when enabled.
+The commit guard calls `lint-approval.py`. Don't register these helpers separately. Bash guards fail closed:
+if a script goes missing or times out (15 seconds), repair the installation from a human terminal.
 
 ## Claude shell hook
 
@@ -97,7 +121,7 @@ verifiable owner identity in docket would close this gap.
 
 ## Beads (legacy)
 
-`.codex/hooks.json` and `.agents/skills/beads/` still reference Beads. Never run `bd`.
+Never run `bd`. Use `docket` for this repo. Keep the ignores for local Beads state.
 
 ## Pointers
 

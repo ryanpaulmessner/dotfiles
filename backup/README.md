@@ -6,58 +6,53 @@ not replicated.** Losing one drive can lose the only backup of some media files.
 
 ## First run (owner only)
 
-1. Run `sudo pacman -S restic`, then `restic version`. Check that both backup drives and the source
-   are mounted. Compare `lsblk -f` with the UUIDs and paths in
-   `${XDG_CONFIG_HOME:-$HOME/.config}/routine-backup/config.toml`. For a new machine, start from
-   `backup/config.example.toml` in a private directory (0700), with file mode 0600. Never commit it.
-   Review the exclusions, encrypted store and unlocked view. Use actual absolute paths, not shell
-   variables. Fix access errors before proceeding: in the affected directory, outside the vault, run
-   `find . -xdev \( ! -readable -o \( -type d ! -executable \) \) -print`. Inspect the results locally.
-   Don't run the backup as root.
-2. Choose a strong passphrase and keep a separate copy **off this machine**. In your shell, set `pw`
-   to a new absolute filename in a private directory under home. Use that same path for `password_file`
-   in the private config. Never put the passphrase itself in the config or shell history.
+```sh
+backup/first-run.sh
+```
 
-   ```sh
-   (umask 077; set -C; systemd-ask-password 'New repository passphrase' > "$pw")
-   test -s "$pw" && stat -c %a "$pw"  # expect 600
-   ```
+The guide asks to read your private settings. Pick the first backup drive by label and size.
+Choose a strong passphrase and keep a copy off this machine. Review the exclusions and preview
+before you approve the backup. The guide checks both drives and restores a test file from each
+before it offers to turn on nightly backups at 03:30.
 
-3. For **each** destination, set shell variables `drive` and `uuid` to its verified mount and UUID.
-   Create its marker and initialize a new repository. Run once per drive. If a marker or repository
-   already exists, stop and inspect it. Expect a new repository ID each time.
+Answer **no** at any prompt to pause. Run the same command to resume. To stop future runs:
 
-   ```sh
-   (
-     set -euC
-     cd -- "${drive:?}"
-     test "$(findmnt -nro UUID -M .)" = "${uuid:?}"
-     test -s "${pw:?}"
-     test ! -e home-restic && test ! -L home-restic || exit 1
-     : > .routine-backup
-     restic -r ./home-restic --password-file "$pw" init
-   )
-   ```
+```sh
+systemctl --user disable --now routine-backup.timer
+```
 
-4. Run `python3 -I backup/routine.py` without flags. Review the counts, space and exclusions before
-   writing. The home preview uses restic, not a size estimate. Don't start a real run with an
-   incomplete preview. Use `reserve_bytes` on each drive to reserve remaining home and vault growth.
-   With no override the script reserves 32 GiB, plus the two configured size estimates if the repository
-   config doesn't exist yet. Initialization alone removes that extra allowance. Reserve enough for the
-   first snapshots if they might fail, then set the growth allowance explicitly after success.
-5. Run `python3 -I backup/routine.py --apply`. Expect three results per drive and a shared media plan,
-   exit 0, no notification, no unreadable items and no failed checks. A failed job does **not** stop
-   unrelated jobs. See `${XDG_STATE_HOME:-$HOME/.local/state}/routine-backup/` for the last 30 logs.
-6. On each verified drive run the full check and a restore drill below. Only then run
-   `task dot:backup-enable`. Confirm `systemctl --user list-timers routine-backup.timer` shows the next
-   run. The timer catches up when the user manager next starts. Change `OnCalendar` in the timer and
-   rerun the task to change the schedule or reinstall after updates. To pause future runs:
-   `systemctl --user disable --now routine-backup.timer`.
+This leaves the backups intact. Keep the password file. Without the passphrase you can't restore home.
+
+## Setup and troubleshooting
+
+- `task dot:backup-first-run` starts the same guide. Run it as yourself, never as root. If a tool
+  is missing, run the install command it prints, then restart the guide.
+- The guide expects `${XDG_CONFIG_HOME:-$HOME/.config}/routine-backup/config.toml` (0600).
+  For a new machine, use `backup/config.example.toml` as the reference. Use absolute paths, private
+  directories (0700) and the UUIDs from `lsblk -f`. Never commit the config or password file.
+- The guide checks the mounted drives before creating `.routine-backup` and `home-restic` on each.
+  It records progress under `${XDG_STATE_HOME:-$HOME/.local/state}/routine-backup/first-run/` for
+  this exact config. If initialization stops halfway or the config changes, inspect the markers and
+  repositories. The guide won't adopt or replace an unknown backup.
+- `python3 -I backup/routine.py` previews the backup. Review counts, space and exclusions. The home
+  preview uses restic. For access errors, inspect the affected directory outside the vault with
+  `find . -xdev \( ! -readable -o \( -type d ! -executable \) \) -print`. Fix access before retrying.
+- `reserve_bytes` reserves room for home and vault growth on each drive. The default is 32 GiB plus
+  the configured size estimates until the repository config exists. Initialization alone removes
+  that extra allowance. Allow enough space for the first snapshots even if a job fails.
+- `python3 -I backup/routine.py --apply` writes backups. Expect three results per drive and a shared
+  media plan, exit 0, no notification, no unreadable items and no failed checks. A failed job does
+  **not** stop unrelated jobs. The state directory holds the last 30 logs.
+- The guide restores a small `.routine-backup-test-*` file from each home snapshot into memory.
+  You can remove the original from home after both checks pass. To check the next scheduled run,
+  use `systemctl --user list-timers routine-backup.timer`. The timer catches up when the user
+  manager next starts. After updates or changes to `OnCalendar`, reinstall with `task dot:backup-enable`.
 
 ## Check and restore one file from each drive
 
-Set `sample` to the absolute path of a small, unchanged regular file included in the home snapshot.
-Use a fresh restore directory on each pass. Never restore over the source to test a backup.
+For a later manual drill, set `drive` and `uuid` to the destination mount and UUID, and `pw` to
+its password file path. Set `sample` to the absolute path of a small, unchanged regular file included
+in the home snapshot. Use a fresh restore directory on each pass. Never restore over the source.
 
 ```sh
 (
