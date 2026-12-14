@@ -29,13 +29,27 @@ class MergeApproval(unittest.TestCase):
                                 env={'HOME': str(self.home), 'PATH': f'{self.home}:{os.environ["PATH"]}'},
                                 input=json.dumps({'tool_input': {'command': command}}))
         self.assertEqual(result.returncode, code, result.stderr)
+        self.assertNotIn('docket question', result.stderr)
         self.assertIn(reason, result.stderr)
+        if code == 2:
+            self.assertIn("Only the owner can approve this PR by selecting Approve on docket's Pull requests screen. "
+                          "Do not ask for approval.", result.stderr)
+
+    def test_unclear_target_or_chain(self):
+        for command in ('gh pr merge --merge', 'cd .; gh pr merge 42'):
+            with self.subTest(command=command):
+                self.check(command, 2, 'In the PR repository, run this command alone: '
+                           'gh pr merge <number> --merge --repo <owner/name>')
+
+    def test_unreadable_approval_store(self):
+        self.questions.write_text('invalid')
+        self.check(f'gh pr merge {URL}', 2, 'Could not read merge approvals')
 
     def test_joined_words_require_approval(self):
         for spelling in ("gh p'r' merge", "gh pr 'mer'ge", 'gh pr mer\\\nge',
                          'g"h" p\\r m"er"ge', 'g\\\nh pr merge'):
             with self.subTest(spelling=spelling):
-                self.check(f'{spelling} {URL}', 2, f'No accepted confirm question for {URL}')
+                self.check(f'{spelling} {URL}', 2, f'No approval on record for {URL}.')
 
     def test_approved(self):
         self.questions.write_text(json.dumps([dict(kind='confirm', status='answered',
