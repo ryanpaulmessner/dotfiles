@@ -77,6 +77,14 @@ case " $* " in
     *' version '*) echo 'restic fixture' ;;
     *' init '*) echo "$PWD" > home-restic/config ;;
     *' backup '*)
+        for dir in "$HOME"/denied-*; do
+            if [[ -d $dir && ! -r $dir ]]; then
+                printf '{"message_type":"error","item":"%s"}\\n' "$dir" >&2
+                printf '{"message_type":"error","item":"%s"}\\n' "$dir"
+                failed=1
+            fi
+        done
+        if [[ ${failed:-} ]]; then exit 3; fi
         if [[ $* != *--dry-run* ]]; then
             echo applied >> "$FIXTURE/actions"
             for file in "$HOME"/.routine-backup-test-*; do
@@ -99,6 +107,70 @@ esac''')
         self.assertEqual(status, result.returncode, output)
         self.assertNotIn('fake-only', output)
         return output
+
+    def test_placeholder_needs_consent_and_saves_only_password_file(self):
+        self.install()
+        placeholder = '<private-passphrase-file>'
+        original = self.config.read_text().replace(str(self.password), placeholder) + '# keep this comment\n'
+        self.config.write_text(original)
+        paused = self.guide('y n')
+        self.assertIn('password_file', paused)
+        self.assertIn('passphrase', paused)
+        self.assertNotIn(placeholder, paused)
+        self.assertEqual(original, self.config.read_text())
+        out = self.guide('y y 1 y y n')
+        default = self.config.parent / 'passphrase'
+        self.assertNotIn(str(default), out)
+        self.assertTrue(default.is_file())
+        self.assertEqual(original.replace(placeholder, str(default)), self.config.read_text())
+        self.assertEqual(0o600, self.config.stat().st_mode & 0o777)
+        self.assertIn('Resuming your saved setup', self.guide('y n'))
+
+    def test_bad_paths_name_the_setting_not_the_value(self):
+        self.install()
+        original = self.config.read_text()
+        for key in ('unlocked', 'cipher', 'password_file'):
+            for value in ('"/outside/private-name"', '"<private-name>"', '42', None):
+                if key == 'password_file' and value == '"<private-name>"':
+                    continue
+                with self.subTest(key=key, value=value):
+                    lines = [line for line in original.splitlines() if not line.startswith(key + ' =')]
+                    if value:
+                        lines.insert(0, f'{key} = {value}')
+                    self.config.write_text('\n'.join(lines))
+                    out = self.guide('y', 1)
+                    self.assertIn(key, out)
+                    self.assertIn('absolute', out)
+                    self.assertIn('home', out)
+                    self.assertNotIn('private-name', out)
+        self.assertFalse(self.password.exists())
+
+    def test_bad_password_permissions_do_not_print_filename(self):
+        self.install()
+        self.password.touch(mode=0o600)
+        self.password.chmod(0o644)
+        out = self.guide('y 1', 1)
+        self.assertIn('password_file', out)
+        self.assertIn('0600', out)
+        self.assertNotIn(self.password.name, out)
+
+    def test_preview_lists_unreadable_items_only_in_guide(self):
+        self.install()
+        for i in range(6):
+            denied = self.home / f'denied-{i}'
+            denied.mkdir(mode=0)
+            self.addCleanup(denied.chmod, 0o700)
+        out = self.guide('y 1 y y y y', 1)
+        for i in range(5):
+            self.assertEqual(1, out.count(str(self.home / f'denied-{i}')), out)
+        self.assertNotIn('denied-5', out)
+        self.assertIn('sudo', out)
+        self.assertIn('exclude', out)
+        self.assertIn('Preview incomplete', out)
+        log, = (self.root / 'state').rglob('*.log')
+        self.assertNotIn('denied-', log.read_text())
+        self.assertEqual(2, log.read_text().count('unreadable=12'))
+        self.assertFalse((self.root / 'actions').exists())
 
     def test_resume_each_write_and_restore_gate(self):
         self.install()

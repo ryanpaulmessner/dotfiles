@@ -10,7 +10,9 @@ not replicated.** Losing one drive can lose the only backup of some media files.
 backup/first-run.sh
 ```
 
-The guide asks to read your private settings. Pick the first backup drive by label and size.
+The guide asks to read your private settings. If `password_file` still has its placeholder, you can
+let the guide set it to `passphrase` beside `config.toml` in the private folder (0700).
+Pick the first backup drive by label and size.
 Choose a strong passphrase and keep a copy off this machine. Review the exclusions and preview
 before you approve the backup. The guide checks both drives and restores a test file from each
 before it offers to turn on nightly backups at 03:30.
@@ -35,7 +37,10 @@ This leaves the backups intact. Keep the password file. Without the passphrase y
   this exact config. If initialization stops halfway or the config changes, inspect the markers and
   repositories. The guide won't adopt or replace an unknown backup.
 - `python3 -I backup/routine.py` previews the backup. Review counts, space and exclusions. The home
-  preview uses restic. For access errors, inspect the affected directory outside the vault with
+  preview uses restic. The guide shows up to five unreadable paths, never in the log. If the items
+  should belong to you, use `sudo` to take ownership. To skip them instead, add paths relative to
+  home to `exclude`. Changing the config starts a new setup record as described above.
+  For access errors, inspect the affected directory outside the vault with
   `find . -xdev \( ! -readable -o \( -type d ! -executable \) \) -print`. Fix access before retrying.
 - `reserve_bytes` reserves room for home and vault growth on each drive. The default is 32 GiB plus
   the configured size estimates until the repository config exists. Initialization alone removes
