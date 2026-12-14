@@ -48,29 +48,14 @@ includes:
     aliases: [github]
     taskfile: ./taskfiles/github.yml
 
-  go:
-    taskfile: ./taskfiles/go.yml
-
-  lint:
-    taskfile: ./taskfiles/lint.yml
-
   darwin:
     taskfile: ./taskfiles/darwin.yml
 
   nvim:
     taskfile: ./taskfiles/nvim.yml
 
-  node:
-    taskfile: ./taskfiles/node.yml
-
-  python:
-    taskfile: ./taskfiles/python.yml
-
   rust:
     taskfile: ./taskfiles/rust.yml
-
-  zig:
-    taskfile: ./taskfiles/zig.yml
 
   shell:
     aliases: [sh]
@@ -80,18 +65,11 @@ includes:
     aliases: [t]
     taskfile: ./taskfiles/tmux.yml
 
-  apt:
-    taskfile: ./taskfiles/apt.yml
-
   pacman:
     taskfile: ./taskfiles/pacman.yml
 
   mise:
     taskfile: ./taskfiles/mise.yml
-
-  wezterm:
-    aliases: [wez]
-    taskfile: ./taskfiles/wezterm.yml
 
   zinit:
     taskfile: ./taskfiles/zinit.yml
@@ -163,7 +141,7 @@ tasks:
       Checks system prerequisites and dotfiles installation status.
 
       Verifies:
-      - Platform support (macOS, Ubuntu or Omarchy)
+      - Platform support (macOS or Omarchy)
       - Required system tools (git, curl, etc.)
       - Version manager (asdf, or mise on Omarchy) and tools
       - SSH key configuration
@@ -186,9 +164,6 @@ tasks:
           if [[ "$OS" == "darwin" ]]; then
             echo "  ✅ macOS detected"
             PLATFORM="darwin"
-          elif [[ -f /etc/lsb-release ]] && grep -q "Ubuntu" /etc/lsb-release; then
-            echo "  ✅ Ubuntu detected"
-            PLATFORM="ubuntu"
           elif [[ -d /usr/share/omarchy ]]; then
             echo "  ✅ Omarchy detected"
             PLATFORM="omarchy"
@@ -306,13 +281,6 @@ tasks:
             else
               echo "  ⚠️  Homebrew: NOT INSTALLED (will be installed by setup.sh)"
             fi
-            echo ""
-          fi
-
-          # Ubuntu specific checks
-          if [[ -f /etc/lsb-release ]] && grep -q "Ubuntu" /etc/lsb-release; then
-            echo "🐧 Ubuntu Specific"
-            echo "  ✅ apt: $(apt --version | head -1)"
             echo ""
           fi
 
