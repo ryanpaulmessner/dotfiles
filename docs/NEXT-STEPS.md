@@ -62,7 +62,7 @@ See: **`docs/wsl2-performance-roadmap.md`**
 
 | File | Purpose |
 |------|---------|
-| `docs/sessions/2025-11-23-wsl2-clipboard-integration.md` | Complete clipboard implementation details |
+| `docs/sessions/archive/2025-11-23-wsl2-clipboard-integration.md` | Complete clipboard implementation details |
 | `docs/wsl2-performance-roadmap.md` | **Complete 4-week performance plan** |
 | `docs/clipboard-integration-test.md` | Testing guide for clipboard |
 | `docs/NEXT-STEPS.md` | This file - what to do next |
@@ -147,7 +147,7 @@ Ctrl+Shift+V  # Paste from Windows clipboard
 
 ## Questions?
 
-- **Clipboard details**: `docs/sessions/2025-11-23-wsl2-clipboard-integration.md`
+- **Clipboard details**: `docs/sessions/archive/2025-11-23-wsl2-clipboard-integration.md`
 - **Performance plan**: `docs/wsl2-performance-roadmap.md`
 - **Main roadmap**: `docs/ROADMAP.md`
 - **Overall context**: `CLAUDE.md`

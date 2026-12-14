@@ -686,7 +686,7 @@ alias tp='tmux-project'
 - Added `stty -ixon` to disable flow control (allows Ctrl+S to work)
 - Added `Leader+z` in WezTerm for safe, intentional suspend
 
-**Session Reference**: `docs/sessions/2025-11-22-tmux-leader-key-change.md`
+**Session Reference**: `docs/sessions/archive/2025-11-22-tmux-leader-key-change.md`
 
 #### 5.2 Productivity Aliases
 **Status**: ⬜ Partially implemented

@@ -461,7 +461,7 @@ This creates a smooth experience where preview updates instantly as you navigate
 
 ### New Files
 
-- **`docs/sessions/2025-11-19-claude-history-multi-pane-ui.md`** (this file)
+- **`docs/sessions/archive/2025-11-19-claude-history-multi-pane-ui.md`** (this file)
 
 ## Future Enhancements
 
@@ -552,8 +552,8 @@ The `:ClaudeHistorySeed` command was crucial for testing:
 
 ### Previous Session
 
-- **`docs/sessions/2025-11-19-claude-history-viewer.md`** - Initial implementation (now obsolete UI approach)
-- **`docs/sessions/2025-01-19-claude-history-tracker.md`** - Original tracker implementation
+- **`docs/sessions/archive/2025-11-19-claude-history-viewer.md`** - Initial implementation (now obsolete UI approach)
+- **`docs/sessions/archive/2025-01-19-claude-history-tracker.md`** - Original tracker implementation
 
 ### User Documentation
 

@@ -266,9 +266,9 @@ Continue using session documentation for:
 
 ## Related Sessions
 
-- [2025-11-21: Installer Refactoring](./2025-11-21-installer-refactoring.md) - Phase 1 complete, roadmap integrated
+- [2025-11-21: Installer Refactoring](../2025-11-21-installer-refactoring.md) - Phase 1 complete, roadmap integrated
 - [2025-11-21: WezTerm WSL Cross-Platform Fixes](./2025-11-21-wezterm-wsl-cross-platform-fixes.md) - Added neovim to .tool-versions
-- [2025-01-19: Ruby Upgrade and Documentation Cleanup](./sessions/2025-01-19-ruby-upgrade-and-cleanup.md) - Now properly organized
+- [2025-01-19: Ruby Upgrade and Documentation Cleanup](./2025-01-19-ruby-upgrade-and-cleanup.md) - Now properly organized
 
 ## Statistics
 

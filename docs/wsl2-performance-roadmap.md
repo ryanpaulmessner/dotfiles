@@ -25,7 +25,7 @@ This document outlines the performance optimization strategy for WSL2 Ubuntu dev
 - Paste: `Ctrl+Shift+V` in WezTerm
 - Optimized paste speed and zsh bracketed paste
 
-**Session**: `docs/sessions/2025-11-23-wsl2-clipboard-integration.md`
+**Session**: `docs/sessions/archive/2025-11-23-wsl2-clipboard-integration.md`
 
 ---
 
@@ -570,9 +570,9 @@ ps aux --sort=-%cpu | head -10
 
 ## Related Documentation
 
-- **Session Logs**: `docs/sessions/2025-11-23-wsl2-clipboard-integration.md`
+- **Session Logs**: `docs/sessions/archive/2025-11-23-wsl2-clipboard-integration.md`
 - **Project Roadmap**: `docs/ROADMAP.md`
-- **WSL2 Installation**: `docs/sessions/2025-11-20-wsl2-ubuntu-installation.md`
+- **WSL2 Installation**: `docs/sessions/archive/2025-11-20-wsl2-ubuntu-installation.md`
 - **Testing Guide**: `docs/clipboard-integration-test.md`
 
 ---
