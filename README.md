@@ -29,34 +29,30 @@ This is my personal collection of configuration files.
 
 Here are some details about my setup:
 
-- **OS**: Ubuntu (WSL2) / macOS / [Omarchy](https://omarchy.org/)
+- **OS**: [Omarchy](https://omarchy.org/) or macOS
 - **Shell**: [zsh](https://www.zsh.org/) with [zsh-vi-mode](https://github.com/jeffreytse/zsh-vi-mode) for vim-like editing
-- **Terminal**: [WezTerm](https://wezfurlong.org/wezterm/)
+- **Terminal**: [Ghostty](https://ghostty.org/) with [shared settings](./config/ghostty/). Homebrew installs it on macOS 13 or later.
 - **Term Prompt**: [Starship](https://starship.rs)
 - **Terminal Multiplexer**: [Tmux](https://github.com/tmux/tmux)
 - **Shell History**: [zsh-histdb](https://github.com/larkery/zsh-histdb) — SQLite-based command history
-- **Session Manager**: [airmux](https://github.com/dermoumi/airmux) — Rust-powered tmux session manager
 - **Automation**: [Task](https://taskfile.dev/) — Modern task runner for all operations
 - **Version Management**: [asdf](https://asdf-vm.com/) — Multi-language runtime manager
 - **Editor**: [Neovim](https://github.com/neovim/neovim/) (nightly)
   - Built-in LSP with [Mason](https://github.com/williamboman/mason.nvim) for tool management
   - [blink.cmp](https://github.com/saghen/blink.cmp) — Ultra-fast completion with native Rust core
   - [tree-sitter](https://github.com/nvim-treesitter/nvim-treesitter) — Advanced syntax highlighting
-  - [tokyonight](https://github.com/folke/tokyonight.nvim) — Color theme (consistent across WezTerm/tmux)
+  - [tokyonight](https://github.com/folke/tokyonight.nvim) — Color theme (shared with tmux)
   - [snacks.nvim](https://github.com/folke/snacks.nvim) — Picker, dashboard, and UI framework
   - [oil.nvim](https://github.com/stevearc/oil.nvim) — File explorer as a buffer
   - [Claude Code](https://github.com/coder/claudecode.nvim) — AI coding assistant integration
   - [GitHub Copilot](https://github.com/github/copilot.vim) & [Code Companion](https://github.com/olimorris/codecompanion.nvim) — AI assistance
 - **Modern CLI Tools**: [ripgrep](https://github.com/BurntSushi/ripgrep), [fd](https://github.com/sharkdp/fd), [bat](https://github.com/sharkdp/bat), [fzf](https://github.com/junegunn/fzf), [zoxide](https://github.com/ajeetdsouza/zoxide), [lazygit](https://github.com/jesseduffield/lazygit)
-- **Git Workflow**: [Conventional Commits](https://www.conventionalcommits.org/), [Lefthook](https://github.com/evilmartians/lefthook), [Release Please](https://github.com/googleapis/release-please)
+- **Git Workflow**: [Conventional Commits](https://www.conventionalcommits.org/), [Lefthook](https://github.com/evilmartians/lefthook)
 
 ## Screenshots
 
 ### macOS
 <img src="./screenshot_darwin.png" alt="macOS Screenshot" width="100%">
-
-### Ubuntu (WSL2)
-<img src="./screenshot-wsl2.png" alt="WSL2 Screenshot" width="100%">
 
 Feel free to "steal" anything you want, and if you have a question please open an issue.
 
@@ -64,17 +60,17 @@ Feel free to "steal" anything you want, and if you have a question please open a
 
 ## Unified Window/Pane Management
 
-A key philosophy of this setup is **unified keybindings** across Vim, tmux, and WezTerm. The same muscle memory works everywhere:
+Vim and tmux use the same pane commands with different prefixes:
 
-| Operation       | Vim            | tmux           | WezTerm        | Purpose                    |
-|-----------------|----------------|----------------|----------------|----------------------------|
-| Navigate        | `Ctrl+W hjkl`  | `Ctrl+S hjkl`  | `Ctrl+Sp hjkl` | Move between panes         |
-| Swap/Move       | `Ctrl+W HJKL`  | `Ctrl+S HJKL`  | `Ctrl+Sp HJKL` | Rearrange layout           |
-| Resize          | `Ctrl+W Ctrl+hjkl` | `Ctrl+S Ctrl+hjkl` | `Ctrl+Sp Ctrl+hjkl` | Adjust dimensions |
-| Zoom            | `Ctrl+W z`     | `Ctrl+S z`     | `Ctrl+Sp z`    | Maximize/restore           |
-| Equalize        | `Ctrl+W =`     | `Ctrl+S =`     | —              | Equal sizes                |
-| Rotate          | `Ctrl+W r/R`   | `Ctrl+S R`     | `Ctrl+Sp R`    | Cycle positions            |
-| Last Active     | `Ctrl+W ;`     | `Ctrl+S ;`     | `Ctrl+Sp ;`    | Jump to previous pane      |
+| Operation   | Vim                | tmux               | Purpose               |
+|-------------|--------------------|--------------------|-----------------------|
+| Navigate    | `Ctrl+W hjkl`      | `Ctrl+S hjkl`      | Move between panes    |
+| Swap/Move   | `Ctrl+W HJKL`      | `Ctrl+S HJKL`      | Rearrange layout      |
+| Resize      | `Ctrl+W Ctrl+hjkl` | `Ctrl+S Ctrl+hjkl` | Adjust dimensions     |
+| Zoom        | `Ctrl+W z`         | `Ctrl+S z`         | Maximize/restore      |
+| Equalize    | `Ctrl+W =`         | `Ctrl+S =`         | Equal sizes           |
+| Rotate      | `Ctrl+W r/R`       | `Ctrl+S R`         | Cycle positions       |
+| Last Active | `Ctrl+W ;`         | `Ctrl+S ;`         | Jump to previous pane |
 
 **Pattern**: More modifiers = more permanent changes
 - `hjkl` → navigate (temporary)
@@ -100,11 +96,6 @@ Platform-specific installers ([installer/platforms/](./installer/platforms/)) ha
 - Runs `brew bundle` using [Brewfile](./Brewfile)
 - Configures macOS-specific settings (key repeat, TouchID, etc.)
 
-**Ubuntu/WSL** ([ubuntu.sh](./installer/platforms/ubuntu.sh)):
-- Installs Task (if needed)
-- Runs `task apt:sync` using [taskfiles/apt.yml](./taskfiles/apt.yml)
-- Installs apt packages declaratively (similar to Brewfile)
-
 **Omarchy** ([omarchy.sh](./installer/platforms/omarchy.sh)):
 - Installs Task (if needed)
 - Runs `task pacman:sync` using [taskfiles/pacman.yml](./taskfiles/pacman.yml)
@@ -118,7 +109,6 @@ come from [config/ghostty/house.conf](./config/ghostty/house.conf), so `omarchy 
 
 **Key Pattern:** Every platform uses a declarative package list for consistency:
 - macOS: `Brewfile` → `brew bundle` (via `task brew:sync`)
-- Ubuntu: `taskfiles/apt.yml` → `task apt:sync`
 - Omarchy: `taskfiles/pacman.yml` → `task pacman:sync`
 
 This parallel structure makes it easy to maintain OS-specific dependencies while keeping the orchestration phase cross-platform.
@@ -159,16 +149,7 @@ I don't recommend using other people's dotfiles, at least not when you're just s
 
 ## Ended up cloning anyway?
 
-My dotfiles are now automatically versioned and contain a [Changelog](./CHANGELOG.md)! The main branch will be continuously updated, and you can use git tags to check out specific versions.
-
-> :warning: notice how I said automatically version and not semantically
-> versioned. While I do try to keep a good git hygiene, and the versioning script
-> follows conventional commits to determine the semantic version, I may still
-> introduce a breaking change without a warning (these are my personal dotfiles
-> after all :). The best course of action might be to have an independent fork
-> and follow the changelog.
-
-Releases and versioning is done using [Release Please](https://github.com/googleapis/release-please), GitHub Actions, and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+These dotfiles can change without warning. Review the Git history before updating your fork. The [changelog](./CHANGELOG.md) covers past releases only.
 
 ---
 
@@ -222,7 +203,6 @@ Shows specialized tasks like:
 | `task sync` | ❌ No | 🔄 Updates only | Daily updates (`git pull && task sync`) |
 
 **Platform-specific sync tasks:**
-- `task apt:sync` - Update Ubuntu/WSL system packages (equivalent to re-running bootstrap)
 - `task brew:sync` - Update macOS Homebrew packages (macOS only)
 - `task pacman:sync` - Install missing Omarchy packages (Omarchy only)
 - `task mise:sync` - Install the `.tool-versions` tools with mise (Omarchy only)
@@ -233,9 +213,8 @@ For more details on the bootstrap architecture, see [installer/README.md](./inst
 
 # Development
 
-- This repo uses conventional commits for versioning and automated releases
+- The `commit-msg` hook checks commit messages against Conventional Commits.
 - Git hooks are automatically installed by `task install` (via lefthook)
-- To start development use [airmux](https://github.com/dermoumi/airmux) (alias `mux`) inside the project directory
 
 ---
 
