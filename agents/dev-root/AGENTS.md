@@ -39,7 +39,7 @@ This makes sure you find the real problem so your fix can actually solve it.
 - **`utils/skills`** — my house skill set (one rationalized set from mattpocock, superpowers, pstack + my own; `catalog.toml` is the manifest). Prefer an existing skill over ad-hoc work: start with `flow` (the map), then `tight-spec` → `to-tickets` → `implement` (`tdd`, `verify-before-claiming`, `code-review`), `diagnosing-bugs`, `codebase-design`, `principles`, `handoff`, `grilling`. Build sessions run as Herdr terminals through `dispatch`: coordinators launch pi builds in isolated worktrees, and builds send questions and report paths back with `hc send`. Follow its local `AGENTS.md` before editing it.
 - **Spec / Verifier / Environment split** — use `/tight-spec` when scope can drift before building, and
   `/verify-before-claiming` before reporting implementation done. Expensive deterministic NEVERs are enforced
-  by Claude hooks in `~/.claude/hooks/`; prose rules here are memory, not enforcement.
+  by Claude Code and pi using `~/.claude/hooks/`; prose rules here are memory, not enforcement.
 
 ## Environment (Omarchy and macOS)
 
@@ -48,8 +48,9 @@ This makes sure you find the real problem so your fix can actually solve it.
 - Check the WoW workspace instructions for the local client path.
 - Secrets live in `~/.ssh/` — never put a secret file's path or value in any tracked file.
 - `~/.zshrc`, `~/.gitconfig`, `~/.aliases` and `~/.config/<tool>` are symlinks into `~/dev/dotfiles` (pushed to GitHub). Secrets, key paths and machine-specific lines go in the untracked `~/.zshrc.local`, `~/.gitconfig.local` or `~/.aliases.local`.
-- Claude global hooks block bare `rm`, destructive git operations, any `git push` that is not a named feature branch, and commits whose staged
-  diff contains obvious secrets or local operator paths. If a hook blocks something legitimate, ask rather than
+- Claude Code (`task claude:hooks` in dotfiles) and pi (house-guard) check Bash for bare `rm`, destructive Git commands,
+  pushes without a matching named feature branch refspec, and commits with obvious secrets or local paths in the diff.
+  Only pi checks edit and write tools for docket owner records. If a hook blocks something legitimate, ask rather than
   bypassing it casually.
 
 ## Suites (read the local doc for details)

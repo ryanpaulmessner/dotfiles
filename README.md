@@ -77,7 +77,9 @@ Vim and tmux use the same pane commands with different prefixes:
 - `HJKL` → swap (layout change)
 - `Ctrl+hjkl` → resize (dimension change)
 
-This unified approach eliminates context-switching overhead when moving between tools.
+In tmux, `Ctrl+Z` also works as the prefix. Repeat either prefix to send it through. `Prefix Tab` returns to the last window and `Prefix w` opens the tree. In copy mode, `y`, `Enter` and mouse release save the selection in tmux and copy it with `pbcopy` on macOS or `wl-copy` on Wayland when available.
+
+Tmux starts without plugins. To install TPM and both plugins, run `task tmux:plugins:install` from the dotfiles directory **inside tmux**. Use `Prefix P` for windows, `Prefix Alt+P` (uppercase P) for panes and `Prefix F` to extract output. Run `task tmux:sync` inside tmux to install, update and clean plugins.
 
 For a complete keybindings reference, see **[KEYBINDINGS.md](./KEYBINDINGS.md)**.
 
