@@ -77,6 +77,11 @@ includes:
     internal: true
 
 tasks:
+  backup-first-run:
+    desc: Guide the first backup, restore checks and timer setup (Omarchy)
+    interactive: true
+    cmd: backup/first-run.sh
+
   backup-enable:
     desc: Install and enable routine backup after the first verified manual run (Omarchy)
     preconditions:
