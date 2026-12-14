@@ -59,7 +59,7 @@ def tool_path(name):
             or any(tree.startswith(name + '/') for tree in TREES))
 
 
-def protected(cwd):
+def protected(cwd, *, strict=False):
     # No rename detection: inspect both endpoints as a deletion and an addition.
     raw = git(cwd, 'diff', '--cached', '--raw', '-z', '--no-relative', '--no-abbrev', '--no-renames',
               '--no-ext-diff', '--no-textconv', '--ignore-submodules=none')
@@ -75,8 +75,8 @@ def protected(cwd):
         if Path(name).name == 'Cargo.toml':
             prior = manifest(cwd, old, before)
             staged = manifest(cwd, new, after)
-            if tool_path(name):
-                # A manifest inside e.g. scripts/ also has whole-file protection.
+            if strict or tool_path(name):
+                # Chains need byte equality, as do manifests inside e.g. scripts/.
                 changes.append((name, new, after))
                 continue
             if prior is None:
@@ -187,8 +187,9 @@ def replaces_index(args):
     replace = False
     tokens = iter(args)
     for arg in tokens:
-        if arg in ('--interactive', '--patch', '--include'):
-            raise ValueError('Interactive commits are not supported. Stage separately and commit plainly')
+        if arg.startswith('--') and arg != '--' and any(
+                name.startswith(arg) for name in ('--interactive', '--patch', '--include')):
+            sys.exit('Interactive commits are not supported. Stage separately and commit plainly')
         if arg in values:
             next(tokens)
         elif arg in flags or arg.partition('=')[0] in values:
@@ -196,7 +197,7 @@ def replaces_index(args):
         elif arg.startswith('-') and not arg.startswith('--'):
             for i, option in enumerate(arg[1:], 1):
                 if option in 'pi':
-                    raise ValueError('Stage separately instead of using -p or -i')
+                    sys.exit('Stage separately instead of using -p or -i')
                 if option in 'mFCctS':
                     if i == len(arg) - 1 and option != 'S':
                         next(tokens)
@@ -242,6 +243,12 @@ def resolve(base, path):
     return (base / os.path.expandvars(os.path.expanduser(path))).resolve()
 
 
+def checkout_root(target, override):
+    if override:
+        sys.exit('Use the checkout directly and stage separately')
+    return Path(os.fsdecode(git(target, 'rev-parse', '--show-toplevel')[:-1]))
+
+
 def check(command, cwd):
     current = Path(cwd)
     overrides = {k: v for k, v in os.environ.items() if k.startswith('GIT_')}
@@ -250,6 +257,7 @@ def check(command, cwd):
         del os.environ[key]
     added = force = changed = False
     config_override = False
+    commits = []
     for words in segments(command):
         if words[0] in ('cd', 'pushd'):
             current = resolve(current, words[-1] if len(words) > 1 else '~')
@@ -283,11 +291,26 @@ def check(command, cwd):
                 break
         else:
             continue
+        index_override = bool(set(env) & {
+            'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY',
+            'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE', 'GIT_REPLACE_REF_BASE'})
+        override = bool(directory or config_override or set(env) & {
+            'GIT_WORK_TREE', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_PARAMETERS'})
         if arg == 'add':
             added = True
+            config_override |= override or index_override
             for option in args:
-                force |= option == '--force' or bool(re.match(r'^-[^-]*f', option))
-                changed |= option.startswith('--chmod') or option in ('--patch', '--interactive', '-p', '-i')
+                if option == '--':
+                    break
+                if option.startswith('--'):
+                    # Git accepts unambiguous long-option prefixes.
+                    flag = option.partition('=')[0]
+                    force |= '--force'.startswith(flag)
+                    changed |= any(name.startswith(flag) for name in (
+                        '--chmod', '--patch', '--interactive', '--edit'))
+                elif option.startswith('-'):
+                    force |= 'f' in option
+                    changed |= any(letter in option for letter in 'pie')
             continue
         if arg != 'commit':
             changed |= arg not in ('status', 'diff', 'log', 'show', 'rev-parse')
@@ -298,21 +321,32 @@ def check(command, cwd):
         main = Path(os.fsdecode(git(target, 'rev-parse', '--path-format=absolute', '--git-common-dir')[:-1])).parent
         if not is_docket(main, target):
             continue
-        if changed or set(env) & {
-                'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY',
-                'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE', 'GIT_REPLACE_REF_BASE'}:
-            raise ValueError('Stage separately and run plain git commit without Git overrides or paths')
-        if replaces_index(args) or added:
-            if directory or config_override or set(env) & {'GIT_WORK_TREE', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_PARAMETERS'}:
-                raise ValueError('Use the checkout directly and stage separately')
-            top = Path(os.fsdecode(git(target, 'rev-parse', '--show-toplevel')[:-1]))
-            if not same_worktree(top, force):
-                raise ValueError('Protected worktree files differ or cannot be verified. '
-                                 'Stage separately and use plain git commit')
-        changes = protected(target)
-        if changes:
-            require_approval(main, target, changes)
-        changed = True
+        if changed or index_override:
+            sys.exit('Stage separately and run plain git commit without Git overrides or paths')
+        commits.append((main, target, replaces_index(args) or added, override, force))
+
+    # A later commit sees a different HEAD. Only allow chains when no step can
+    # change protected bytes, even if a single commit would have approval.
+    if not commits:
+        return
+    if len(commits) > 1:
+        roots = {}
+        for _, target, _, override, forced in commits:
+            top = checkout_root(target, override)
+            roots[top] = roots.get(top, False) or forced
+        for top, forced in roots.items():
+            if protected(top, strict=True) or not same_worktree(top, forced):
+                sys.exit('This command has more than one commit and docket lint configuration differs. '
+                         'Run one commit per command.')
+        return
+
+    main, target, restage, override, forced = commits[0]
+    if restage and not same_worktree(checkout_root(target, override), forced):
+        sys.exit('Protected worktree files differ or cannot be verified. '
+                 'Stage separately and use plain git commit')
+    changes = protected(target)
+    if changes:
+        require_approval(main, target, changes)
 
 
 if __name__ == '__main__':

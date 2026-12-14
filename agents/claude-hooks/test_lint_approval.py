@@ -163,6 +163,41 @@ else:
         self.answer(re.search('[a-f0-9]{64}', self.hook(2, cwd=self.base / 'linked'))[0])
         self.hook(0, cwd=self.base / 'linked')
 
+    def test_chained_commits(self):
+        for name in 'abc':
+            (self.repo / name).touch()
+        cmd = 'git add a && git commit -m one && git add b && git commit -m two'
+        self.hook(0, cmd)
+        self.hook(0, cmd + ' && git add c && git commit -m three')
+        for other in ['restore a', 'checkout main', 'apply changes', 'stash', 'mv a c',
+                      'rm a', 'reset', 'add -p', 'add --edit', 'add --chmod=+x a',
+                      'commit -i', '-c x.y=z commit']:
+            with self.subTest(other=other):
+                self.hook(2, f'{cmd} && git {other} && git commit -m three')
+
+    def test_chained_commit_checks_each_checkout(self):
+        self.git('worktree', 'add', '-q', '--detach', '../linked')
+        cmd = 'git commit && git -C ../linked commit'
+        self.hook(0, cmd)
+        self.git('-C', '../linked', 'update-index', '--chmod=+x', 'clippy.toml')
+        self.assertIn('Run one commit per command', self.hook(2, cmd))
+
+    def test_chained_commit_refusal(self):
+        cmd = 'git add a && git commit -m one && git add b && git commit -m two'
+        reason = ('BLOCKED: This command has more than one commit and docket lint configuration differs. '
+                  'Run one commit per command.')
+        (self.repo / 'clippy.toml').write_text('x=false')
+        self.assertEqual(self.hook(2, cmd).splitlines()[0], reason)
+        self.git('restore', 'clippy.toml')
+        self.stage('member/Cargo.toml', MEMBER + '[dependencies]\nx="1"')
+        self.hook(0)
+        self.assertEqual(self.hook(2, cmd).splitlines()[0], reason)
+        self.git('restore', '--staged', '--worktree', 'member/Cargo.toml')
+        (self.repo / 'deny.toml').touch()
+        self.assertEqual(self.hook(2, 'git commit && git commit').splitlines()[0], reason)
+        self.stage('Cargo.toml', 'bad =')
+        self.assertIn('Cannot verify', self.hook(2, cmd).splitlines()[0])
+
     def test_combined_source_commit(self):
         self.stage('lib.rs', 'pub fn sample() {}').write_text('')
         self.git('config', 'core.autocrlf', 'input')
