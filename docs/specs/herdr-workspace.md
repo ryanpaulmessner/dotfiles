@@ -26,7 +26,7 @@ window.
 - The ticket tracker and its views. That is the docket effort (`tickets/dot-vi4.md`). Tickets stay on the
   offline `foreman` ticket verbs until docket replaces them.
 - Custom Herdr keybindings, layouts, mods or a tmux-style key map. The app keeps its shipped keys.
-- macOS and WSL. Their dotfiles behaviour must not change.
+- macOS. Its dotfiles behaviour must not change.
 - Removing tmux or its plugins, or integrating tmux with Herdr.
 - Cleaning the stale beads section of the dotfiles `AGENTS.md`, or the `lefthook.yml` pre-push gap.
 - Writing a factory in the Open Factory Spec format.

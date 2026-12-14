@@ -1,6 +1,6 @@
 # Keybindings Cheat Sheet
 
-Quick reference for all keybindings across Zsh, Neovim, tmux, and WezTerm.
+Quick reference for all keybindings across Zsh, Neovim, and tmux.
 
 ---
 
@@ -8,15 +8,15 @@ Quick reference for all keybindings across Zsh, Neovim, tmux, and WezTerm.
 
 Same muscle memory works across all tools:
 
-| Operation    | Vim              | tmux             | WezTerm          |
-|--------------|------------------|------------------|------------------|
-| Navigate     | `Ctrl+W hjkl`    | `Ctrl+S hjkl`    | `Ctrl+Sp hjkl`   |
-| Swap/Move    | `Ctrl+W HJKL`    | `Ctrl+S HJKL`    | `Ctrl+Sp HJKL`   |
-| Resize       | `Ctrl+W Ctrl+hjkl` | `Ctrl+S Ctrl+hjkl` | `Ctrl+Sp Ctrl+hjkl` |
-| Zoom         | `Ctrl+W z`       | `Ctrl+S z`       | `Ctrl+Sp z`      |
-| Equalize     | `Ctrl+W =`       | `Ctrl+S =`       | —                |
-| Rotate       | `Ctrl+W r/R`     | `Ctrl+S R`       | `Ctrl+Sp R`      |
-| Last Active  | `Ctrl+W ;`       | `Ctrl+S ;`       | `Ctrl+Sp ;`      |
+| Operation    | Vim                | tmux               |
+|--------------|--------------------|--------------------|
+| Navigate     | `Ctrl+W hjkl`      | `Ctrl+S hjkl`      |
+| Swap/Move    | `Ctrl+W HJKL`      | `Ctrl+S HJKL`      |
+| Resize       | `Ctrl+W Ctrl+hjkl` | `Ctrl+S Ctrl+hjkl` |
+| Zoom         | `Ctrl+W z`         | `Ctrl+S z`         |
+| Equalize     | `Ctrl+W =`         | `Ctrl+S =`         |
+| Rotate       | `Ctrl+W r/R`       | `Ctrl+S R`         |
+| Last Active  | `Ctrl+W ;`         | `Ctrl+S ;`         |
 
 **Pattern**: More modifiers = more permanent changes
 - `hjkl` → navigate (temporary)
@@ -63,7 +63,8 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 
 ## tmux
 
-**Prefix**: `Ctrl+S` (primary) or `Ctrl+Z` (secondary)
+**Prefix**: `Ctrl+S` (primary) or `Ctrl+Z` (secondary). Press the same prefix twice to send it through.
+Left and right moves land at the top of the nearest column. Splits and new windows inherit the current directory.
 
 ### Panes
 
@@ -79,7 +80,7 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 | `Prefix R`      | Rotate panes              |
 | `Prefix ;`      | Last active pane          |
 | `Prefix b`      | Break pane to new window  |
-| `Prefix x`      | Close pane (via plugin)   |
+| `Prefix x`      | Confirm and close pane    |
 
 ### Windows (Tabs)
 
@@ -88,90 +89,32 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 | `Prefix c`      | Create new window         |
 | `Prefix Tab`    | Toggle last window        |
 | `Prefix w`      | Choose window/session tree |
-| `Prefix S`      | Fuzzy find sessions       |
-| `Ctrl+Shift+←/→` | Reorder windows          |
+| `Prefix r`      | Reload tmux config        |
 
 ### Copy Mode
 
 | Binding         | Action                    |
 |-----------------|---------------------------|
 | `Prefix [`      | Enter copy mode           |
-| `v`             | Begin selection           |
+| `v` / `[`       | Begin selection           |
 | `V`             | Line selection            |
 | `Ctrl+V`        | Rectangle selection       |
-| `y` / `Enter`   | Copy to clipboard (WSL: clip.exe) |
-| `q` / `Escape`  | Exit copy mode            |
+| `]`             | Copy to the tmux buffer   |
+| `y` / `Enter`   | Copy and exit             |
+| Mouse drag      | Copy on release           |
+| `q`             | Exit copy mode            |
 
-### Other
+`y`, `Enter` and mouse release also copy to the system clipboard with `pbcopy` on macOS or `wl-copy` on Wayland. Without either, paste from the tmux buffer with `Prefix ]`.
+
+### Optional plugins
+
+Run `task tmux:plugins:install` inside tmux from the dotfiles directory.
 
 | Binding         | Action                    |
 |-----------------|---------------------------|
-| `Prefix r`      | Reload tmux config        |
-| `Prefix M`      | Edit tmux config (split)  |
-| `Prefix Ctrl+L` | Send Ctrl+L (clear)       |
-| `Prefix F`      | Thumbs (vimperator copy)  |
-| `Prefix P`      | Fuzzy find panes          |
-| `Prefix TAB`    | Extrakto (copy text)      |
-
----
-
-## WezTerm
-
-**Leader**: `Ctrl+Space` (1 second timeout)
-
-### Panes
-
-| Binding           | Action                  |
-|-------------------|-------------------------|
-| `Leader s`        | Split horizontal        |
-| `Leader v`        | Split vertical          |
-| `Leader hjkl`     | Navigate panes          |
-| `Leader HJKL`     | Swap pane (interactive) |
-| `Leader Ctrl+hjkl`| Resize pane             |
-| `Leader z`        | Zoom/unzoom pane        |
-| `Leader R`        | Rotate panes            |
-| `Leader ;`        | Pane select (interactive) |
-| `Leader x`        | Close pane (confirm)    |
-
-### Tabs
-
-| Binding           | Action                  |
-|-------------------|-------------------------|
-| `Leader c`        | New tab                 |
-| `Leader Tab`      | Last tab                |
-| `Leader n/p`      | Next/previous tab       |
-| `Leader 1-9`      | Go to tab N             |
-
-### Copy/Paste
-
-| Binding           | Action                  |
-|-------------------|-------------------------|
-| `Ctrl+Shift+C`    | Copy to clipboard       |
-| `Ctrl+Shift+V`    | Paste from clipboard    |
-| `Shift+Insert`    | Paste (alternative)     |
-| `Cmd/Ctrl+[`      | Enter copy mode         |
-
-### Copy Mode (vim-like)
-
-| Binding           | Action                  |
-|-------------------|-------------------------|
-| `hjkl`            | Navigate                |
-| `w/b`             | Word forward/backward   |
-| `0/$`             | Start/end of line       |
-| `g/G`             | Top/bottom of scrollback |
-| `v/V`             | Select cell/line        |
-| `y`               | Copy and close          |
-| `q/Escape`        | Exit copy mode          |
-
-### Other
-
-| Binding           | Action                  |
-|-------------------|-------------------------|
-| `Leader r`        | Reload config           |
-| `Cmd/Ctrl+ =/- /0`| Font size +/-/reset     |
-| `Ctrl+Shift+Space`| Quick select (URLs/paths) |
-| `Alt+Enter`       | Toggle fullscreen       |
-| `Cmd/Ctrl+click`  | Open URL                |
+| `Prefix P`      | Fuzzy find windows        |
+| `Prefix Alt+P`  | Fuzzy find panes (uppercase P) |
+| `Prefix F`      | Extract output with Extrakto (`Tab` inserts, `Enter` copies) |
 
 ---
 
@@ -228,7 +171,8 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 | `<leader>ff`    | Find files (hidden)       |
 | `<leader>fg`    | Find with grep            |
 | `<leader>lg`    | Live grep                 |
-| `<leader>fw`    | Find word under cursor    |
+| `<leader>fw`    | Find word or selection    |
+| `<leader>rg`    | Grep word or selection (Snacks, includes hidden files; Ctrl+Q for quickfix) |
 | `<leader>fh`    | Find help                 |
 | `<leader>fk`    | Find keymaps              |
 | `<leader>fd`    | Find dotfiles             |
@@ -323,8 +267,6 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 | `<leader>am`    | Select model              |
 | `<leader>ab`    | Add current buffer        |
 | `<leader>as`    | Send selection (visual)   |
-| `<leader>ah`    | Claude history (session)  |
-| `<leader>aH`    | Claude history (all)      |
 
 ### Visual Mode
 
@@ -347,8 +289,6 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 | `<leader>rl`    | Reload current lua file   |
 | `<leader>ps`    | Plugin sync (Lazy)        |
 | `<leader>pc`    | Plugin clean              |
-| `<leader>th`    | Toggle Hardtime           |
-| `<leader>vg`    | Vim Be Good (practice)    |
 | `[j / ]j`       | Portal jumplist           |
 
 ### Terminal
@@ -365,7 +305,6 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 ### Leader Keys
 - **Zsh**: None (vi-mode uses Escape/Ctrl+G)
 - **tmux**: `Ctrl+S` or `Ctrl+Z`
-- **WezTerm**: `Ctrl+Space`
 - **Neovim**: `Space` (LazyVim default)
 
 ### Mode Escape

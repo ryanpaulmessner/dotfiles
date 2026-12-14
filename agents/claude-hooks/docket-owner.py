@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read a shell hook payload. Never evaluate submitted shell text. Nonzero means refuse."""
+import ast
 from functools import cache
 import json
 import os
@@ -107,7 +108,152 @@ def invocation(words, cwd):
 
 WRITERS = set('touch mkdir tee mv rm rmdir unlink truncate install ln dd patch ed ex vim nvim '
               'rsync sponge shred chmod chown git find apply_patch'.split())
-STORE = re.compile(r'/docket/(?:go|build-limit|migrated)(?:/|$)')
+STORE_NAME = r'docket/(?:go|hold|build-limit|migrated)'
+STORE = re.compile(rf'/{STORE_NAME}(?:/|$)')
+SCRIPT = r'python[\d.]*|ruby|perl|node'
+
+
+class UnknownDestination(ValueError):
+    pass
+
+
+def argument(call, index, name):
+    if index < len(call.args):
+        return call.args[index]
+    return next((kw.value for kw in call.keywords if kw.arg == name), None)
+
+
+def call_name(call):
+    if isinstance(call.func, ast.Attribute):
+        return call.func.attr
+    if isinstance(call.func, ast.Name):
+        return call.func.id
+
+
+def path_string(node):
+    if isinstance(node, ast.Call) and call_name(node) == 'Path' and len(node.args) == 1:
+        node = node.args[0]
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+
+
+def literal_operands(node):
+    # Include argv lists, but don't mistake inputs of nested calls for their
+    # return values. The AST walk checks those calls independently.
+    if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+        for item in node.elts:
+            yield from literal_operands(item)
+    elif isinstance(node, ast.Call) and call_name(node) == 'Path':
+        yield node
+    elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+        yield node
+
+
+def targets(call):
+    """Yield mutated operands, including the source of a move but not a copy."""
+    name = call_name(call)
+    receiver = call.func.value if isinstance(call.func, ast.Attribute) else None
+    module = receiver.id if isinstance(receiver, ast.Name) else None
+    if name == 'open':
+        method = receiver is not None and module not in ('io', 'builtins', 'os')
+        mode = argument(call, 0 if method else 1, 'mode')
+        if mode is None and not any(kw.arg is None for kw in call.keywords):
+            return  # Default is read-only.
+        if path_string(mode) in ('r', 'rt', 'rb', 'br', 'tr'):
+            return
+        yield receiver if method else argument(call, 0, 'file')
+    elif name in ('copy', 'copyfile', 'move') and (module == 'shutil' or receiver is None):
+        if name == 'move':
+            yield argument(call, 0, 'src')
+        yield argument(call, 1, 'dst')
+    elif name in ('rename', 'replace') and (module == 'os' or receiver is None):
+        yield argument(call, 0, 'src')
+        yield argument(call, 1, 'dst')
+    elif name in ('remove', 'unlink', 'mkdir') and (module == 'os' or receiver is None):
+        yield argument(call, 0, 'path')
+    elif name in ('write_text', 'write_bytes', 'unlink', 'rename', 'replace', 'touch', 'mkdir'):
+        # str.replace(old, new) is common in report generation, not a file move.
+        if name == 'replace' and len(call.args) >= 2:
+            return
+        yield receiver
+        if name in ('rename', 'replace'):
+            yield argument(call, 0, 'target')
+    elif name in ('print', 'Path', 'read_text', 'read_bytes', 'exists', 'is_file', 'is_dir',
+                  'stat', 'read', 'str', 'repr'):
+        return
+    elif receiver is not None and name in ('write', 'writelines'):
+        return  # File contents, not paths. The open call is checked separately.
+    elif isinstance(receiver, ast.Constant) and isinstance(receiver.value, str) and hasattr(str, name):
+        return
+    elif ((module == 'os' and name == 'system') or
+          (module == 'subprocess' and name == 'run' and path_string(argument(call, 0, 'args')) is not None)):
+        yield None  # A command string is not a literal file operand.
+    else:
+        # Unknown calls (including aliases) cannot be assumed to be reads.
+        for operand in (receiver, *call.args, *(kw.value for kw in call.keywords)):
+            yield from literal_operands(operand)
+
+
+def script_destinations(source):
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        yield None
+        return
+    for call in ast.walk(tree):
+        if isinstance(call, ast.Call):
+            for target in targets(call):
+                yield path_string(target)
+
+
+def mentions_record(source, cwd):
+    if (re.search(rf'\b{STORE_NAME}\b', source) or 'docket/config.toml' in source
+            or ('tickets/' in source and re.search(r'\bgo\b', source))):
+        return True
+    for match in re.finditer(r'(?<![\w.-])([\w./-]*\b(?:questions|steps))\b', source):
+        if cwd is None or checkout_record(os.path.normpath(os.path.join(cwd, match[1]))):
+            return True
+    return False
+
+
+def inline_scripts(words):
+    for i, word in enumerate(words):
+        name = os.path.basename(word)
+        if not re.fullmatch(SCRIPT, name):
+            continue
+        for j in range(i + 1, len(words)):
+            option = words[j]
+            if option in ('-c', '-e', '--eval') or re.fullmatch('-[a-zA-Z]+c', option):
+                if j + 1 < len(words):
+                    yield name, words[j + 1]
+                break
+            if option.startswith(('-c', '-e')):
+                yield name, option[2:]
+                break
+
+
+# Keep the body out of shell tokenization. A following command or a redirection
+# on the interpreter line must still pass through the ordinary shell checks.
+HEREDOC = re.compile(
+    rf'(?m)(?P<header>\b(?:{SCRIPT})\b[^\n;<|&]*?)?<<(?P<tabs>-)?[ \t]*'
+    r'''(?P<quote>['"]?)(?P<tag>\w+)(?P=quote)'''
+    rf'(?(header)|(?P<pipe>[ \t]*\|[ \t]*(?:[\w./-]+/)?(?:{SCRIPT})\b))'
+    r'(?P<tail>[^\n]*)\n'
+    r'(?P<body>[\s\S]*?)^(?(tabs)\t*)(?P=tag)$')
+
+
+def inline_heredoc(match, quoted):
+    body = match['body']
+    if match['tabs']:
+        body = '\n'.join(line.lstrip('\t') for line in body.split('\n'))
+    if match['quote']:
+        # Quoted delimiters disable shell substitutions, even Markdown backticks.
+        # NUL cannot occur in a shell command, so the placeholder cannot collide.
+        key = f'\0{len(quoted)}'
+        quoted[key] = body
+        body = key
+    interpreter = match['header'] or match['pipe']
+    return interpreter + ' -c ' + shlex.quote(body) + ' ' + match['tail']
 
 
 def destinations(words):
@@ -133,19 +279,15 @@ def destinations(words):
             if name == 'find' and not {'-delete', '-exec'} & set(args):
                 continue
             yield from args
-        elif re.match(r'python[\d.]*$', name):
-            for arg in args:
-                if re.search(r'write|unlink|rename|[\'\"][wax][+b]*[\'\"]', arg):
-                    yield from re.findall(r'''["']([^"'\n]+)["']''', arg)
 
 
-def question_record(context):
-    """True if the path is in a checkout's own top-level questions folder.
+def checkout_record(context):
+    """True if the path is in a checkout's top-level questions or steps folder.
 
     Source folders that happen to be named questions are not records. If the
     checkout cannot be found, fall back to the wider match.
     """
-    if not re.search(r'/questions(/|$)', context):
+    if not re.search(r'/(questions|steps)(/|$)', context):
         return False
     parent = Path(context).parent
     while not parent.is_dir() and parent != parent.parent:
@@ -157,26 +299,35 @@ def question_record(context):
             stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3, text=True).rstrip('\n')
     except (OSError, subprocess.SubprocessError):
         return True
-    records = os.path.join(os.path.realpath(top), 'questions')
-    real = os.path.realpath(context)
-    return real == records or real.startswith(records + os.sep)
+    relative = os.path.relpath(os.path.realpath(context), os.path.realpath(top))
+    return relative.split(os.sep)[0] in ('questions', 'steps')
+
+
+def outputs(words, cwd):
+    for name, source in inline_scripts(words):
+        paths = script_destinations(source) if name.startswith('python') else [None]
+        for target in paths:
+            if target is not None:
+                # Even truncation can change the global builds setting.
+                yield target, 'builds ' + source
+            elif mentions_record(source, cwd):
+                raise UnknownDestination
+    for word in destinations(words):
+        if word and not word.startswith('-'):
+            yield word.removeprefix('of='), ' '.join(words)
 
 
 def writes(words, cwd):
-    for word in destinations(words):
-        if word.startswith('-') or not word:
-            continue
-        if word.startswith('of='):
-            word = word[3:]
+    for word, text in outputs(words, cwd):
         context = os.path.normpath(word if word.startswith('/') else f'{cwd}/{word}')
-        record = question_record(context)
-        legacy = '/tickets/' in context and re.search(r'\bgo\b', ' '.join(words))
+        record = checkout_record(context)
+        legacy = '/tickets/' in context and re.search(r'\bgo\b', text)
         if not (record or legacy or STORE.search(context) or context.endswith('/docket/config.toml')):
             continue
         path = literal(word, cwd)
         if context.endswith('/docket/config.toml'):
             if (path == (config_home() / 'docket/config.toml').resolve()
-                    and re.search(r'\b(global|builds)\b', ' '.join(words))):
+                    and re.search(r'\b(global|builds)\b', text)):
                 raise ValueError
             continue
         # New records and their parent folders may not exist yet.
@@ -189,12 +340,15 @@ def writes(words, cwd):
 def check(command, cwd):
     command = command.replace('\\\n', '')
     plain = command.translate(str.maketrans('', '', "'\"\\"))
-    if not any(key in f'{cwd}/{plain}' for key in ('docket', 'questions', 'tickets')):
+    if not any(key in f'{cwd}/{plain}' for key in ('docket', 'questions', 'steps', 'tickets')):
         return
     # Recognize the standard common-dir idiom without running substitutions.
     command = re.sub(r'\$\(git rev-parse (?:--path-format=absolute )?--git-common-dir\)', '.git', command)
-    if '<<' in command and 'python' in command:
-        writes(['python', command], cwd)
+    quoted = {}
+    if '<<' in command:
+        command = HEREDOC.sub(lambda match: inline_heredoc(match, quoted), command)
+        if re.search(rf'\b(?:{SCRIPT})\b[^\n\'";]*<<', command) and mentions_record(command, cwd):
+            raise UnknownDestination
     lexer = shlex.shlex(command, posix=True, punctuation_chars=';&|()\n`<>')
     lexer.whitespace = ' \t\r'
     lexer.whitespace_split = True
@@ -204,6 +358,8 @@ def check(command, cwd):
     try:
         tokens = list(lexer)
     except ValueError:
+        if re.search(rf'\b(?:{SCRIPT})\b', plain) and mentions_record(command, cwd):
+            raise UnknownDestination
         if 'docket' in plain and ('--owner' in plain or '--ryan' in plain or 'ui send' in plain):
             raise
         return
@@ -211,7 +367,7 @@ def check(command, cwd):
         if not re.fullmatch(r'[;&|()\n`]+', token):
             if '$(' in token or '`' in token:
                 check(token, cwd)
-            words.append(token)
+            words.append(quoted.get(token, token))
             continue
         if words[:1] == ['cd']:
             try:
@@ -238,6 +394,8 @@ def main():
     tool = payload.get('tool_input') or {}
     try:
         check(tool.get('command') or tool.get('cmd') or '', Path(payload.get('cwd') or os.getcwd()))
+    except UnknownDestination:
+        return 3  # The shell wrapper supplies the recovery instructions.
     except (KeyError, ValueError, TypeError, RuntimeError, OSError, subprocess.SubprocessError):
         print('Docket: ask the owner through a docket question.', file=sys.stderr)
         return 1

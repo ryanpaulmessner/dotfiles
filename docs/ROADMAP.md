@@ -1,104 +1,16 @@
 # Consolidated Action Items & Dotfiles Improvement Roadmap
 
 **Date**: November 21, 2025
-**Session**: WezTerm Configuration + Comprehensive Dotfiles Audit
-**Status**: Active Development
+**Session**: Comprehensive Dotfiles Audit
+**Status**: Historical plan (see [session notes](./sessions/))
 
 ---
 
 ## Executive Summary
 
-This document consolidates all outstanding work from the WezTerm configuration session and comprehensive dotfiles audit. It represents a complete roadmap for improving the development environment.
-
-**Current Status:**
-- ✅ WezTerm core configuration complete and working
-- ✅ Font rendering issues resolved
-- ✅ Cross-platform support implemented
+**Status at the time of the audit:**
 - ⚠️ Several high-value features installed but unconfigured
 - ⚠️ Snippet system completely missing despite infrastructure being ready
-
----
-
-## Session History Reference
-
-- **Initial Session**: `2025-11-21-wezterm-wsl-cross-platform-fixes.md` - WSL integration, font fixes, platform detection
-- **Current Session**: WezTerm keybindings, color adjustments, and comprehensive audit
-- **Related**: `2025-11-20-wsl2-ubuntu-installation.md` - WSL setup
-
----
-
-## Completed Work (Today's Session)
-
-### WezTerm Configuration ✅
-
-1. **Keybinding Improvements**
-   - ✅ Implemented tmux-style leader key (`Ctrl+Space`)
-   - ✅ Fixed keybinding conflicts with Vim (Ctrl+D page down)
-   - ✅ Matched tmux split keybindings (`Leader + "` and `Leader + %`)
-   - ✅ Added pane zoom/navigation with leader key
-   - ✅ Added tab navigation (`Leader + n/p`, `Leader + 1-9`)
-   - ✅ Added `Leader + Tab` for last tab switching
-
-2. **Font Rendering Solutions**
-   - ✅ Switched to OpenGL backend on Windows (fixed clipping)
-   - ✅ Platform-agnostic FiraCode Nerd Font configuration
-   - ✅ Optimal `line_height = 1.05` for bold character rendering
-   - ✅ Font size reduced to 10pt per user preference
-
-3. **Visual Improvements**
-   - ✅ Removed window transparency (opacity = 1.0)
-   - ✅ Darkened background to `#14151c` for better contrast
-   - ✅ Brightened foreground text to `#d0daf5`
-   - ✅ Dramatically brightened ANSI colors for syntax highlighting
-   - ✅ Improved readability with antialiased fonts
-
-4. **WSL Integration**
-   - ✅ Auto-detection of WSL distributions (no hardcoded distro names)
-   - ✅ Automatic default distribution selection
-
-### Files Modified Today
-- `config/wezterm/wezterm.lua` - Comprehensive updates
-
----
-
-## Outstanding WezTerm Items
-
-### Low Priority (Nice to Have)
-
-#### 1. macOS Testing
-**Status**: ⬜ Not tested
-**Effort**: 15 minutes (requires Mac access)
-**Tasks**:
-- [ ] Verify `CMD` modifier works correctly
-- [ ] Test window blur effect (`macos_window_background_blur = 20`)
-- [ ] Verify native fullscreen mode setting
-- [ ] Confirm FiraCode Nerd Font renders properly
-
-#### 2. Dynamic Color Scheme Integration
-**Status**: ⬜ Not implemented
-**Effort**: 30 minutes
-**Current**: Colors are hardcoded Tokyo Night values
-**Improvement**: Extract colors programmatically from WezTerm's color scheme
-```lua
--- Potential implementation
-local scheme = wezterm.get_builtin_color_schemes()[config.color_scheme]
-config.colors.background = adjust_brightness(scheme.background, -0.1)
-```
-
-#### 3. Tab Bar Font Size Optimization
-**Status**: ⬜ Minor improvement possible
-**Effort**: 10 minutes
-**Current**: Tab bar font is 10pt Regular weight
-**Test**: Try 11pt to see if clipping returns or if it's acceptable now with OpenGL
-
-#### 4. Documentation Updates
-**Status**: ⬜ Pending
-**Effort**: 20 minutes
-**Tasks**:
-- [ ] Update `2025-11-21-wezterm-wsl-cross-platform-fixes.md` with final status
-- [ ] Document the OpenGL rendering solution
-- [ ] Note the line_height sweet spot (1.05)
-- [ ] Add keybinding reference guide
 
 ---
 
@@ -264,7 +176,7 @@ Extract the highlighted code into a well-named, reusable function...
 **1.5.4 Feature Requirements**
 - Fuzzy search by tag or filename
 - bat-powered preview with syntax highlighting
-- Cross-platform clipboard support (clip.exe on WSL, pbcopy on macOS)
+- Clipboard support (pbcopy on macOS)
 - fzf-tmux popup for seamless integration
 - Keybindings within fzf: `Ctrl-E` to edit, `Ctrl-N` to create new
 
@@ -677,16 +589,14 @@ alias tp='tmux-project'
 
 **Rationale**:
 - `Ctrl+S` → tmux (session multiplexer)
-- `Ctrl+Space` → WezTerm (terminal multiplexer)
 - Prevents Ctrl+Z footguns (suspending processes in terminal mode)
 
 **Implementation Complete**:
 - Changed tmux prefix from `C-z` to `C-s`
 - Disabled `Ctrl+Z` in neovim terminal mode (prevents accidental suspends)
 - Added `stty -ixon` to disable flow control (allows Ctrl+S to work)
-- Added `Leader+z` in WezTerm for safe, intentional suspend
 
-**Session Reference**: `docs/sessions/2025-11-22-tmux-leader-key-change.md`
+**Session Reference**: `docs/sessions/archive/2025-11-22-tmux-leader-key-change.md`
 
 #### 5.2 Productivity Aliases
 **Status**: ⬜ Partially implemented
@@ -755,21 +665,11 @@ keys = {
 **Effort**: 60 minutes (exceeded scope - built complete unified system)
 **Impact**: HIGH - Consistent muscle memory across all tools
 
-**Rationale**: Similar to how we unified split bindings (`Leader s`/`Leader v`), pane management should be consistent across vim, tmux, and WezTerm.
+**Rationale**: Similar to how we unified split bindings (`Leader s`/`Leader v`), pane management should be consistent across Vim and tmux.
 
 **What Was Implemented**: Went beyond just resize to create a complete unified system with 7 operations following a semantic hierarchy (more modifiers = more permanent changes).
 
-**Final Implementation**:
-
-| Operation       | Vim            | tmux           | WezTerm        | Purpose                    |
-|-----------------|----------------|----------------|----------------|----------------------------|
-| Navigate        | `Ctrl+W hjkl`  | `Ctrl+S hjkl`  | `Ctrl+Sp hjkl` | Move between panes         |
-| Swap/Move       | `Ctrl+W HJKL`  | `Ctrl+S HJKL`  | `Ctrl+Sp HJKL` | Rearrange layout           |
-| Resize          | `Ctrl+W Ctrl+hjkl` | `Ctrl+S Ctrl+hjkl` | `Ctrl+Sp Ctrl+hjkl` | Adjust dimensions |
-| Zoom            | `Ctrl+W z`     | `Ctrl+S z`     | `Ctrl+Sp z`    | Maximize/restore           |
-| Equalize        | `Ctrl+W =`     | `Ctrl+S =`     | —              | Equal sizes                |
-| Rotate          | `Ctrl+W r/R`   | `Ctrl+S R`     | `Ctrl+Sp R`    | Cycle positions            |
-| Last Active     | `Ctrl+W ;`     | `Ctrl+S ;`     | `Ctrl+Sp ;`    | Jump to previous pane      |
+See [Unified Window/Pane Management](../KEYBINDINGS.md#unified-windowpane-management).
 
 **Key Design Decision**: Changed resize from HJKL to Ctrl+hjkl to preserve Vim's default Ctrl+W HJKL (move windows to edges). This freed up HJKL for swap/rearrange operations, creating a better semantic progression.
 
@@ -783,16 +683,13 @@ keys = {
 - ✅ Zero orphans - No valuable bindings lost
 - ✅ Removed better-vim-tmux-resizer plugin dependency (Lua implementation)
 - ✅ Cleaned up redundant tmux arrow key bindings
-- ✅ Consistent muscle memory across all three tools
+- ✅ Consistent muscle memory across both tools
 - ✅ Documented in README.md with prominent section
 
 **Files Modified**:
 - `config/nvim/lua/config/keymaps.lua`
 - `config/tmux/tmux.conf`
-- `config/wezterm/wezterm.lua`
 - `README.md`
-
-**Commit**: `feat(keybindings): implement unified window/pane management across vim/tmux/wezterm`
 
 **Cleanup Completed (2025-11-22)**: Removed smart logic from up/down navigation in `scripts/tmux-smart-select-pane.sh`. Now only left/right navigation uses smart "topmost pane" selection, while up/down uses tmux's default behavior for intuitive movement.
 
@@ -801,19 +698,7 @@ keys = {
 ### Category 6: Documentation & Learning 📚
 
 #### 6.1 Tmux Plugin Keybindings Cheatsheet
-**Status**: ⬜ Not created
-**Effort**: 30 minutes
-**Impact**: LOW - Better discoverability
-
-**Tmux Plugins Currently Installed** (but keybindings unknown):
-- tmux-sessionist
-- tmux-copycat
-- tmux-thumbs (prefix + F)
-- extrakto (prefix + TAB)
-- tmux-ff (prefix + P for pane finder)
-- better-vim-tmux-resizer (Alt+hjkl)
-
-**Create**: `/home/rpmessner/.dotfiles/docs/tmux-keybindings.md`
+**Status**: Documented in [KEYBINDINGS.md](../KEYBINDINGS.md#tmux), including tmux-ff and Extrakto.
 
 #### 6.2 Snippet Usage Guide
 **Status**: ⬜ Not created (pending snippet implementation)
@@ -852,41 +737,8 @@ Include:
 #### Problem
 Installation system has evolved from 3 parallel systems (setup.sh + installer.rb + Taskfile) which created redundancy and confusion. Phase 1 removed dead code (installer.rb). Phase 2 will consolidate to a clean two-layer architecture.
 
-#### 7.1 Remove Debian Support
-**Status**: ⬜ Not started
-**Effort**: 10 minutes
-**Rationale**: User doesn't use Debian, only Ubuntu + macOS
-
-**Tasks**:
-- [ ] Delete `installer/debian-setup.sh`
-- [ ] Update `setup.sh` (remove lines 53-55)
-- [ ] Update README.md (remove Debian references)
-
-#### 7.2 Reorganize Installer Directory
-**Status**: ⬜ Not started
-**Effort**: 30 minutes
-**Impact**: MEDIUM - Better organization and maintainability
-
-**Proposed Structure**:
-```
-installer/
-├── bootstrap.sh (new, replaces ../setup.sh)
-├── platforms/
-│   ├── ubuntu.sh
-│   └── darwin.sh
-├── lib/
-│   ├── detect-os.sh
-│   ├── shared.sh
-│   ├── gitconfig.sh
-│   └── title.txt
-└── README.md (new)
-```
-
-**Tasks**:
-- [ ] Create new directory structure
-- [ ] Move and rename existing files
-- [ ] Update internal path references
-- [ ] Test on both Ubuntu and macOS
+#### 7.1–7.2 Platform support and installer layout
+Superseded by the [installer guide](../installer/README.md).
 
 #### 7.3 Update ASCII Art
 **Status**: ⬜ Not started
@@ -918,7 +770,7 @@ Replace "DOTFILES" in `installer/lib/title.txt` with "ryan's dotfiles"
 
 #### Key Principles
 1. **Single source of truth** - No duplicate logic
-2. **Platform clarity** - Only support Ubuntu + macOS (what user uses)
+2. **Platform clarity** - List supported platforms in the installer guide
 3. **Clear separation** - System deps (bash) vs dotfiles/tools (Taskfile)
 4. **Safe iteration** - Small changes, frequent reviews
 
@@ -965,13 +817,11 @@ Replace "DOTFILES" in `installer/lib/title.txt` with "ryan's dotfiles"
 
 ### Phase 3: Polish & Documentation (Week 3) ✨
 
-1. [ ] Test WezTerm on macOS (if available)
-2. [ ] Create tmux keybindings cheatsheet (30 min)
-3. [ ] Update session documentation (20 min)
-4. [ ] Enhance projectionist templates (20 min)
-5. [ ] Optimize WezTerm color scheme integration (30 min)
-6. [ ] Add Portal.nvim interactive keybindings (5 min)
-7. [ ] Add Gitsigns hunk navigation (5 min)
+1. [ ] Create tmux keybindings cheatsheet (30 min)
+2. [ ] Update session documentation (20 min)
+3. [ ] Enhance projectionist templates (20 min)
+4. [ ] Add Portal.nvim interactive keybindings (5 min)
+5. [ ] Add Gitsigns hunk navigation (5 min)
 
 ---
 
@@ -989,60 +839,6 @@ These can be done anytime for immediate benefit:
 
 ---
 
-## WSL2/Ubuntu Optimizations 🐧
-
-Platform-specific improvements for WSL2 development environment:
-
-### Clipboard Integration ✅ COMPLETED
-**Priority**: HIGH | **Effort**: 15 minutes | **Status**: ✅ Complete (2025-11-23)
-
-**Issue**: ~~Currently no clipboard integration between Windows and tmux panes~~ **FIXED**
-**Solution**: Implemented bidirectional clipboard with `clip.exe` and optimized paste speed
-
-**Completed Tasks**:
-- [x] Configure tmux to use `clip.exe` for copy operations
-- [x] Test copy from tmux to Windows clipboard (works with `y`, `Enter`, mouse drag)
-- [x] Test paste from Windows clipboard to tmux pane (works with `Ctrl+Shift+V`)
-- [x] Optimize paste speed (instant with `paste_speed = 0`)
-- [x] Document keybindings in `docs/clipboard-integration-test.md`
-
-**Implementation Details**:
-- **tmux copy → Windows**: Uses `clip.exe` with platform detection
-- **Windows → tmux paste**: WezTerm `Ctrl+Shift+V` (blazing fast)
-- **Files Modified**:
-  - `config/tmux/tmux.conf` (lines 14-16: cross-platform shell, 212-220: clipboard)
-  - `config/wezterm/wezterm.lua` (lines 261-270: paste keybindings, 246-248: paste speed)
-  - `config/zsh/settings.zsh` (lines 7-10: optimized bracketed paste)
-- **Documentation**: `docs/clipboard-integration-test.md`
-
-**Performance**: Paste operations are instant with no lag
-
-### Performance Optimization
-**Priority**: MEDIUM | **Effort**: 15-20 hours over 4 weeks | **Status**: 📋 Planned
-
-**Dedicated Roadmap**: See `docs/wsl2-performance-roadmap.md` for complete implementation plan
-
-**Quick Summary**:
-This is a comprehensive, multi-week performance optimization effort covering:
-1. Performance baseline establishment (Week 1)
-2. `.wslconfig` and `wsl.conf` optimization (Week 2)
-3. Git and shell performance tuning (Week 3)
-4. Advanced kernel/I/O optimization (Week 4)
-
-**Target Metrics**:
-- Git status < 100ms in large repos
-- Shell startup < 300ms
-- No noticeable lag in terminal operations
-
-**Key Documents**:
-- **Implementation Plan**: `docs/wsl2-performance-roadmap.md`
-- **Benchmarking Script**: `scripts/benchmark-wsl2.sh` (to be created)
-- **Templates**: `.wslconfig` and `/etc/wsl.conf` in performance roadmap
-
-**Next Step**: Establish performance baseline (see Priority 1 in roadmap)
-
----
-
 ## Current Status Assessment
 
 ### Strengths ✅
@@ -1050,7 +846,6 @@ This is a comprehensive, multi-week performance optimization effort covering:
 - **Excellent Tool Choices**: blink-cmp, snacks.nvim, oil.nvim, FiraCode
 - **Strong Foundation**: Task automation, FZF integration, cross-platform support
 - **AI Integration**: Copilot + Avante working together
-- **WezTerm Configuration**: Fully functional, optimized, cross-platform
 
 ### Critical Gaps ⚠️
 - **No Snippet Engine**: Infrastructure ready but engine missing
@@ -1080,7 +875,6 @@ The dotfiles favor AI-assisted coding over traditional snippets, which explains 
    - Add LuaSnip + create Elixir/TS snippet libraries
 
 2. **Change Tmux Leader** (5 min)
-   - Quick win, complements WezTerm leader setup
    - Better ergonomics with Shift+Space
 
 3. **Configure vim-dadbod** (15 min)
@@ -1098,7 +892,6 @@ The dotfiles favor AI-assisted coding over traditional snippets, which explains 
 ## Appendix: Tool Inventory
 
 ### Installed & Working
-- WezTerm (fully configured)
 - Neovim with LazyVim
 - blink-cmp (completion)
 - snacks.nvim (utilities)
@@ -1134,7 +927,6 @@ The dotfiles favor AI-assisted coding over traditional snippets, which explains 
 - **Snippet Tab completion**: May need adjustment if conflicts with other Tab bindings
 
 ### Testing Requirements
-- macOS testing for WezTerm (pending Mac access)
 - Debugger testing requires active Elixir project
 - Session persistence testing requires tmux restart
 

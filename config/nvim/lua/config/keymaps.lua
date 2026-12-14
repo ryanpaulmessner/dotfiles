@@ -160,7 +160,7 @@ nmap({
 nmap({ "<C-w>z", ":wincmd _<cr>:wincmd \\|<cr>", { desc = "Zoom window (maximize)" } })
 -- Note: Ctrl+W = already exists as vim default for equalizing windows
 
--- last active window (alias to Ctrl+W p for consistency with tmux/wezterm)
+-- last active window (alias to Ctrl+W p for consistency with tmux)
 nmap({ "<C-w>;", "<C-w>p", { desc = "Go to last active window" } })
 
 -- close all other windows with <leader>o
@@ -282,21 +282,6 @@ M.claude_code_mappings = {
   },
   { "<leader>aa", "<cmd>ClaudeCodeDiffAccept<cr>", desc = "Accept diff" },
   { "<leader>ad", "<cmd>ClaudeCodeDiffDeny<cr>", desc = "Deny diff" },
-  -- Claude History
-  {
-    "<leader>ah",
-    function()
-      require("claude-history.picker").open()
-    end,
-    desc = "Claude [H]istory (current session)",
-  },
-  {
-    "<leader>aH",
-    function()
-      require("claude-history.picker").open({ all = true })
-    end,
-    desc = "Claude [H]istory (all sessions)",
-  },
 }
 
 M.avante_mappings = {
@@ -374,28 +359,9 @@ M.conform_mappings = {
   },
 }
 
-M.ripgrep_mappings = {
-  { "<leader>rg", 'y :Rg "<CR>', mode = "v", desc = "[R]ip[G]rep selection" },
-  { "<Leader>rg", ":Rg <C-r><C-w><CR>", desc = "[R]ip[G]rep word under cursor" },
-}
-
 M.portal_mappings = {
   { "[j", "<cmd>Portal jumplist backward<cr>", desc = "portal backward" },
   { "]j", "<cmd>Portal jumplist forward<cr>", desc = "portal forward" },
-}
-
-M.hardtime_mappings = {
-  {
-    "<leader>th",
-    function()
-      require("hardtime").toggle()
-    end,
-    desc = "[T]oggle [H]ardtime",
-  },
-}
-
-M.vim_be_good_mappings = {
-  { "<leader>vg", "<cmd>VimBeGood<cr>", desc = "[V]im Be [G]ood - Practice motions" },
 }
 
 return M
