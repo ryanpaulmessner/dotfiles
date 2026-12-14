@@ -238,10 +238,11 @@ tasks:
           # Per-platform link set. Omarchy ships its own config for some tools:
           #   skip    - not used there, or Omarchy's version is kept
           #   replace - ours wins; Omarchy's directory is moved to a timestamped backup
-          skip=""
+          # Go telemetry can outlive the retired config in an existing checkout.
+          skip="go"
           replace=""
           if [ -d /usr/share/omarchy ]; then
-            skip="btop hammerspoon lazygit wezterm"
+            skip="$skip btop hammerspoon lazygit wezterm"
             replace="ghostty nvim tmux herdr herdr-app herdr-core"
             app="$HOME/.config/herdr-app"
             if [ ! -L "$app" ] && [ -S "$app/herdr-app.sock" ]; then
