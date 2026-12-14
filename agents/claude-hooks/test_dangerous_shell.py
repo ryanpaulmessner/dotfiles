@@ -89,6 +89,54 @@ class RemovalCommands(unittest.TestCase):
                 self.assertEqual(run(command), 2)
 
 
+# Frozen verdicts from master 444fe27e: no Git checkout or moving branch needed in CI.
+MASTER_ALLOWED = [
+    'echo perform the format', 'print -l ${(f)x} # confirm',
+    'print -l ${(f)x} "rm example"', 'hc rm t12', 'git rm old.txt',
+    'docket dep rm a b', 'docket help dep rm', 'find . -exec /usr/bin/rm {} +',
+    'find . -exec echo "rm x" {} +', 'ssh host "echo ok"',
+    'ssh -p 2222 host "rm x"', 'watch -n 2 "rm x"', 'parallel "rm {}" ::: a',
+    'time "rm" x', 'find . -exec sh -c "rm x" {} +',
+    'env git rm old.txt', 'timeout 10 hc rm t12', 'nice -n 5 "rm" x',
+    'timeout 2 "rm" x', 'doas -u root "rm" x', r'find . -okdir "rm" {} \;',
+]
+MASTER_BLOCKED = [
+    'echo rm x', 'find . -name x -exec rm {} +', r'find . -execdir rm {} \;',
+    r'find . -ok rm {} \;', r'find . -okdir rm {} \;',
+    r'find . -exec echo {} \; -exec rm {} +',
+    'time rm x', '/usr/bin/time -p rm x', 'nice -n 5 rm x', 'timeout 3 rm x',
+    'watch rm x', 'parallel rm {} ::: a', 'doas -u root rm x', 'ssh host rm x',
+    'ls | while read f; do rm "$f"; done', 'f() { rm x; }; f',
+    'hc send t1 "git rm docs/ROADMAP.md then go"', 'echo "mention rm here"',
+    'ssh host "echo mention rm here"', 'print -l ${(f)x}; rm x',
+]
+# The only intentional differences: quoted prose passes; quoted executable words do not.
+CHANGES = {
+    'hc send t1 "git rm docs/ROADMAP.md then go"': 0,
+    'echo "mention rm here"': 0,
+    'ssh -p 2222 host "rm x"': 2,
+    'watch -n 2 "rm x"': 2,
+    'parallel "rm {}" ::: a': 2,
+    'time "rm" x': 2,
+    'nice -n 5 "rm" x': 2,
+    'timeout 2 "rm" x': 2,
+    'doas -u root "rm" x': 2,
+    r'find . -okdir "rm" {} \;': 2,
+    'find . -exec sh -c "rm x" {} +': 2,
+}
+
+
+class MasterComparison(unittest.TestCase):
+    def test_only_documented_changes(self):
+        differences = {}
+        for before, commands in [(0, MASTER_ALLOWED), (2, MASTER_BLOCKED)]:
+            for command in commands:
+                after = run(command)
+                if after != before:
+                    differences[command] = after
+        self.assertDictEqual(differences, CHANGES)
+
+
 class HcRm(unittest.TestCase):
     def test_terminal_removal_passes(self):
         for command in [
