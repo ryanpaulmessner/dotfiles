@@ -347,7 +347,7 @@ These files should be:
 
 ### Created
 - `installer/ubuntu-setup.sh`
-- `docs/sessions/2025-11-20-wsl2-ubuntu-installation.md` (this file)
+- `docs/sessions/archive/2025-11-20-wsl2-ubuntu-installation.md` (this file)
 
 ### Modified
 - `setup.sh` - Added Ubuntu detection

@@ -596,7 +596,7 @@ alias tp='tmux-project'
 - Disabled `Ctrl+Z` in neovim terminal mode (prevents accidental suspends)
 - Added `stty -ixon` to disable flow control (allows Ctrl+S to work)
 
-**Session Reference**: `docs/sessions/2025-11-22-tmux-leader-key-change.md`
+**Session Reference**: `docs/sessions/archive/2025-11-22-tmux-leader-key-change.md`
 
 #### 5.2 Productivity Aliases
 **Status**: ⬜ Partially implemented

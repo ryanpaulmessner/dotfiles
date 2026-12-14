@@ -153,7 +153,7 @@ zstyle ':bracketed-paste-magic' active-widgets '.self-insert'
 5. **docs/ROADMAP.md**
    - Lines 923-945: Marked clipboard integration complete
 
-6. **docs/sessions/2025-11-23-wsl2-clipboard-integration.md** (this file)
+6. **docs/sessions/archive/2025-11-23-wsl2-clipboard-integration.md** (this file)
 
 ---
 
@@ -302,8 +302,8 @@ which clip.exe  # Should return /mnt/c/Windows/system32/clip.exe
 
 - **Testing Guide**: `docs/clipboard-integration-test.md`
 - **Project Roadmap**: `docs/ROADMAP.md` (lines 923-945)
-- **Previous WSL Session**: `docs/sessions/2025-11-20-wsl2-ubuntu-installation.md`
-- **WezTerm Session**: `docs/sessions/2025-11-21-wezterm-wsl-cross-platform-fixes.md`
+- **Previous WSL Session**: `docs/sessions/archive/2025-11-20-wsl2-ubuntu-installation.md`
+- **WezTerm Session**: `docs/sessions/archive/2025-11-21-wezterm-wsl-cross-platform-fixes.md`
 
 ---
 
