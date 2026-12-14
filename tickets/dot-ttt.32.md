@@ -2,7 +2,7 @@
 id: dot-ttt.32
 title: "Routine backup: media drive, vault mirror and home folder, scheduled and verified"
 type: task
-status: open
+status: closed
 priority: 1
 parent: dot-ttt
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-14
+close_reason: "Owner completed the guided first run on the Omarchy machine on 2026-12-14: apply run verified every job on both drives with no unreadable items (vault cipher mirror, encrypted home snapshots with restic check, media), the test file restored and matched from each drive (receipts restored-0 and restored-1), and the nightly 03:30 timer is enabled and active with its next run scheduled. Guide and fixes merged in pull requests 60 and 62. Not exercised: the failure notification, and the timer's first unattended run. Drive 2 holds about 111,000 media files no longer on the source; reported only, nothing deleted."
 ---
 
 ## Why

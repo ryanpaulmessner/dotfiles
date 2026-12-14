@@ -2,7 +2,7 @@
 id: dot-6el.9
 title: "Omarchy: stop linking whole config folders that tools write into; drop the herdr multiplexer copy"
 type: task
-status: open
+status: closed
 priority: 2
 parent: dot-6el
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-14
+close_reason: "Merged in pull request 59; follow-ups in 70. Owner ran task dot:migrate-links on the Omarchy machine on 2026-12-14 with Herdr open (step dot-s-14571fc4920c1831): a second run reports 'Everything matches; nothing to do', scripts/config-files.sh check exits 0, Herdr app and core still answer, zsh starts cleanly."
 ---
 
 Research: builds/dot-6el.4/report.md in the main checkout (O = /usr/share/omarchy, C = repo config, D = taskfiles/dotfiles.yml). Owner pick dot-q-11d86df6132e63f2 (2026-12-13). Picks 1 and 3.
