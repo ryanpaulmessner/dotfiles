@@ -74,6 +74,18 @@ class Registration(unittest.TestCase):
             self.invoke(success=False)
             self.assertEqual(self.path.read_text(), data)
 
+    def test_missing_shfmt_blocks_registration_and_doctor(self):
+        (self.home / 'jq').symlink_to(sys.executable)
+        for args in ([], ['--check']):
+            if args:
+                self.path.write_text(json.dumps(FRAGMENT))
+            result = subprocess.run([sys.executable, ROOT / 'scripts/claude-hooks.py', *args],
+                                    env=dict(HOME=str(self.home), PATH=str(self.home)),
+                                    capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('install shfmt first', result.stderr)
+            self.assertEqual(self.path.exists(), bool(args))
+
     def test_missing_scripts(self):
         self.link.unlink()
         self.invoke(success=False)
