@@ -89,6 +89,8 @@ The removal check runs `shfmt --to-json` from the resolved hook directory so mis
 It tries Bash, then zsh. Missing `shfmt` or failure in both dialects blocks removal candidates. Quote message
 text: the guard still refuses an unquoted `rm` argument to catch wrappers it doesn't recognize.
 
+The same walk blocks Claude plugin and marketplace changes but allows inspection, help and quoted messages.
+
 For PR merges, wait for the owner to select **Approve** on docket's **Pull requests** screen. Never ask for
 merge approval. After approval, run `gh pr merge <number> --merge --repo <owner/name>` alone from any directory.
 A repo flag or GitHub PR URL must match the GitHub `origin` of exactly one checkout in docket's `repos`.
