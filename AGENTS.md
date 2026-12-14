@@ -82,6 +82,10 @@ if a script goes missing or times out (15 seconds), repair the installation from
 
 ## Claude shell hook
 
+The removal check parses commands with `shfmt -ln bash --to-json` from the resolved hook directory so
+mise/asdf finds the repo pin. Missing `shfmt` or a parse failure blocks the check. Quoted messages are
+arguments, but command substitutions and shell command strings inside them can still run commands.
+
 Ask the owner through `docket question new`. Don't pass `--owner`, write approvals directly or drive owner
 controls in the running window. `agents/claude-hooks/docket-owner.py` checks literal shell commands against
 `repos` in the user's `docket/config.toml` (XDG config home). Linked worktrees share Git's common directory.

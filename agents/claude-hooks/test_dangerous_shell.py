@@ -42,6 +42,41 @@ class RefusalText(unittest.TestCase):
                     self.assertEqual(result.stderr, f'BLOCKED: {message}\nCommand: {command}\n')
 
 
+class RemovalCommands(unittest.TestCase):
+    def test_message_text_is_data(self):
+        for command in [
+            'hc send t42 "git rm old.txt next"',
+            'docket new "Cleanup" --body "git rm old.txt next"',
+            'echo "example: git rm -f old.txt"',
+            "echo '$(rm x); `rm x`'",
+            'echo "literal ; rm x"',
+            'sh -c \'echo "mention rm here"\'',
+            'xargs echo "mention rm here"',
+            'docket note demo-1 "Avoid rm here"',
+            "git commit -m 'document rm usage'",
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(run(command), 0)
+
+    def test_explicit_removal_and_unforced_git_subcommand_pass(self):
+        self.assertEqual(run('git rm old.txt'), 0)
+        self.assertEqual(run('/usr/bin/rm old.txt'), 0)
+
+    def test_executable_words_are_refused(self):
+        for command in [
+            'rm x', 'true; rm x', 'true && rm x', 'false || rm x', 'echo x | rm x',
+            'true\nrm x', 'true & rm x', r'\rm x', 'r"m" x', 'X=1 rm x',
+            'echo $(rm x)', 'echo "$(rm x)"', 'echo `rm x`', 'echo "`rm x`"',
+            "sh -c 'rm x'", 'bash -lc "rm x"', 'zsh -c "true; rm x"',
+            'eval "rm x"', 'xargs rm', 'xargs -n 1 rm', 'xargs sh -c "rm x"',
+            'git rm -f old.txt', 'git -C repo rm old.txt --force',
+            'echo "unterminated rm x', 'echo "$(rm x"',
+            'command rm x', 'env A=1 rm x', 'xargs -0 -P 2 rm x',
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(run(command), 2)
+
+
 class HcRm(unittest.TestCase):
     def test_terminal_removal_passes(self):
         for command in [
