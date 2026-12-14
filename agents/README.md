@@ -15,12 +15,9 @@ Only Ryan should enable this after confirming cutover. The switch is an empty fi
 `~/.config/docket/require-merge-approval`. Create the directory and file to enable it; remove the file to disable it.
 Without the file the hook skips the check.
 
-Ask in the repo where you'll run the merge. Replace the ticket and URL:
-
-```sh
-docket question new --ticket app-1 --kind confirm --title 'Merge PR?' \
-  --ask 'Merge this pull request?' --recommend yes --evidence https://github.com/example/project/pull/42
-```
+Only the owner approves a merge by selecting **Approve** for that PR on docket's **Pull requests** screen.
+Agents never ask for merge approval. After approval, run `gh pr merge <number> --merge --repo <owner/name>`
+alone in the PR repository.
 
 The hook reads `docket question ls --json` in the tool's working directory (or the directory in a leading
 `cd DIR &&`). A `confirm` must be `answered` with `answer: "accept"` and list the exact GitHub PR URL as evidence.

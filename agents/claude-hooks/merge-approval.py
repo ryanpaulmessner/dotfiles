@@ -10,8 +10,10 @@ import sys
 REPO = r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+"
 UNQUOTE = str.maketrans('', '', "'\"\\")
 PR = rf"https://github\.com/({REPO})/pull/([1-9][0-9]*)"
-ASK = ("Ask in the command's repo: docket question new --ticket TICKET --kind confirm "
-       "--title 'Merge PR?' --ask 'Merge this pull request?' --recommend yes --evidence ")
+APPROVAL = ("Only the owner can approve this PR by selecting Approve on docket's Pull requests screen. "
+            "Do not ask for approval.")
+RUN_ALONE = ('In the PR repository, run this command alone: '
+             'gh pr merge <number> --merge --repo <owner/name>')
 
 
 def read_json(cwd, *args):
@@ -26,16 +28,16 @@ def require_approval(url, cwd):
     try:
         questions = read_json(cwd, 'docket', 'question', 'ls', '--json')
         if not isinstance(questions, list) or not all(isinstance(q, dict) for q in questions):
-            raise ValueError('Invalid docket question list.')
+            raise ValueError('Invalid approval list.')
         # Mirror docket_core Question::approves: never match free text or history.
         for q in questions:
             if (q.get('kind') == 'confirm' and q.get('status') == 'answered'
                     and q.get('answer') == 'accept' and isinstance(q.get('evidence'), list)
                     and url in q['evidence']):
                 return
-        raise ValueError(f'No accepted confirm question for {url}.')
-    except ValueError as error:
-        sys.exit(f'{error}\n{ASK}{url}')
+    except ValueError:
+        sys.exit(f'Could not read merge approvals for {url}.\n{APPROVAL}')
+    sys.exit(f'No approval on record for {url}.\n{APPROVAL}')
 
 
 def target(args, cwd):
@@ -139,7 +141,7 @@ def check(command, cwd):
                 continue
             pos = tail.index('pr')
             if ambiguous_repo or any('$' in arg or '`' in arg for arg in tail[:pos]):
-                raise ValueError('Ambiguous repository. Run the merge separately in its repo.')
+                raise ValueError('Ambiguous repository.')
             if tail[pos:pos+2] != ['pr', 'merge']:
                 raise ValueError('Use gh pr merge with an explicit pull request.')
             if any('$' in arg for arg in tail):
@@ -152,4 +154,4 @@ tool = payload['tool_input']
 try:
     check(tool.get('command') or tool['cmd'], payload.get('cwd') or os.getcwd())
 except ValueError as error:
-    sys.exit(f'{error}\n{ASK}PR_URL')
+    sys.exit(f'{error}\n{RUN_ALONE}\n{APPROVAL}')

@@ -31,6 +31,8 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
         (repo / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(root / name, repo / name)
     shutil.copy(root / 'Taskfile.dist.yml', repo)
+    shutil.copy(root / '.typos.toml', repo)
+    shutil.copy(root / '.gitignore', repo)
     shutil.copytree(root / 'taskfiles', repo / 'taskfiles')
     (repo / 'scripts').mkdir()
     shutil.copy(root / 'scripts/config-files.sh', repo / 'scripts')
@@ -61,6 +63,12 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
     (config / 'ghostty/config.local').write_text('keep local')
     (config / 'tmux/plugins').mkdir()
     (config / 'tmux/plugins/state').write_text('keep plugin')
+    plugin = Path('tmux/plugins/example')
+    run('git', 'init', '-q', config / plugin)
+    (config / plugin / 'README.md').write_text('seper' + 'ately')
+    subprocess.run(['typos', '--format', 'brief', 'config'], cwd=repo, check=True)
+    for name in ('copy', 'leader'):
+        (app / 'mods' / name / 'jsconfig.json').write_text('{}')
     for path in (config / 'herdr-core', config / 'herdr', config / 'tmux', app / 'mods', app):
         original = path.with_name(path.name + '.original')
         if path.is_symlink() or path.exists():
@@ -112,8 +120,29 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
     assert (backups / 'ghostty.snapshot/config.local').read_text() == 'keep local'
     assert (config / 'tmux/plugins/state').read_text() == 'keep plugin'
     assert (config / 'ghostty/config.local').read_text() == 'keep local'
-    (repo / 'config/ghostty/config.local').unlink()
-    (repo / 'config/tmux/plugins/state').unlink()
+    subprocess.run(['typos', '--format', 'brief', 'config'], cwd=repo, check=True)
+    for path in (plugin, 'tmux/plugins/state', 'ghostty/config.local',
+                 'herdr-app/mods/copy/jsconfig.json', 'herdr-app/mods/leader/jsconfig.json'):
+        assert not (repo / 'config' / path).exists(), path
+        assert f'Moved config/{path}' in result.stdout
+        saved = backups / 'leftovers' / path
+        if path == plugin:
+            assert (saved / '.git/HEAD').is_file()
+            saved /= 'README.md'
+        assert saved.read_bytes() == (config / saved.relative_to(backups / 'leftovers')).read_bytes()
+    # An earlier migration copied these files but left the originals behind.
+    leftover = repo / 'config' / plugin
+    shutil.copytree(config / plugin, leftover)
+    (leftover / 'README.md').write_text('different')
+    failed = run(*migrate, check=False)
+    assert failed.returncode and str(plugin) in failed.stderr and leftover.is_dir()
+    shutil.copy(config / plugin / 'README.md', leftover)
+    rerun = run(*migrate)
+    second, = set(config.glob('config-links.*')) - {backups}
+    assert f'Backups: {second}' in rerun.stdout and f'Moved config/{plugin}' in rerun.stdout
+    assert not leftover.exists() and (second / 'leftovers' / plugin / '.git/HEAD').is_file()
+    assert 'nothing to do' in run(*migrate).stdout.lower()
+    assert set(config.glob('config-links.*')) == {backups, second}
     backup = backups / 'herdr-app/keys.json'
     assert backup.read_text() == 'old' and (app / 'view.json').read_text() == 'state'
     assert (backup.parent / 'settings.json').read_text() == 'local'
@@ -141,4 +170,18 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
     run('git', 'diff', '--exit-code')
     (app / 'settings.json').write_text('{}')
     assert run('git', 'diff', '--name-only').stdout == 'config/herdr-app/settings.json\n'
-    print('PASS: migration task, unexpected links, no-op rerun, live terminal files, plan, live socket round trip, old mod links, backups, state, repeat link, refresh, drift detection, Settings write-through')
+    # A missing file, link back or same-named file inside a directory is not a copy.
+    source = repo / 'config/tmux/unverified'
+    source.write_text('original')
+    live = config / 'tmux/unverified'
+    for layout in ('missing', 'link', 'directory'):
+        if layout == 'link':
+            live.symlink_to(source)
+        elif layout == 'directory':
+            live.unlink()
+            live.mkdir()
+            shutil.copy(source, live)
+        failed = run(*migrate, check=False)
+        assert failed.returncode and 'Kept config/tmux/unverified' in failed.stderr, layout
+        assert source.read_text() == 'original'
+    print('PASS: migration task, plugin spelling, verified leftovers, rerun, unexpected links, no-op rerun, live terminal files, plan, live socket round trip, old mod links, backups, state, repeat link, refresh, drift detection, Settings write-through')

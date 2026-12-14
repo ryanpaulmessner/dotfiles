@@ -86,7 +86,10 @@ The removal check runs `shfmt --to-json` from the resolved hook directory so mis
 It tries Bash, then zsh. Missing `shfmt` or failure in both dialects blocks removal candidates. Quote message
 text: the guard still refuses an unquoted `rm` argument to catch wrappers it doesn't recognize.
 
-Ask the owner through `docket question new`. Don't pass `--owner`, write approvals directly or drive owner
+For PR merges, wait for the owner to select **Approve** on docket's **Pull requests** screen. Never ask for
+merge approval. After approval, run `gh pr merge <number> --merge --repo <owner/name>` alone in the PR repository.
+
+For other decisions, use `docket question new`. Don't pass `--owner`, write approvals directly or drive owner
 controls in the running window. `agents/claude-hooks/docket-owner.py` checks literal shell commands against
 `repos` in the user's `docket/config.toml` (XDG config home). Linked worktrees share Git's common directory.
 `block-file-write.py` calls `docket-owner.py`'s `file_write` with the destination, never the edit text.
