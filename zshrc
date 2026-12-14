@@ -105,17 +105,10 @@ esac
 # Rust/Cargo binaries are added by config/zsh/rust.zsh or via cargo itself
 
 
-# Omarchy's Bash uses Starship's default config path. Drop the old house
-# selection inherited from a parent shell, but keep explicit local overrides.
+# Prompt: Starship (https://starship.rs), configured in config/starship/starship.toml.
+# It uses only the terminal's 16 named colours, so it follows the terminal theme.
 if (( $+commands[starship] )); then
-  if [[ -d /usr/share/omarchy ]]; then
-    [[ $STARSHIP_CONFIG == ~/.config/starship/starship.toml ]] && unset STARSHIP_CONFIG
-    if [[ -z $STARSHIP_CONFIG && ! -r ~/.config/starship.toml ]]; then
-      export STARSHIP_CONFIG=/usr/share/omarchy/config/starship.toml
-    fi
-  elif [[ -r ~/.config/starship/starship.toml ]]; then
-    export STARSHIP_CONFIG=~/.config/starship/starship.toml
-  fi
+  [[ -r ~/.config/starship/starship.toml ]] && export STARSHIP_CONFIG=~/.config/starship/starship.toml
   eval "$(starship init zsh)"
 else
   echo "⚠️  starship is not installed; using the plain zsh prompt."
