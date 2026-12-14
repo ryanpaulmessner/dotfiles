@@ -63,7 +63,8 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 
 ## tmux
 
-**Prefix**: `Ctrl+S` (primary) or `Ctrl+Z` (secondary)
+**Prefix**: `Ctrl+S` (primary) or `Ctrl+Z` (secondary). Press the same prefix twice to send it through.
+Left and right moves land at the top of the nearest column. Splits and new windows inherit the current directory.
 
 ### Panes
 
@@ -79,7 +80,7 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 | `Prefix R`      | Rotate panes              |
 | `Prefix ;`      | Last active pane          |
 | `Prefix b`      | Break pane to new window  |
-| `Prefix x`      | Close pane (via plugin)   |
+| `Prefix x`      | Confirm and close pane    |
 
 ### Windows (Tabs)
 
@@ -88,30 +89,32 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 | `Prefix c`      | Create new window         |
 | `Prefix Tab`    | Toggle last window        |
 | `Prefix w`      | Choose window/session tree |
-| `Prefix S`      | Fuzzy find sessions       |
-| `Ctrl+Shift+←/→` | Reorder windows          |
+| `Prefix r`      | Reload tmux config        |
 
 ### Copy Mode
 
 | Binding         | Action                    |
 |-----------------|---------------------------|
 | `Prefix [`      | Enter copy mode           |
-| `v`             | Begin selection           |
+| `v` / `[`       | Begin selection           |
 | `V`             | Line selection            |
 | `Ctrl+V`        | Rectangle selection       |
-| `y` / `Enter`   | Copy to clipboard                 |
-| `q` / `Escape`  | Exit copy mode            |
+| `]`             | Copy to the tmux buffer   |
+| `y` / `Enter`   | Copy and exit             |
+| Mouse drag      | Copy on release           |
+| `q`             | Exit copy mode            |
 
-### Other
+`y`, `Enter` and mouse release also copy to the system clipboard with `pbcopy` on macOS or `wl-copy` on Wayland. Without either, paste from the tmux buffer with `Prefix ]`.
+
+### Optional plugins
+
+Run `task tmux:plugins:install` inside tmux from the dotfiles directory.
 
 | Binding         | Action                    |
 |-----------------|---------------------------|
-| `Prefix r`      | Reload tmux config        |
-| `Prefix M`      | Edit tmux config (split)  |
-| `Prefix Ctrl+L` | Send Ctrl+L (clear)       |
-| `Prefix F`      | Thumbs (vimperator copy)  |
-| `Prefix P`      | Fuzzy find panes          |
-| `Prefix TAB`    | Extrakto (copy text)      |
+| `Prefix P`      | Fuzzy find windows        |
+| `Prefix Alt+P`  | Fuzzy find panes (uppercase P) |
+| `Prefix F`      | Extract output with Extrakto (`Tab` inserts, `Enter` copies) |
 
 ---
 
