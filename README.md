@@ -29,9 +29,9 @@ This is my personal collection of configuration files.
 
 Here are some details about my setup:
 
-- **OS**: Ubuntu (WSL2) / macOS / [Omarchy](https://omarchy.org/)
+- **OS**: [Omarchy](https://omarchy.org/) or macOS
 - **Shell**: [zsh](https://www.zsh.org/) with [zsh-vi-mode](https://github.com/jeffreytse/zsh-vi-mode) for vim-like editing
-- **Terminal**: [WezTerm](https://wezfurlong.org/wezterm/)
+- **Terminal**: [Ghostty](https://ghostty.org/) with [shared settings](./config/ghostty/). Homebrew installs it on macOS 13 or later.
 - **Term Prompt**: [Starship](https://starship.rs)
 - **Terminal Multiplexer**: [Tmux](https://github.com/tmux/tmux)
 - **Shell History**: [zsh-histdb](https://github.com/larkery/zsh-histdb) — SQLite-based command history
@@ -42,7 +42,7 @@ Here are some details about my setup:
   - Built-in LSP with [Mason](https://github.com/williamboman/mason.nvim) for tool management
   - [blink.cmp](https://github.com/saghen/blink.cmp) — Ultra-fast completion with native Rust core
   - [tree-sitter](https://github.com/nvim-treesitter/nvim-treesitter) — Advanced syntax highlighting
-  - [tokyonight](https://github.com/folke/tokyonight.nvim) — Color theme (consistent across WezTerm/tmux)
+  - [tokyonight](https://github.com/folke/tokyonight.nvim) — Color theme (shared with tmux)
   - [snacks.nvim](https://github.com/folke/snacks.nvim) — Picker, dashboard, and UI framework
   - [oil.nvim](https://github.com/stevearc/oil.nvim) — File explorer as a buffer
   - [Claude Code](https://github.com/coder/claudecode.nvim) — AI coding assistant integration
@@ -55,26 +55,23 @@ Here are some details about my setup:
 ### macOS
 <img src="./screenshot_darwin.png" alt="macOS Screenshot" width="100%">
 
-### Ubuntu (WSL2)
-<img src="./screenshot-wsl2.png" alt="WSL2 Screenshot" width="100%">
-
 Feel free to "steal" anything you want, and if you have a question please open an issue.
 
 ---
 
 ## Unified Window/Pane Management
 
-A key philosophy of this setup is **unified keybindings** across Vim, tmux, and WezTerm. The same muscle memory works everywhere:
+Vim and tmux use the same pane commands with different prefixes:
 
-| Operation       | Vim            | tmux           | WezTerm        | Purpose                    |
-|-----------------|----------------|----------------|----------------|----------------------------|
-| Navigate        | `Ctrl+W hjkl`  | `Ctrl+S hjkl`  | `Ctrl+Sp hjkl` | Move between panes         |
-| Swap/Move       | `Ctrl+W HJKL`  | `Ctrl+S HJKL`  | `Ctrl+Sp HJKL` | Rearrange layout           |
-| Resize          | `Ctrl+W Ctrl+hjkl` | `Ctrl+S Ctrl+hjkl` | `Ctrl+Sp Ctrl+hjkl` | Adjust dimensions |
-| Zoom            | `Ctrl+W z`     | `Ctrl+S z`     | `Ctrl+Sp z`    | Maximize/restore           |
-| Equalize        | `Ctrl+W =`     | `Ctrl+S =`     | —              | Equal sizes                |
-| Rotate          | `Ctrl+W r/R`   | `Ctrl+S R`     | `Ctrl+Sp R`    | Cycle positions            |
-| Last Active     | `Ctrl+W ;`     | `Ctrl+S ;`     | `Ctrl+Sp ;`    | Jump to previous pane      |
+| Operation   | Vim                | tmux               | Purpose               |
+|-------------|--------------------|--------------------|-----------------------|
+| Navigate    | `Ctrl+W hjkl`      | `Ctrl+S hjkl`      | Move between panes    |
+| Swap/Move   | `Ctrl+W HJKL`      | `Ctrl+S HJKL`      | Rearrange layout      |
+| Resize      | `Ctrl+W Ctrl+hjkl` | `Ctrl+S Ctrl+hjkl` | Adjust dimensions     |
+| Zoom        | `Ctrl+W z`         | `Ctrl+S z`         | Maximize/restore      |
+| Equalize    | `Ctrl+W =`         | `Ctrl+S =`         | Equal sizes           |
+| Rotate      | `Ctrl+W r/R`       | `Ctrl+S R`         | Cycle positions       |
+| Last Active | `Ctrl+W ;`         | `Ctrl+S ;`         | Jump to previous pane |
 
 **Pattern**: More modifiers = more permanent changes
 - `hjkl` → navigate (temporary)
@@ -100,11 +97,6 @@ Platform-specific installers ([installer/platforms/](./installer/platforms/)) ha
 - Runs `brew bundle` using [Brewfile](./Brewfile)
 - Configures macOS-specific settings (key repeat, TouchID, etc.)
 
-**Ubuntu/WSL** ([ubuntu.sh](./installer/platforms/ubuntu.sh)):
-- Installs Task (if needed)
-- Runs `task apt:sync` using [taskfiles/apt.yml](./taskfiles/apt.yml)
-- Installs apt packages declaratively (similar to Brewfile)
-
 **Omarchy** ([omarchy.sh](./installer/platforms/omarchy.sh)):
 - Installs Task (if needed)
 - Runs `task pacman:sync` using [taskfiles/pacman.yml](./taskfiles/pacman.yml)
@@ -118,7 +110,6 @@ come from [config/ghostty/house.conf](./config/ghostty/house.conf), so `omarchy 
 
 **Key Pattern:** Every platform uses a declarative package list for consistency:
 - macOS: `Brewfile` → `brew bundle` (via `task brew:sync`)
-- Ubuntu: `taskfiles/apt.yml` → `task apt:sync`
 - Omarchy: `taskfiles/pacman.yml` → `task pacman:sync`
 
 This parallel structure makes it easy to maintain OS-specific dependencies while keeping the orchestration phase cross-platform.
@@ -222,7 +213,6 @@ Shows specialized tasks like:
 | `task sync` | ❌ No | 🔄 Updates only | Daily updates (`git pull && task sync`) |
 
 **Platform-specific sync tasks:**
-- `task apt:sync` - Update Ubuntu/WSL system packages (equivalent to re-running bootstrap)
 - `task brew:sync` - Update macOS Homebrew packages (macOS only)
 - `task pacman:sync` - Install missing Omarchy packages (Omarchy only)
 - `task mise:sync` - Install the `.tool-versions` tools with mise (Omarchy only)
