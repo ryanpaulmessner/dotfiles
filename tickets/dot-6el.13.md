@@ -2,7 +2,7 @@
 id: dot-6el.13
 title: "Docs: fix wrong statements, remove Beads leftovers, archive session notes"
 type: task
-status: open
+status: closed
 priority: 2
 parent: dot-6el
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Merged in pull request 55 (owner approved, dot-q-b7c458c042eec009). Links check 0 broken, leak scan clean, gate passes on combined master."
 ---
 
 Research: builds/dot-6el.6/report.md in the main checkout. Owner pick dot-q-1c93683e4d758a80 (2026-12-13). Picks 1, 2, 3, 4 and 5.

@@ -2,7 +2,7 @@
 id: dot-5ua
 title: "Prompt, tmux and Neovim follow the Omarchy system theme"
 type: feature
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-11-22
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Owner confirmed the live theme switch (dot-q-967d96e352df7821, accept): tmux and prompt recolour, Neovim follows after reopening. Code merged in pull request 20."
 ---
 
 User request 2026-11-22: roll our own links to the Omarchy theme instead of installing omarchy-zsh (its setup overwrites ~/.zshrc and it carries no theme bridge). Ghostty already loads the live theme palette. p10k uses fixed 256-colour codes, tmux has hard-coded Tokyo Night hex values, Neovim pins tokyonight-moon.

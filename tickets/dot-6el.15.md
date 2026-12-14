@@ -2,7 +2,7 @@
 id: dot-6el.15
 title: "Neovim: remove and swap the plugins the owner picked"
 type: task
-status: open
+status: closed
 priority: 2
 parent: dot-6el
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Merged in pull request 57 (owner approved, dot-q-0b03d373a42f0c52). Owner to run task nvim:restore; local lock drift discarded with his accept (dot-q-d8dbddb2bb3ea9ca)."
 ---
 
 Research: builds/dot-6el.3/report.md in the main checkout (paths relative to config/nvim). Owner pick dot-q-80f34ce20e9ae231 (2026-12-13). Picks 1, 3, 4, 5, 6 and 7.

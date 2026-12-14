@@ -2,7 +2,7 @@
 id: dot-o0t
 title: "Stop hook: a coordinator turn that ends in a question for the owner must have recorded it in docket"
 type: feature
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Registered as a Stop hook in Claude user settings on the owner's pick (dot-q-814be57e2e64bdc3) and checked in a scratch coordinator-labelled Claude session: one reminder, then the session went to file the question; no second reminder."
 ---
 
 Requested by the skills coordinator 2026-12-13 after the owner found four asks left in chat (lesson sk-nda.6 there). This coordinator did the same today: after a declined command it asked in chat four times before filing a docket question.

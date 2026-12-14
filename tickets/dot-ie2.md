@@ -2,7 +2,7 @@
 id: dot-ie2
 title: "Can each initiative get its own coordinator in its own Herdr space?"
 type: task
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: ["research"]
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Owner chose option 1 (question dot-q-d388169a47b8a288): one coordinator per repo with parallel builds only. Research note merged in pull request 36."
 ---
 
 ## Question

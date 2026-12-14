@@ -2,7 +2,7 @@
 id: dot-6el.8
 title: "Retire Windows, WSL, native Ubuntu installs and WezTerm"
 type: task
-status: open
+status: closed
 priority: 2
 parent: dot-6el
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Merged in pull request 50 (owner approved, dot-q-be2726e1e784a825). Gate re-run by the coordinator; Mac side unverified (no Mac)."
 ---
 
 Owner pick dot-q-c33a6407848d9c18 (2026-12-13): all five groups. Research: builds/dot-6el.2/report.md in the main checkout (decision table rows B1 to B7 and C1 to C11; line numbers at 9972ba0, re-find them at HEAD).
@@ -32,3 +32,6 @@ Owner pick dot-q-c33a6407848d9c18 (2026-12-13): all five groups. Research: build
 - [ ] On Omarchy: task --list parses, task doctor passes, a dry check of dot:symlink's platform list shows no WezTerm entry (do not run dot:symlink, install or sync), zsh -ic 'echo ok' starts cleanly, task ci:run passes.
 - [ ] macOS code paths that remain are unchanged except for the WezTerm removal; say what could not be verified without a Mac, and what terminal the Mac install is left with (ask the coordinator if removing WezTerm leaves macOS with no configured terminal: do not pick a replacement yourself).
 - [ ] Platform statement in AGENTS.md: Omarchy and macOS.
+
+## Notes
+- 2026-12-13 user: Owner pick 2026-12-13 (dot-q-08044e248bcdf24b): A, add Ghostty to the Mac install.

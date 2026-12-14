@@ -2,7 +2,7 @@
 id: dot-6el.20
 title: "Neovim: drop the Ruby, CMake and native Copilot extras"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: dot-6el
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: dot-6el.17
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Merged in pull request 61 (owner approved, dot-q-d5070ab1ac28f820). Scratch-HOME checks in report-r2; owner already ran task nvim:restore."
 ---
 
 Research: builds/dot-6el.17/report.md in the main checkout (paths relative to config/nvim). Owner pick dot-q-6d90c1a88833f03d (2026-12-13): drop Ruby, CMake and native Copilot. The other fourteen extras stay, Erlang included.
