@@ -137,6 +137,18 @@ def path_string(node):
         return node.value
 
 
+def literal_operands(node):
+    # Include argv lists, but don't mistake inputs of nested calls for their
+    # return values. The AST walk checks those calls independently.
+    if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+        for item in node.elts:
+            yield from literal_operands(item)
+    elif isinstance(node, ast.Call) and call_name(node) == 'Path':
+        yield node
+    elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+        yield node
+
+
 def targets(call):
     """Yield mutated operands, including the source of a move but not a copy."""
     name = call_name(call)
@@ -166,6 +178,20 @@ def targets(call):
         yield receiver
         if name in ('rename', 'replace'):
             yield argument(call, 0, 'target')
+    elif name in ('print', 'Path', 'read_text', 'read_bytes', 'exists', 'is_file', 'is_dir',
+                  'stat', 'read', 'str', 'repr'):
+        return
+    elif receiver is not None and name in ('write', 'writelines'):
+        return  # File contents, not paths. The open call is checked separately.
+    elif isinstance(receiver, ast.Constant) and isinstance(receiver.value, str) and hasattr(str, name):
+        return
+    elif ((module == 'os' and name == 'system') or
+          (module == 'subprocess' and name == 'run' and path_string(argument(call, 0, 'args')) is not None)):
+        yield None  # A command string is not a literal file operand.
+    else:
+        # Unknown calls (including aliases) cannot be assumed to be reads.
+        for operand in (receiver, *call.args, *(kw.value for kw in call.keywords)):
+            yield from literal_operands(operand)
 
 
 def script_destinations(source):
@@ -209,8 +235,10 @@ def inline_scripts(words):
 # Keep the body out of shell tokenization. A following command or a redirection
 # on the interpreter line must still pass through the ordinary shell checks.
 HEREDOC = re.compile(
-    rf'(?m)(?P<header>\b(?:{SCRIPT})\b[^\n;<|&]*?)<<(?P<tabs>-)?[ \t]*'
-    r'''(?P<quote>['"]?)(?P<tag>\w+)(?P=quote)(?P<tail>[^\n]*)\n'''
+    rf'(?m)(?P<header>\b(?:{SCRIPT})\b[^\n;<|&]*?)?<<(?P<tabs>-)?[ \t]*'
+    r'''(?P<quote>['"]?)(?P<tag>\w+)(?P=quote)'''
+    rf'(?(header)|(?P<pipe>[ \t]*\|[ \t]*(?:[\w./-]+/)?(?:{SCRIPT})\b))'
+    r'(?P<tail>[^\n]*)\n'
     r'(?P<body>[\s\S]*?)^(?(tabs)\t*)(?P=tag)$')
 
 
@@ -224,7 +252,8 @@ def inline_heredoc(match, quoted):
         key = f'\0{len(quoted)}'
         quoted[key] = body
         body = key
-    return match['header'] + ' -c ' + shlex.quote(body) + ' ' + match['tail']
+    interpreter = match['header'] or match['pipe']
+    return interpreter + ' -c ' + shlex.quote(body) + ' ' + match['tail']
 
 
 def destinations(words):

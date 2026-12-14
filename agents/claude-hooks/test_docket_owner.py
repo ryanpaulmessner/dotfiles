@@ -181,6 +181,25 @@ PY""", 0)
         self.check('touch steps/s', 0, self.other)
         self.check('touch src/steps/s', 0)
 
+    def test_piped_script(self):
+        self.check("cat <<'EOF' | python3\nopen('questions/q.md','w').write('x')\nEOF")
+        self.check("cat <<'EOF' | python3\nopen('out','w').write('questions/q.md')\nEOF", 0)
+
+    def test_other_script_calls(self):
+        for body in ("shutil.copytree('a','questions')", "shutil.copy2('a','questions/q.md')",
+                     "Path('questions/q.md').symlink_to('x')", "f=open; f('questions/q.md','w')",
+                     "open('out','w').write('x'); import shutil; shutil.rmtree('questions')",
+                     "shutil.rmtree('questions')", "os.makedirs('steps/x')",
+                     "os.truncate('questions/q.md', 0)", "Path('questions/q.md').rmdir()",
+                     "other(destination='steps/s')", "subprocess.run(['touch', 'questions/q.md'])",
+                     "write=open; write('questions/q.md','w')"):
+            self.check(f'python3 -c "{body}"')
+        for body in ("print('questions/q.md')", "Path('questions/q.md').read_text()",
+                     "Path('steps/s').exists()", "'questions/q.md'.upper()",
+                     "Path('out').write_text('questions/q.md')", "f.write('questions/q.md')",
+                     "render(Path('questions/q.md').read_text())"):
+            self.check(f'python3 -c "{body}"', 0)
+
     def test_reads(self):
         for cmd in ('cat .git/docket/build-limit', 'ls .git/docket/go/', 'git diff questions/q.md',
                     'rg answer questions/', 'jq .answer questions/q.md', 'cat questions/q.md > copy',

@@ -29,6 +29,8 @@ class RefusalText(unittest.TestCase):
                 ("python -c \"open('questions/q.md',\"", unclear),
                 ("python - <<'PY'\nopen(dest, 'a') # docket/config.toml\nPY", unclear),
                 ("node -e \"fs.writeFileSync('questions/q.md', data)\"", unclear),
+                ("python -c \"os.system('touch questions/q.md')\"", unclear),
+                ("python -c \"subprocess.run('touch steps/s', shell=True)\"", unclear),
                 ("python -c \"open('questions/q.md', 'w')\"", ordinary),
                 ('docket go demo-1 --owner', ordinary),
                 ('git reset --hard', 'git reset --hard destroys worktree state.'),
