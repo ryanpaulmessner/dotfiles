@@ -27,13 +27,16 @@ def step(state, event):
     return TRANSITIONS[state][event]
 
 
+ITEM_LIMIT = 5
+
+
 class Failure(Exception):
     """Only constant, non-personal messages may be logged."""
 
-    def __init__(self, reason, unreadable=0, *, item=None):
+    def __init__(self, reason, unreadable=0, *, items=()):
         super().__init__(reason)
         self.unreadable = unreadable
-        self.item = item  # Interactive diagnosis only. Never put it in a log or notification.
+        self.items = items  # Interactive diagnosis only. Never put it in a log or notification.
 
 
 def notify():
@@ -134,10 +137,14 @@ def vault(config, root, apply, stamp):
 
 def exclusions(config):
     home = Path.home()
-    paths = [Path(config[key]) for key in ('unlocked', 'cipher', 'password_file')]
-    for path in paths:
+    paths = []
+    for key in ('unlocked', 'cipher', 'password_file'):
+        if not isinstance(config.get(key), str):
+            raise Failure(f'unsafe-{key}')
+        path = Path(config[key])
         if not path.is_relative_to(home) or path == home or '..' in path.parts or re.search(r'[*?\[\\$]', str(path)):
-            raise Failure('unsafe-home-config')
+            raise Failure(f'unsafe-{key}')
+        paths.append(path)
     for pattern in config['exclude']:
         if not pattern or Path(pattern).is_absolute() or '..' in Path(pattern).parts:
             raise Failure('unsafe-exclude')
@@ -162,14 +169,18 @@ def restic(config, root, apply):
         result = subprocess.run([*command, *args], cwd=root, capture_output=True, env=env)
         if result.returncode:
             errors = 0
-            item = None
+            items = []
             for line in (result.stderr + b'\n' + result.stdout).splitlines():
                 if re.search(rb'"message_type"\s*:\s*"error"', line):
                     errors += 1
-                    with contextlib.suppress(ValueError, AttributeError):
-                        item = item or json.loads(line).get('item')
+                    # Keep one extra distinct name to signal truncation, but count every error.
+                    if args[0] == 'backup' and len(items) <= ITEM_LIMIT:
+                        with contextlib.suppress(ValueError, AttributeError):
+                            item = json.loads(line).get('item')
+                            if isinstance(item, str) and item and item not in items:
+                                items.append(item)
             raise Failure(f'restic-{args[0]}-exit-{result.returncode}',
-                          max(errors, int(result.returncode == 3)), item=item)
+                          max(errors, int(result.returncode == 3)), items=items)
         if args[0] == 'snapshots':
             return json.loads(result.stdout)
         return json.loads(result.stdout.splitlines()[-1])
@@ -313,6 +324,9 @@ def media(config, apply, job):
 
 def guide_summary(index, name, parts):
     fields = dict(field.split('=', 1) for part in parts for field in part.split() if '=' in field)
+    if fields.get('error') in ('missing-store', 'unsafe-store'):
+        return ('Check cipher: use the encrypted store folder containing gocryptfs.conf, '
+                'outside unlocked, without symlinks or a mount point.')
     if 'error' in fields:
         return f'Drive {index}, {name}: failed ({fields["error"]}).'
     if name == 'media-plan':
@@ -334,6 +348,7 @@ def run(config, state, apply, *, interactive=False):
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')
     status = 'running'
+    home_items = {}
 
     @contextlib.contextmanager
     def job(index, name):
@@ -347,8 +362,8 @@ def run(config, state, apply, *, interactive=False):
             status, _ = step(status, 'error')
             reason = str(exc) if isinstance(exc, Failure) else type(exc).__name__
             unreadable = getattr(exc, 'unreadable', int(isinstance(exc, PermissionError)))
-            if interactive and isinstance(exc, Failure) and exc.item:
-                print(f'Check access to {exc.item!r} as your regular user.', flush=True)
+            if interactive and name == 'home' and isinstance(exc, Failure):
+                home_items.update(dict.fromkeys(exc.items))
             parts.append(f'incomplete error={reason} verify=failed')
         else:
             status, _ = step(status, 'ok')
@@ -368,6 +383,14 @@ def run(config, state, apply, *, interactive=False):
                     report.append(vault(config, root, apply, stamp))
                 with job(index, 'home') as report, mounted(drive) as root:
                     report.append(restic(config, root, apply))
+            if home_items:
+                for item in list(home_items)[:ITEM_LIMIT]:
+                    print(f'Check access to {item!r} as your regular user.')
+                if len(home_items) > ITEM_LIMIT:
+                    print(f'Only the first {ITEM_LIMIT} unreadable items are shown.')
+                print('If these items should belong to you, use sudo to take ownership. '
+                      'To skip them instead, add their paths relative to home to exclude in config.toml. '
+                      'Changing config.toml starts a new setup record; inspect existing repositories first.')
             media(config, apply, job)
         logs = sorted(p for p in state.iterdir() if re.fullmatch(r'run-\d{8}T\d{6}\.\d{6}Z\.log', p.name))
         for old in logs[:-30]:

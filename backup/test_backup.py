@@ -239,7 +239,7 @@ class BackupTest(unittest.TestCase):
         self.assertTrue(any((d / 'media/copy').exists() for d in (self.a, self.b)))
 
     def test_unreadable_name_only_appears_in_guide(self):
-        self.restic.side_effect = routine.Failure('home-incomplete', 1, item='private-name')
+        self.restic.side_effect = routine.Failure('home-incomplete', 1, items=['private-name'])
         self.assertNotIn('private-name', self.run_job(False)[1])
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -277,7 +277,7 @@ class BackupTest(unittest.TestCase):
             with self.assertRaises(routine.Failure) as caught:
                 real_restic(self.config, self.a, True)
         self.assertEqual(1, caught.exception.unreadable)
-        self.assertEqual('private', caught.exception.item)
+        self.assertEqual(['private'], caught.exception.items)
         self.assertNotIn('private', str(caught.exception))
 
 

@@ -1,10 +1,12 @@
 """Interactive stages for first-run.sh. All scheduled work stays in routine.py."""
 
+from contextlib import ExitStack
 import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import subprocess
 import sys
@@ -34,11 +36,11 @@ def stop(message):
     raise SystemExit(message)
 
 
-def private(path, mode):
+def private(path, mode, label=None):
     info = path.lstat()
     if (path.resolve() != path or info.st_uid != os.getuid() or
             info.st_mode != mode or (stat.S_ISREG(mode) and info.st_nlink != 1)):
-        stop(f'Check ownership and permissions on {path.name} (expected {mode & 0o777:04o}).')
+        stop(f'Check ownership and permissions on {label or path.name} (expected {mode & 0o777:04o}).')
 
 
 def choose_drives(config, progress):
@@ -71,16 +73,16 @@ def password_file(config, progress):
     stage(3, 'Protect the home snapshots with one passphrase for both drives.')
     path = Path(config['password_file'])
     if any(path.is_relative_to(config[key]) for key in ('cipher', 'unlocked')):
-        stop('Keep the password file outside the vault and its encrypted store.')
+        stop('Set password_file to a file outside the vault and its encrypted store.')
     if not os.path.lexists(path):
         if progress.exists():
-            stop('Restore the original password file from your off-machine copy before continuing.')
+            stop('Restore the original password_file from your off-machine copy before continuing.')
         print('No password file yet. Keep a copy of your new passphrase off this machine.')
         confirm('Create the private password file and save setup progress?')
         if path.parent.resolve() != path.parent:
-            stop('Use a private directory without symlinks for the password file.')
+            stop('Use a private directory without symlinks for password_file.')
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        private(path.parent, stat.S_IFDIR | 0o700)
+        private(path.parent, stat.S_IFDIR | 0o700, 'the password_file folder')
         # Publish only a successful, nonempty response, without replacing a racing file.
         with tempfile.NamedTemporaryFile(dir=path.parent) as secret:
             subprocess.run(['systemd-ask-password', '--echo=no', '-n', 'New backup passphrase'],
@@ -88,9 +90,9 @@ def password_file(config, progress):
             if not os.fstat(secret.fileno()).st_size:
                 stop('Empty passphrase. Restart the guide to try again.')
             os.link(secret.name, path)
-    private(path, stat.S_IFREG | 0o600)
+    private(path, stat.S_IFREG | 0o600, 'password_file')
     if not path.stat().st_size:
-        stop('The private password file is empty. Check it before restarting.')
+        stop('password_file is empty. Restore the passphrase before restarting.')
     print('Private password file ready (0600).')
 
 
@@ -221,10 +223,38 @@ def step(done, order):
     return next((effect for effect, ready in transitions if ready and effect not in done), None)
 
 
-def guide(settings, state):
-    data = settings.read_bytes()
-    config = tomllib.loads(data.decode())
+def offer_password_file(settings, lock, data, config, stack):
+    print('password_file is a placeholder. Use an absolute file path under home, outside both vault folders.')
+    confirm('Save password_file as a file named passphrase beside config.toml?')
+    private(settings.parent, stat.S_IFDIR | 0o700, 'the settings folder for password_file')
+    default = settings.parent / 'passphrase'
+    config['password_file'] = str(default)
     routine.exclusions(config)
+    if any(default.is_relative_to(config[key]) for key in ('cipher', 'unlocked')):
+        stop('Set password_file manually to a file outside both vault folders.')
+
+    # Preserve comments and formatting. Refuse ambiguous edits rather than reserialize private TOML.
+    line = rb'''(?m)^([ \t]*password_file[ \t]*=[ \t]*)(["'])<[^<>\r\n]*>\2'''
+    value = json.dumps(str(default), ensure_ascii=False).encode()
+    updated, count = re.subn(line, lambda match: match[1] + value, data)
+    if count != 1 or tomllib.loads(updated.decode()) != config:
+        stop('Set password_file manually in config.toml and restart the guide.')
+
+    # Hold both inode locks through the rest of setup, including the atomic replacement.
+    folder = stack.enter_context(tempfile.TemporaryDirectory(dir=settings.parent))
+    path = Path(folder) / 'config.toml'
+    replacement = stack.enter_context(path.open('xb'))
+    fcntl.flock(replacement, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    replacement.write(updated)
+    replacement.flush()
+    private(settings, stat.S_IFREG | 0o600)
+    if not os.path.samefile(lock.fileno(), settings) or settings.read_bytes() != data:
+        stop('The private config changed. Restart the guide.')
+    path.replace(settings)
+    return updated
+
+
+def guide(settings, state, data, config):
     progress = state / 'first-run' / hashlib.sha256(data).hexdigest()[:20]
     order = choose_drives(config, progress)
     done = {key for key in REPOSITORIES if (progress / key).is_file()}
@@ -243,7 +273,11 @@ def guide(settings, state):
     while effect := step(done, order):
         match effect:
             case 'password':
-                password_file(config, progress)
+                try:
+                    password_file(config, progress)
+                except (OSError, ValueError):
+                    stop('Check password_file: use a regular file (0600) in a private folder (0700) '
+                         'you own, without symlinks. Check that you can access the folder.')
             case 'repository-0' | 'repository-1':
                 index = int(effect[-1])
                 stage(4 + order.index(index), f'Prepare backup drive {index + 1} for encrypted snapshots.')
@@ -272,9 +306,18 @@ def main():
     if not settings.is_file():
         stop(f'Restore your private config.toml to {settings} before restarting.')
     private(settings, stat.S_IFREG | 0o600)
-    with settings.open() as lock:
+    with ExitStack() as stack:
+        lock = stack.enter_context(settings.open('rb'))
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        guide(settings, state)
+        if not os.path.samefile(lock.fileno(), settings):
+            stop('The private config changed. Restart the guide.')
+        data = lock.read()
+        config = tomllib.loads(data.decode())
+        if re.fullmatch(r'<[^<>]*>', str(config.get('password_file'))):
+            data = offer_password_file(settings, lock, data, config, stack)
+        else:
+            routine.exclusions(config)
+        guide(settings, state, data, config)
 
 
 if __name__ == '__main__':
@@ -285,6 +328,13 @@ if __name__ == '__main__':
     except BlockingIOError:
         stop('Another setup or backup is running. Retry when it finishes.')
     except routine.Failure as error:
+        for key, purpose in [('unlocked', 'the unlocked vault folder'), ('cipher', 'the encrypted store folder'),
+                             ('password_file', 'a private passphrase file outside both vault folders')]:
+            if str(error) == f'unsafe-{key}':
+                stop(f'Set {key} in config.toml to an absolute path under home for {purpose}. '
+                     r'Do not use .., *, ?, [, \ or $.')
+        if str(error) == 'unsafe-exclude':
+            stop('Set exclude to a list of nonempty patterns relative to home, without .. components.')
         stop(f'Check your settings and mounts: {error}.')
     except subprocess.CalledProcessError as error:
         stop(f'{error.cmd[0]} failed. Resolve the error before restarting.')
