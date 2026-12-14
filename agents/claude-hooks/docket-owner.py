@@ -139,6 +139,29 @@ def destinations(words):
                     yield from re.findall(r'''["']([^"'\n]+)["']''', arg)
 
 
+def question_record(context):
+    """True if the path is in a checkout's own top-level questions folder.
+
+    Source folders that happen to be named questions are not records. If the
+    checkout cannot be found, fall back to the wider match.
+    """
+    if not re.search(r'/questions(/|$)', context):
+        return False
+    parent = Path(context).parent
+    while not parent.is_dir() and parent != parent.parent:
+        parent = parent.parent
+    try:
+        top = subprocess.check_output(
+            ['git', '-C', str(parent), 'rev-parse', '--show-toplevel'],
+            env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')},
+            stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3, text=True).rstrip('\n')
+    except (OSError, subprocess.SubprocessError):
+        return True
+    records = os.path.join(os.path.realpath(top), 'questions')
+    real = os.path.realpath(context)
+    return real == records or real.startswith(records + os.sep)
+
+
 def writes(words, cwd):
     for word in destinations(words):
         if word.startswith('-') or not word:
@@ -146,7 +169,7 @@ def writes(words, cwd):
         if word.startswith('of='):
             word = word[3:]
         context = os.path.normpath(word if word.startswith('/') else f'{cwd}/{word}')
-        record = re.search(r'/questions(/|$)', context)
+        record = question_record(context)
         legacy = '/tickets/' in context and re.search(r'\bgo\b', ' '.join(words))
         if not (record or legacy or STORE.search(context) or context.endswith('/docket/config.toml')):
             continue

@@ -132,6 +132,12 @@ class DocketOwner(unittest.TestCase):
         self.check(f'cp answer {self.repo}/questions/q.md', cwd=self.other)
         self.check('cp answer questions/q.md', 0, self.other)
         self.check('sed -i s/title/name/ tickets/demo-1.md', 0)
+        # Only a checkout's own top-level questions folder holds records.
+        for cmd in ('sed -i s/a/b/ crates/window/src/questions/cards.rs',
+                    'echo x > src/questions/mod.rs', 'mkdir -p crates/app/src/questions'):
+            self.check(cmd, 0)
+        self.check('echo x > ./questions/new.md')
+        self.check('echo x > src/../questions/q.md')
 
     def test_reads(self):
         for cmd in ('cat .git/docket/build-limit', 'ls .git/docket/go/', 'git diff questions/q.md',
