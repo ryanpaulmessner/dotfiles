@@ -34,6 +34,3 @@ config/go/telemetry/
 *.db
 .beads-credential-key
 .beads/proxieddb/
-
-# Machine-specific Ghostty overrides
-config/ghostty/config.local
