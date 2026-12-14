@@ -76,8 +76,9 @@ def main():
     hooks = SETTINGS.parent / 'hooks'
     if hooks.resolve() != (AGENTS / 'claude-hooks').resolve():
         raise ValueError('link ~/.claude/hooks to this checkout with task dot:symlink first')
-    if not shutil.which('jq'):
-        raise ValueError('install jq first')
+    for tool in ('jq', 'shfmt'):
+        if not shutil.which(tool):
+            raise ValueError(f'install {tool} first')
     for name in ('block-dangerous-shell.sh', 'block-sensitive-commit.sh', 'block-file-write.py',
                  'recorded-asks.py', 'docket-owner.py', 'branch-ticket.py', 'merge-approval.py',
                  'lint-approval.py'):

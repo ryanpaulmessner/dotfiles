@@ -59,19 +59,161 @@ fi
 
 # Root AGENTS.md says rm is aliased to trash in the human shell. In agent shells, block bare rm so deletes
 # are explicit and reviewable. /usr/bin/rm remains possible when the user really asked for removal.
-# `hc rm <terminal>` removes a finished Herdr terminal, not a file: drop that exact form before the check.
-# The terminal may be a shell variable (`hc rm $t` in a loop).
-without_hc_rm="$(sed -E 's/(^|[;&|[:space:]])hc[[:space:]]+rm[[:space:]]+"?(\$\{?)?[A-Za-z0-9._\/-]+\}?"?([[:space:]]*($|[;&|]))/\1\3/g' <<<"$command")"
-# `git rm` removes tracked files, which git can restore: allow it, except with --force, which discards
-# uncommitted changes.
-if grep -Eq '(^|[;&|[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+rm([[:space:]][^;&|]*)?[[:space:]](--force|-[A-Za-z]*f[A-Za-z]*)([[:space:]]|$)' <<<"$command"; then
-  block "git rm --force discards uncommitted changes; use git rm without --force."
-fi
-without_hc_rm="$(sed -E 's/(^|[;&|[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+rm([[:space:]]|$)/\1git-rm\3/g' <<<"$without_hc_rm")"
-# `docket dep rm` removes a dependency, not a file. Allow its `docket help dep rm` page too.
-without_hc_rm="$(sed -E 's/(^|[;&|[:space:]])(([^[:space:];&|]*\/)?docket[[:space:]]+(help[[:space:]]+)?dep)[[:space:]]+rm([[:space:]]|$)/\1\2-rm\5/g' <<<"$without_hc_rm")"
-if grep -Eq '(^|[;&|[:space:]])rm([[:space:]]|$)' <<<"$without_hc_rm"; then
-  block "bare rm is blocked; use /usr/bin/rm only for explicit, intentional throwaway deletes."
+# Parse from the hook directory so mise/asdf finds the pinned shfmt even outside this repo.
+if ! reason="$(
+  python3 -I - "$0" 3<<<"$command" 2>&1 <<'PY'
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+hook_dir = Path(sys.argv[1]).resolve().parent
+bare = 'bare rm is blocked; use /usr/bin/rm only for explicit, intentional throwaway deletes.'
+
+
+def word(parts, quoted=False):
+    # Keep expansions opaque. The AST walk visits executable substitutions separately.
+    result = ''
+    for part in parts:
+        kind = part['Type']
+        if kind == 'Lit':
+            escapes = r'\\([$`"\\])' if quoted else r'\\(.)'
+            result += re.sub(escapes, r'\1', part['Value'])
+        elif kind == 'SglQuoted':
+            result += part.get('Value', '')
+        elif kind == 'DblQuoted':
+            result += word(part.get('Parts', []), True)
+        else:
+            result += '\0'
+    return result
+
+
+# These programs take a command after options. Consume option values only for
+# the program that defines them (e.g. -n takes a value in xargs but not sudo).
+option_values = {
+    'xargs': {'-n', '-I', '-L', '-P', '-s', '-a', '-d', '-E', '--max-args', '--max-lines',
+              '--max-procs', '--max-chars', '--arg-file', '--delimiter', '--process-slot-var'},
+    'command': set(), 'exec': {'-a'}, 'nohup': set(),
+    'time': {'-f', '-o', '--format', '--output'}, 'nice': {'-n', '--adjustment'},
+    'timeout': {'-k', '-s', '--kill-after', '--signal'}, 'doas': {'-C', '-u'},
+    'watch': {'-n', '--interval', '-q', '--equexit'},
+    'parallel': {'-j', '--jobs', '-S', '--sshlogin', '-a', '--arg-file', '--delay'},
+    'ssh': {'-' + flag for flag in 'BbcDEeFIiJLlmOoPpQRSWw'},
+    'env': {'-u', '-C', '--unset', '--chdir'},
+    'sudo': {'-u', '-g', '-C', '-D', '-h', '-p', '-T', '--user', '--group', '--chdir'},
+}
+
+
+def wrapped(program, rest, raw):
+    while rest and rest[0].startswith('-'):
+        flag = rest.pop(0)
+        if flag == '--':
+            break
+        if flag in option_values[program]:
+            rest.pop(0)
+    while rest and program in ('env', 'sudo') and '=' in rest[0]:
+        rest.pop(0)
+    if program in ('timeout', 'ssh') and rest:
+        rest.pop(0)  # duration or host
+    if not rest:
+        return raw
+    if program == 'parallel':
+        for marker in (':::', '::::', ':::+', '::::+'):
+            if marker in rest:
+                rest = rest[:rest.index(marker)]
+    if program in ('ssh', 'watch', 'parallel'):
+        # These wrappers normally pass a joined command string to a shell.
+        parse(' '.join(rest))
+        return raw
+    check(rest, raw[-len(rest):])
+    return raw[:-len(rest)]  # The nested command has already checked its own arguments.
+
+
+def check(args, raw):
+    name, *rest = args
+    if name == 'rm':
+        sys.exit(bare)
+    program = os.path.basename(name)
+    if program == 'hc' and rest[:1] == ['rm']:
+        # Only one literal terminal or a loop variable, never a computed list.
+        if len(rest) != 2 or not re.fullmatch(r'"?(?:\$\{?)?[A-Za-z0-9._/-]+\}?"?', raw[-1]):
+            sys.exit(bare)
+        return
+    if program == 'git':
+        while rest and rest[0].startswith('-'):
+            if rest.pop(0) in ('-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env'):
+                rest.pop(0)
+        if rest[:1] == ['rm']:
+            if any(re.fullmatch(r'--force|-[A-Za-z]*f[A-Za-z]*', a) for a in rest[1:]):
+                sys.exit('git rm --force discards uncommitted changes; use git rm without --force.')
+            raw = raw[len(args) - len(rest) + 1:]
+    elif program == 'docket' and (rest[:2] == ['dep', 'rm'] or rest[:3] == ['help', 'dep', 'rm']):
+        raw = raw[args.index('rm') + 1:]
+    elif program == 'find':
+        start = 0
+        for i, arg in enumerate(args):
+            if i >= start and arg in ('-exec', '-execdir', '-ok', '-okdir'):
+                end = next((j for j in range(i + 1, len(args)) if args[j] in (';', '+')), len(args))
+                check(args[i + 1:end], raw[i + 1:end])
+                start = end + 1
+    elif program in ('sh', 'bash', 'zsh', 'dash', 'ksh'):
+        while rest and rest[0].startswith('-'):
+            flag = rest.pop(0)
+            if flag == '--':
+                break
+            if flag in ('-o', '-O', '--rcfile', '--init-file'):
+                rest.pop(0)
+            elif re.fullmatch('-[A-Za-z]*c[A-Za-z]*', flag):
+                parse(rest[0])
+                break
+    elif program == 'eval':
+        parse(' '.join(rest))
+    elif program in option_values:
+        raw = wrapped(program, rest, raw)
+
+    # Preserve the old conservative refusal for unquoted arguments, including
+    # commands consumed by wrappers we don't recognize. Quoted data is exempt.
+    if 'rm' in raw:
+        sys.exit(bare)
+
+
+def parse(text):
+    source = text.encode()
+    for dialect in ('bash', 'zsh'):
+        try:
+            tree = subprocess.check_output(['shfmt', '-ln', dialect, '--to-json'], input=source,
+                                           cwd=hook_dir, stderr=subprocess.DEVNULL)
+            break
+        except subprocess.CalledProcessError:
+            if dialect == 'zsh':
+                raise
+
+    # object_hook sees every simple command, including those in substitutions,
+    # pipelines and compound statements. shfmt offsets count bytes, not characters.
+    def visit(node):
+        if node.get('Type') == 'CallExpr' and node.get('Args'):
+            args = node['Args']
+            raw = [source[a['Pos']['Offset']:a['End']['Offset']].decode() for a in args]
+            check([word(a['Parts']) for a in args], raw)
+        return node
+
+    if json.loads(tree, object_hook=visit).get('Type') != 'File':
+        raise ValueError
+
+
+try:
+    with open(3) as stream:
+        command = stream.read()
+    plain = command.replace('\\\n', '').translate(str.maketrans('', '', "'\"\\"))
+    if re.search(r'\brm\b', plain):
+        parse(command)
+except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError, RecursionError):
+    sys.exit('could not parse shell command for removal checks.')
+PY
+)"; then
+  block "${reason:-could not check shell command for removal.}"
 fi
 
 exit 0

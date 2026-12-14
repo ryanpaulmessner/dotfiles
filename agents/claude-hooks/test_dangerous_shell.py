@@ -42,6 +42,101 @@ class RefusalText(unittest.TestCase):
                     self.assertEqual(result.stderr, f'BLOCKED: {message}\nCommand: {command}\n')
 
 
+class RemovalCommands(unittest.TestCase):
+    def test_message_text_is_data(self):
+        for command in [
+            'hc send t42 "git rm old.txt next"',
+            'docket new "Cleanup" --body "git rm old.txt next"',
+            'echo "example: git rm -f old.txt"',
+            "echo '$(rm x); `rm x`'",
+            'echo "literal ; rm x"',
+            'sh -c \'echo "mention rm here"\'',
+            'xargs echo "mention rm here"',
+            'docket note demo-1 "Avoid rm here"',
+            "git commit -m 'document rm usage'",
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(run(command), 0)
+
+    def test_explicit_removal_and_unforced_git_subcommand_pass(self):
+        self.assertEqual(run('git rm old.txt'), 0)
+        self.assertEqual(run('/usr/bin/rm old.txt'), 0)
+
+    def test_refusals_identify_the_rule(self):
+        for command, reason in [
+            ('rm x', 'bare rm is blocked'),
+            ('git -c color.ui=false rm -rf old.txt', 'git rm --force discards'),
+            ('echo "unterminated rm x', 'could not parse shell command'),
+        ]:
+            with self.subTest(command=command):
+                payload = json.dumps({'tool_input': {'command': command}})
+                result = subprocess.run(['bash', HOOK], input=payload, text=True, capture_output=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertTrue(result.stderr.startswith(f'BLOCKED: {reason}'), result.stderr)
+
+    def test_executable_words_are_refused(self):
+        for command in [
+            'rm x', 'true; rm x', 'true && rm x', 'false || rm x', 'echo x | rm x',
+            'true\nrm x', 'true & rm x', r'\rm x', 'r"m" x', 'X=1 rm x',
+            'echo $(rm x)', 'echo "$(rm x)"', 'echo `rm x`', 'echo "`rm x`"',
+            "sh -c 'rm x'", 'bash -lc "rm x"', 'zsh -c "true; rm x"',
+            'eval "rm x"', 'xargs rm', 'xargs -n 1 rm', 'xargs sh -c "rm x"',
+            'git rm -f old.txt', 'git -C repo rm old.txt --force',
+            'echo "unterminated rm x', 'echo "$(rm x"',
+            'command rm x', 'env A=1 rm x', 'xargs -0 -P 2 rm x',
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(run(command), 2)
+
+
+# Frozen verdicts from master 444fe27e: no Git checkout or moving branch needed in CI.
+MASTER_ALLOWED = [
+    'echo perform the format', 'print -l ${(f)x} # confirm',
+    'print -l ${(f)x} "rm example"', 'hc rm t12', 'git rm old.txt',
+    'docket dep rm a b', 'docket help dep rm', 'find . -exec /usr/bin/rm {} +',
+    'find . -exec echo "rm x" {} +', 'ssh host "echo ok"',
+    'ssh -p 2222 host "rm x"', 'watch -n 2 "rm x"', 'parallel "rm {}" ::: a',
+    'time "rm" x', 'find . -exec sh -c "rm x" {} +',
+    'env git rm old.txt', 'timeout 10 hc rm t12', 'nice -n 5 "rm" x',
+    'timeout 2 "rm" x', 'doas -u root "rm" x', r'find . -okdir "rm" {} \;',
+]
+MASTER_BLOCKED = [
+    'echo rm x', 'find . -name x -exec rm {} +', r'find . -execdir rm {} \;',
+    r'find . -ok rm {} \;', r'find . -okdir rm {} \;',
+    r'find . -exec echo {} \; -exec rm {} +',
+    'time rm x', '/usr/bin/time -p rm x', 'nice -n 5 rm x', 'timeout 3 rm x',
+    'watch rm x', 'parallel rm {} ::: a', 'doas -u root rm x', 'ssh host rm x',
+    'ls | while read f; do rm "$f"; done', 'f() { rm x; }; f',
+    'hc send t1 "git rm docs/ROADMAP.md then go"', 'echo "mention rm here"',
+    'ssh host "echo mention rm here"', 'print -l ${(f)x}; rm x',
+]
+# The only intentional differences: quoted prose passes; quoted executable words do not.
+CHANGES = {
+    'hc send t1 "git rm docs/ROADMAP.md then go"': 0,
+    'echo "mention rm here"': 0,
+    'ssh -p 2222 host "rm x"': 2,
+    'watch -n 2 "rm x"': 2,
+    'parallel "rm {}" ::: a': 2,
+    'time "rm" x': 2,
+    'nice -n 5 "rm" x': 2,
+    'timeout 2 "rm" x': 2,
+    'doas -u root "rm" x': 2,
+    r'find . -okdir "rm" {} \;': 2,
+    'find . -exec sh -c "rm x" {} +': 2,
+}
+
+
+class MasterComparison(unittest.TestCase):
+    def test_only_documented_changes(self):
+        differences = {}
+        for before, commands in [(0, MASTER_ALLOWED), (2, MASTER_BLOCKED)]:
+            for command in commands:
+                after = run(command)
+                if after != before:
+                    differences[command] = after
+        self.assertDictEqual(differences, CHANGES)
+
+
 class HcRm(unittest.TestCase):
     def test_terminal_removal_passes(self):
         for command in [

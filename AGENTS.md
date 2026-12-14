@@ -82,6 +82,10 @@ if a script goes missing or times out (15 seconds), repair the installation from
 
 ## Claude shell hook
 
+The removal check runs `shfmt --to-json` from the resolved hook directory so mise/asdf finds the repo pin.
+It tries Bash, then zsh. Missing `shfmt` or failure in both dialects blocks removal candidates. Quote message
+text: the guard still refuses an unquoted `rm` argument to catch wrappers it doesn't recognize.
+
 For PR merges, wait for the owner to select **Approve** on docket's **Pull requests** screen. Never ask for
 merge approval. After approval, run `gh pr merge <number> --merge --repo <owner/name>` alone in the PR repository.
 
