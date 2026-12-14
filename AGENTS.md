@@ -60,8 +60,9 @@ For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup
 Ask the owner through `docket question new`. Don't pass `--owner`, write approvals directly or drive owner
 controls in the running window. `agents/claude-hooks/docket-owner.py` checks literal shell commands against
 `repos` in the user's `docket/config.toml` (XDG config home). Linked worktrees share Git's common directory.
+When registered, `block-file-write.py` checks Edit, Write and NotebookEdit targets with the same rule.
 For owner tests use an unregistered Git repo and separate XDG config and runtime directories. Unknown targets
-are refused. This deters mistakes; it isn't proof of identity and can't see inside arbitrary programs or file tools.
+are refused. This deters mistakes; it isn't proof of identity and doesn't cover arbitrary programs or MCP tools.
 
 ## Claude Stop hook
 
