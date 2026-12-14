@@ -22,3 +22,6 @@ Requested by the skills coordinator 2026-12-13 after the owner found four asks l
 - [ ] It reminds; it does not loop forever (one reminder per turn) and never fires for build sessions or ordinary chats.
 - [ ] Planted case from the request: final line 'Create the link ~/.local/bin/coordinator-start pointing at the merged script?' with no docket question in the turn triggers it; the same line with a question id cited does not.
 - [ ] Tests through the hook entry point; AGENTS.md hook notes updated.
+
+## Notes
+- 2026-12-13 user: Hook script and tests merged path: agents/claude-hooks/recorded-asks.py. Still open: registration in Claude user settings (owner decision) and a check against a real Stop event.
