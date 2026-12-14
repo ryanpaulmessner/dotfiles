@@ -56,6 +56,8 @@ For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup
 ## Checks (all verified to run)
 
 - `task ci:run`: dprint format check, shellcheck, yamllint, typos, Lua syntax. Also runs in the commit-msg hook.
+  Strip inherited `GIT_*` variables from every scratch Git subprocess. With `GIT_DIR` set by a hook, even
+  `git init <tempdir>` can reinitialize the calling repository.
 - `task ci:fmt:check` / `task fmt`: check / apply dprint formatting.
 - Leave zsh files unformatted, including `zshrc` and `zinitrc`. Even `shfmt -ln zsh` changes the widget key
   `${widgets[complete-word]}` to `${widgets[complete - word]}` in `scripts/profile-completion.zsh`.
@@ -87,7 +89,10 @@ It tries Bash, then zsh. Missing `shfmt` or failure in both dialects blocks remo
 text: the guard still refuses an unquoted `rm` argument to catch wrappers it doesn't recognize.
 
 For PR merges, wait for the owner to select **Approve** on docket's **Pull requests** screen. Never ask for
-merge approval. After approval, run `gh pr merge <number> --merge --repo <owner/name>` alone in the PR repository.
+merge approval. After approval, run `gh pr merge <number> --merge --repo <owner/name>` alone from any directory.
+A repo flag or GitHub PR URL must match the GitHub `origin` of exactly one checkout in docket's `repos`.
+Without either, the hook uses the working directory. The merge and removal checks share one shfmt walk:
+quoted ticket text is data, but a merge inside a shell string is refused.
 
 For other decisions, use `docket question new`. Don't pass `--owner`, write approvals directly or drive owner
 controls in the running window. `agents/claude-hooks/docket-owner.py` checks literal shell commands against
