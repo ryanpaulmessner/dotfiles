@@ -10,4 +10,4 @@ These notes explain past decisions. Commands and package choices may have change
 - [Installer refactoring](sessions/2025-11-21-installer-refactoring.md)
 - [Herdr workspace decisions](specs/herdr-workspace.md) and [design diagrams](specs/herdr-workspace.design.md)
 - [June 2026 migration: asdf, tmux clipboard and Blink binaries](sessions/2026-06-11-asdf-set-tmux-clipboard-blink-prebuilt.md)
-- [Session notes](sessions/)
+- [Archived session notes](sessions/archive/)
