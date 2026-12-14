@@ -1,4 +1,4 @@
-"""Run the real Omarchy dot:symlink task without touching the checkout or live home."""
+"""Exercise the config-file helper and stock refreshes only in a scratch home."""
 
 import os
 from pathlib import Path
@@ -7,73 +7,70 @@ import socket
 import subprocess
 import tempfile
 
-
 root = Path(__file__).resolve().parents[1]
-if not Path('/usr/share/omarchy').is_dir():
-    raise SystemExit('This test exercises the Omarchy replacement list; run on Omarchy.')
+stock = Path('/usr/share/omarchy')
+if not stock.is_dir():
+    raise SystemExit('Run on Omarchy.')
 
-with tempfile.TemporaryDirectory() as tmp:
+with tempfile.TemporaryDirectory(dir=root) as tmp:
     home = Path(tmp)
     repo = home / 'dotfiles'
     config = home / '.config'
     app = config / 'herdr-app'
-    env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=str(config))
-    shutil.copytree(root / 'taskfiles', repo / 'taskfiles')
-    shutil.copy(root / 'Taskfile.dist.yml', repo)
-    (repo / 'agents/claude-hooks').mkdir(parents=True)
-    tracked = subprocess.check_output(['git', 'ls-files', 'config/herdr*'], cwd=root, text=True)
+    env = dict(PATH=os.environ['PATH'], HOME=tmp, XDG_CONFIG_HOME=str(config), OMARCHY_PATH=str(stock))
+    repo.mkdir()
+
+    def run(*args, check=True):
+        return subprocess.run(args, cwd=repo, env=env, check=check, capture_output=True, text=True)
+
+    tracked = subprocess.check_output(
+        ['git', 'ls-files', 'config/herdr-app', 'config/ghostty', 'config/tmux'], cwd=root, text=True)
     for name in tracked.splitlines():
         (repo / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(root / name, repo / name)
-
-    def run(*args, **kwargs):
-        return subprocess.run(args, cwd=repo, env=env, check=True, **kwargs)
-
     run('git', 'init', '-q')
     run('git', 'add', '.')
-    run('git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture')
-    for tool in ('herdr-app', 'herdr-core', 'herdr'):
-        folder = config / tool
-        folder.mkdir(parents=True)
-        (folder / '.runtime').write_text('old')
-    for directory in ('data', 'frame', 'icons', 'update-notes-media'):
-        (app / directory).mkdir()
-    for name in ('AGENTS.md', 'gpui-kit.d.ts', 'herdr.d.ts',
-                 'installed.json', 'keys.json', 'keys.json.before-leader', 'layouts/.state/main.json',
-                 'mods/picker/main.js', 'seen.json', 'settings.json', 'shared.json',
-                 'themes/omarchy.json', 'update-notes.json', 'view.json', 'window.json'):
-        (app / name).parent.mkdir(parents=True, exist_ok=True)
-        (app / name).write_text('stand-in')
-    for mod in ('copy', 'leader'):
-        (app / 'mods' / mod).symlink_to(repo / 'config/herdr-app/mods' / mod)
-    for name in ('config.toml', 'herdr-server.log', '.plugins.lock', 'release-notes.json'):
-        (config / 'herdr' / name).write_text('stand-in')
-
-    def link():
-        run('task', '--silent', 'dot:symlink', stdout=subprocess.DEVNULL)
-
+    helper = ('bash', root / 'scripts/config-files.sh')
+    plan = run(*helper, 'plan').stdout
+    assert 'skip herdr\n' in plan and 'skip herdr-core\n' in plan and not config.exists()
+    app.mkdir(parents=True)
+    (app / 'keys.json').write_text('old')
+    (app / 'view.json').write_text('state')
     sock = app / 'herdr-app.sock'
     with socket.socket(socket.AF_UNIX) as server:
         server.bind(str(sock))
-        result = subprocess.run(['task', '--silent', 'dot:symlink'], cwd=repo, env=env, capture_output=True)
-        assert result.returncode and b'Close Herdr' in result.stderr and not app.is_symlink()
+        result = run(*helper, 'link', check=False)
+        assert result.returncode and 'Close Herdr' in result.stderr
     sock.unlink()
-    link()
-    link()
-    for tool in ('herdr-app', 'herdr-core', 'herdr'):
-        folder = config / tool
-        assert folder.readlink() == repo / 'config' / tool
-        backup, = config.glob(tool + '.bak.*')
-        assert (backup / '.runtime').read_text() == (folder / '.runtime').read_text() == 'old'
-        (folder / 'new.log').touch()
-    for mod in ('copy', 'leader'):
-        assert not (app / 'mods' / mod).is_symlink()
-        (app / 'mods' / mod / 'generated.d.ts').touch()
-    assert (app / 'layouts/.state/main.json').read_text() == 'stand-in'
+    (app / 'mods').mkdir()
+    mod = app / 'mods/leader'
+    for path in (mod, config / 'ghostty', config / 'tmux', config / 'herdr', config / 'herdr-core'):
+        path.symlink_to(repo / 'config' / path.relative_to(config))
+        result = run(*helper, 'link', check=False)
+        assert result.returncode and 'Migrate directory link' in result.stderr
+        path.unlink()
+    run(*helper, 'link')
+    assert not run(*helper, 'link').stdout
+    run(*helper, 'check')
+    backup, = app.glob('keys.json.bak.*')
+    assert backup.read_text() == 'old' and (app / 'view.json').read_text() == 'state'
+    assert not (config / 'herdr').exists() and not (config / 'herdr-core').exists()
+    for name in tracked.splitlines():
+        if name.startswith('config/herdr-app/'):
+            target = config / name.removeprefix('config/')
+            assert target.is_symlink() and target.samefile(repo / name)
+    (mod / 'generated.d.ts').touch()
     (app / 'view.json').write_text('new')
-    run('git', 'diff', '--exit-code', '--', 'config')
-    status = run('git', 'status', '--porcelain', '-uall', capture_output=True).stdout
-    assert not status, status
+    (config / 'ghostty/config.local').touch()
+    assert 'Preserving symlink' in run(stock / 'bin/omarchy-refresh-herdr-app').stdout
+    for path in ('ghostty/config', 'tmux/tmux.conf'):
+        assert not (config / path).is_symlink()
+        run(stock / 'bin/omarchy-refresh-config', path)
+        assert run(*helper, 'check', check=False).returncode
+        run(*helper, 'link')
+        run(*helper, 'check')
+    assert not run('git', 'ls-files', '--others').stdout
+    run('git', 'diff', '--exit-code')
     (app / 'settings.json').write_text('{}')
-    assert run('git', 'diff', '--name-only', capture_output=True).stdout == b'config/herdr-app/settings.json\n'
-    print('Herdr links, backups, state, tracked files and Settings diff OK')
+    assert run('git', 'diff', '--name-only').stdout == 'config/herdr-app/settings.json\n'
+    print('PASS: plan, socket, old links, backups, state, repeat link, refresh, drift detection, Settings write-through')
