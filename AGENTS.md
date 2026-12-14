@@ -45,6 +45,9 @@ close the app first. On Omarchy, `rsync` preserves state without replacing repo 
 keys, local notes, programs and personal mods/layouts/themes, core config and templates, and `herdr/config.toml`.
 For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup), then `AGENTS.local.md`.
 
+`coord [name|path]` (in `aliases`) starts or focuses a repo's coordinator by calling the skills repo's
+`coordinator-start --focus`; it holds no launch logic. The foreman `coord` and its units are retired.
+
 ## Checks (all verified to run)
 
 - `task ci:run`: dprint format check, shellcheck, yamllint, typos, Lua syntax. Also runs in the commit-msg hook.
