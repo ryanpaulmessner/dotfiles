@@ -201,9 +201,7 @@ tasks:
         - markdownlint-cli2.jsonc
         - npmrc
         - prettierrc
-        - pryrc
         - psqlrc
-        - stylelintrc
         - zinitrc
         - zshenv
         - zshrc
