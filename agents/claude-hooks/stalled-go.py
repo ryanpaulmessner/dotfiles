@@ -1,7 +1,8 @@
-"""Claude Stop hook: surface stalled Go tickets once per coordinator turn."""
+"""Claude Stop hook: surface stalled tickets, stale holds and reports once per coordinator turn."""
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 from time import monotonic
 
@@ -22,6 +23,38 @@ def fallback_roots(terminal, cwd):
             yield Path(path)
 
 
+def remaining(deadline):
+    timeout = min(3, deadline - monotonic())
+    if timeout <= 0:
+        raise TimeoutError
+    return timeout
+
+
+def go_state(repo, prefix, timeout):
+    script = Path.home() / '.claude/skills/dispatch/scripts/go-state.py'
+    if not script.is_file():
+        raise FileNotFoundError
+    result = subprocess.run([sys.executable, '-I', script], cwd=repo, timeout=timeout,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')})
+    if result.returncode not in (0, 3, 4):
+        raise ValueError
+    state = json.loads(result.stdout)
+    holds, reports = state['stale_holds'], state['unreported']
+    if not isinstance(holds, list) or not isinstance(reports, list):
+        raise ValueError
+    for row in holds:
+        if not isinstance(row['reason'], str) or type(row['age_minutes']) is not int:
+            raise ValueError
+    for row in reports:
+        if not isinstance(row['report'], str) or not row['report']:
+            raise ValueError
+    if any(not isinstance(row['id'], str) or not row['id'] for row in holds + reports):
+        raise ValueError
+    return ([f"{prefix}{h['id']} ({h['age_minutes']} minutes): {h['reason']}" for h in holds],
+            [f"{prefix}{r['id']}: {r['report']}" for r in reports])
+
+
 def main():
     event = json.load(sys.stdin)
     if (event.get('hook_event_name') != 'Stop' or event.get('agent_id')
@@ -36,32 +69,53 @@ def main():
         return
 
     stalled = []
+    holds = []
+    reports = []
+    warnings = set()
+    # Leave room for the Git and Herdr probes within the hook's 15 seconds.
+    deadline = monotonic() + 11
     try:
-        # Leave room for the Git and Herdr probes within the hook's 15 seconds.
-        deadline = monotonic() + 11
-        roots = fallback_roots(terminal, root) if global_session else [root]
-        for repo in roots:
-            timeout = min(3, deadline - monotonic())
-            if timeout <= 0:
-                raise TimeoutError
-            result = json.loads(probe('docket', 'stalled', '--json', cwd=repo, timeout=timeout))
-            if result['skipped']:
-                print('docket skipped checks; the stalled list could not be trusted.', file=sys.stderr)
-                return
-            for ticket in result['tickets']:
-                if ticket['accounted']['kind'] == 'stalled':
-                    prefix = f'{repo.name}: ' if global_session else ''
-                    stalled.append(f"{prefix}{ticket['id']}: {ticket['title']}")
-    except (ValueError, KeyError, TypeError, AttributeError, TimeoutError):
-        print('docket stalled check unavailable; allowing Stop.', file=sys.stderr)
+        roots = list(fallback_roots(terminal, root)) if global_session else [root]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        print('docket coordinator routes unavailable.', file=sys.stderr)
         return
+    for repo in roots:
+        prefix = f'{repo.name}: ' if global_session else ''
+        try:
+            result = json.loads(probe('docket', 'stalled', '--json', cwd=repo, timeout=remaining(deadline)))
+            if result['skipped']:
+                warnings.add('docket skipped checks; the stalled list could not be trusted.')
+            else:
+                stalled.extend([f"{prefix}{t['id']}: {t['title']}" for t in result['tickets']
+                                if t['accounted']['kind'] == 'stalled'])
+        except (ValueError, KeyError, TypeError, TimeoutError):
+            warnings.add('docket stalled check unavailable.')
+        try:
+            repo_holds, repo_reports = go_state(repo, prefix, remaining(deadline))
+            holds.extend(repo_holds)
+            reports.extend(repo_reports)
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, RuntimeError):
+            warnings.add('go-state.py check unavailable.')
+        if monotonic() >= deadline:
+            break
+    if warnings:
+        print(' '.join(sorted(warnings)), file=sys.stderr)
+
+    sections = []
     if stalled:
-        action = ('Notify the owner once; leave these actions to the repo coordinator' if global_session
-                  else 'For each ticket')
-        reason = ('Stalled Go tickets:\n' + '\n'.join(stalled) + '\n' + action +
-                  ': launch a build, record a hold with a reason, '
-                  'or file the question or owner step it awaits.')
-        print(json.dumps({'decision': 'block', 'reason': reason}))
+        sections.append('Stalled Go tickets:\n' + '\n'.join(stalled) +
+                        '\nFor each ticket: launch a build, record a hold with a reason, '
+                        'or file the question or owner step it awaits.')
+    if holds:
+        sections.append('Stale holds:\n' + '\n'.join(holds) +
+                        '\nDo it yourself, check the fact directly, or file an owner step and re-hold with --waits-on owner.')
+    if reports:
+        sections.append('Unreported builds:\n' + '\n'.join(reports) +
+                        '\nRead each report and review the build.')
+    if sections:
+        if global_session:
+            sections.insert(0, 'Notify the owner once; leave these actions to the repo coordinator.')
+        print(json.dumps({'decision': 'block', 'reason': '\n\n'.join(sections)}))
 
 
 if __name__ == '__main__':

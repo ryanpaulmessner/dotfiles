@@ -111,11 +111,15 @@ Bash calls since the last prompt. `DOCKET_ASK_VERBS` takes comma-separated verbs
 A Herdr `role=coordinator` label or a configured docket main checkout qualifies. Without Herdr only the checkout
 counts. Ticket labels, builds, linked worktrees, subagents and `stop_hook_active` continuations are excluded.
 
-`stalled-go.py` shares the coordinator check in `coordinator.py`. It blocks once for tickets that
-`docket stalled --json` marks `stalled`. Launch a build, record a hold with a reason, or file the pending
-question or owner step. The global coordinator only reports fallback repos routed to it by
-`docket coordinator --json`; it leaves those actions to repo coordinators. Failed or incomplete checks
-allow Stop with one line on stderr.
+`stalled-go.py` shares the coordinator check in `coordinator.py`. It blocks once per turn for:
+
+- `docket stalled --json` tickets marked `stalled`: launch a build, record a hold with a reason, or file the pending question or owner step.
+- `stale_holds` from `$HOME/.claude/skills/dispatch/scripts/go-state.py`: do it yourself, check the fact directly, or file an owner step and re-hold with `--waits-on owner`.
+- `unreported` from the same script: read the report and review the build.
+
+The global coordinator notifies the owner once for fallback repos routed to it by `docket coordinator --json`
+and leaves those actions to repo coordinators. Missing or failed checks log one line on stderr without
+blocking Stop or suppressing the other check's findings.
 
 ## Git hooks
 
