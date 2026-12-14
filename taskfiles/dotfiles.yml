@@ -173,6 +173,11 @@ tasks:
         # we don't care about failures if they already exist
         ignore_error: true
 
+  migrate-links:
+    desc: Migrate and verify Omarchy terminal configs while Herdr stays open
+    cmd: bash scripts/config-files.sh migrate
+    silent: true
+
   plan:
     desc: List managed config files without changing anything
     cmd: bash scripts/config-files.sh plan

@@ -1,78 +1,114 @@
 #!/usr/bin/env bash
 # Run from the checkout root. Keep writable directories and stock refresh targets local.
 set -eu
-mode=${1:?expected plan, link or check}
-case $mode in plan | link | check) ;; *) exit 2 ;; esac
+action=${1:?expected plan, migrate, link or check}
+case $action in plan | migrate | link | check) ;; *) exit 2 ;; esac
 root=$(pwd -P)/config
 config=$HOME/.config
 failed=0
-app_backup=''
+changes=0
+backup=''
 
-# Stage outside the watched app tree, on the same filesystem. The exchange
-# leaves the previous file (including any last write) at the staging path.
+stop() {
+  echo "$1" >&2
+  exit 1
+}
+
+if [[ $action == migrate ]]; then
+  [[ -d /usr/share/omarchy ]] || stop 'This migration is for Omarchy only.'
+  set -E
+  trap 'stop "Migration stopped at ${dest:-$config}; keep any printed backups and report this path."' ERR
+fi
+
+# Create one private backup directory only when a replacement is needed.
 backup_dir() {
-  if [[ -z $app_backup ]]; then
-    app_backup=$(mktemp -d "$config/herdr-backup.XXXXXXXX")
-    echo "Herdr backups: $app_backup"
+  if [[ -z $backup ]]; then
+    backup=$(mktemp -d "$config/config-links.XXXXXXXX")
+    echo "Backups: $backup"
   fi
 }
 
-replace_app_file() {
-  local source=$1 dest=$2 saved
-  backup_dir
-  saved=$app_backup/${dest#"$config/herdr-app/"}
-  mkdir -p "${saved%/*}"
-  if [[ -d /usr/share/omarchy ]]; then
-    ln -s "$source" "$saved"
-    mv --exchange --no-copy -T "$saved" "$dest"
-  else
-    # macOS mv uses rename for files on the same filesystem.
-    cp -pP "$dest" "$saved"
-    ln -s "$source" "$saved.new"
-    mv -fh "$saved.new" "$dest"
-  fi
-}
-
-# Only the two former Omarchy mod links into this checkout can be adopted.
-legacy_mod() {
+# Only adopt known old links to this checkout, never arbitrary user symlinks.
+legacy_dir() {
   local rel=${1#"$config/"}
-  [[ -d /usr/share/omarchy && ($rel == herdr-app/mods/copy || $rel == herdr-app/mods/leader) && $1 -ef $root/$rel ]]
+  [[ -d /usr/share/omarchy && -d $1 && $1 -ef $root/$rel ]] || return 1
+  case $rel in
+    herdr-app/mods/copy | herdr-app/mods/leader) return 0 ;;
+    ghostty | tmux) [[ $action == migrate ]] ;;
+    *) return 1 ;;
+  esac
 }
 
-migrate_mods() {
-  local rel dest staged
-  for rel in herdr-app/mods/copy herdr-app/mods/leader; do
+inspect_dirs() {
+  local rel dest
+  for rel in herdr-app herdr-app/mods herdr-core herdr ghostty tmux herdr-app/mods/copy herdr-app/mods/leader; do
     dest=$config/$rel
-    if [[ ! -L $dest ]] || ! legacy_mod "$dest"; then continue; fi
+    if [[ -L $dest ]]; then
+      if [[ $rel == herdr && $(realpath -m "$dest") == "$root/herdr" ]]; then
+        echo 'Found the retired herdr link; I will save it outside the app.'
+      elif legacy_dir "$dest"; then
+        echo "Found the old $rel link; I will swap it for a real directory."
+      else
+        stop "Unexpected link at $dest; please report it before migrating."
+      fi
+      changes=1
+    elif [[ -e $dest && ! -d $dest ]]; then
+      stop "Unexpected file at $dest; a directory is required."
+    fi
+  done
+}
+
+migrate_dirs() {
+  local rel dest staged
+  if [[ $action == migrate && -L $config/herdr ]]; then
     backup_dir
-    staged=$app_backup/${rel##*/}.mod
-    cp -a "$dest/." "$staged"
-    # Publish complete mod directories, never a gap or half a mod.
-    ln -sfnT "$root/$rel/main.js" "$staged/main.js"
-    ln -sfnT "$root/$rel/mod.json" "$staged/mod.json"
+    mv -T "$config/herdr" "$backup/herdr.link"
+  fi
+  for rel in ghostty tmux herdr-app/mods/copy herdr-app/mods/leader; do
+    dest=$config/$rel
+    if [[ ! -L $dest ]] || ! legacy_dir "$dest"; then continue; fi
+    backup_dir
+    case $rel in
+      ghostty | tmux)
+        # Keep a snapshot as well as the link: its target is a changing checkout.
+        staged=$backup/$rel.link
+        cp -a "$dest/." "$backup/$rel.snapshot"
+        cp -a "$backup/$rel.snapshot" "$staged"
+        ;;
+      herdr-app/mods/*)
+        staged=$backup/${rel##*/}.mod
+        cp -a "$dest/." "$staged"
+        ln -sfnT "$root/$rel/main.js" "$staged/main.js"
+        ln -sfnT "$root/$rel/mod.json" "$staged/mod.json"
+        ;;
+    esac
+    # Either the old link or a complete directory is visible, never a gap.
     mv --exchange --no-copy -T "$staged" "$dest"
   done
 }
 
-# Never mkdir, back up or write through an old directory link (including a mod).
+install_file() {
+  if [[ $1 == link ]]; then
+    ln -s "$2" "$3"
+  else
+    cp "$2" "$3"
+  fi
+}
+
 manage() {
-  local path=$1 source=$root/${2:-$1} kind=${3:-link} dest=$config/$1 parent backup
+  local path=$1 source=$root/${2:-$1} kind=${3:-link} dest=$config/$1 parent saved
   if [[ $mode == plan ]]; then
     echo "$kind $path <- config/${2:-$1}"
     return
   fi
   parent=${dest%/*}
   while [[ $parent != "$config" ]]; do
-    if [[ -L $parent ]] && ! { [[ $mode == preflight ]] && legacy_mod "$parent"; }; then
-      echo "Migrate directory link $parent first (see docs/config-links.md)" >&2
-      return 1
+    if [[ -L $parent ]] && ! { [[ $mode == preflight ]] && legacy_dir "$parent"; }; then
+      stop "Migrate directory link $parent first (see docs/config-links.md)."
     fi
     parent=${parent%/*}
   done
-  if [[ ! -f $source ]]; then
-    echo "Missing source: $source" >&2
-    return 1
-  fi
+  [[ -f $source ]] || stop "Missing source file: $source."
   if [[ $kind == link && -L $dest && $dest -ef $source ]]; then
     return
   fi
@@ -80,52 +116,44 @@ manage() {
     return
   fi
   if [[ $mode == check ]]; then
+    if [[ $action == migrate ]]; then stop "Verification failed for $dest; please keep the backups."; fi
     echo "Missing or changed $kind: $dest" >&2
     failed=1
     return
   fi
-  if [[ $path == herdr-app/* && -e $dest && ! -f $dest ]]; then
-    echo "Not replacing non-file $dest" >&2
-    return 1
+  if [[ -e $dest && ! -f $dest ]]; then
+    stop "Unexpected non-file at $dest; it cannot be replaced safely."
   fi
-  if [[ $mode == preflight ]]; then return; fi
+  if [[ $mode == preflight ]]; then
+    if [[ $action == migrate ]]; then
+      echo "Will $kind $path from config/${2:-$1}."
+      changes=1
+    fi
+    return
+  fi
   mkdir -p "${dest%/*}"
-  if [[ -e $dest || -L $dest ]]; then
-    if [[ $path == herdr-app/* ]]; then
-      replace_app_file "$source" "$dest"
-      return
-    fi
-    backup=$dest.bak.$(date +%Y%m%d%H%M%S)
-    if [[ -e $backup || -L $backup || (-d $dest && ! -L $dest) ]]; then
-      echo "Cannot safely back up $dest" >&2
-      return 1
-    fi
-    mv "$dest" "$backup"
-    echo "Saved $backup"
+  if [[ ! -e $dest && ! -L $dest ]]; then
+    install_file "$kind" "$source" "$dest"
+    return
   fi
-  if [[ $kind == link ]]; then
-    ln -s "$source" "$dest"
+  backup_dir
+  saved=$backup/$path
+  mkdir -p "${saved%/*}"
+  if [[ -d /usr/share/omarchy ]]; then
+    # The exchange leaves the previous file (including any last write) in backup.
+    install_file "$kind" "$source" "$saved"
+    mv --exchange --no-copy -T "$saved" "$dest"
   else
-    cp "$source" "$dest"
+    # macOS mv uses rename for files on the same filesystem.
+    cp -pP "$dest" "$saved"
+    install_file "$kind" "$source" "$saved.new"
+    mv -fh "$saved.new" "$dest"
   fi
 }
 
-# A skip cannot retire an old directory link. Don't leave an unsafe layout unnoticed.
-for tool in herdr-core herdr; do
-  if [[ $mode == plan ]]; then
-    echo "skip $tool"
-  elif [[ -L $config/$tool ]]; then
-    echo "Migrate directory link $config/$tool first (see docs/config-links.md)" >&2
-    exit 1
-  fi
-done
-
 # No globs over runtime state. Only Git's app files belong in the link plan.
 app_files=$(git -c core.quotePath=false ls-files -- config/herdr-app)
-if [[ -z $app_files ]]; then
-  echo 'No tracked Herdr app files; run from the dotfiles checkout.' >&2
-  exit 1
-fi
+[[ -n $app_files ]] || stop 'No tracked Herdr app files; run from the dotfiles checkout.'
 files() {
   local mode=$1 file
   while IFS= read -r file; do
@@ -143,10 +171,33 @@ files() {
   fi
 }
 
-# Reject unexpected directory links before changing anything.
-if [[ $mode == link ]]; then
-  files preflight
-  migrate_mods
+if [[ $action == migrate ]]; then
+  inspect_dirs
+else
+  for tool in herdr-core herdr; do
+    if [[ $action == plan ]]; then
+      echo "skip $tool"
+    elif [[ -L $config/$tool ]]; then
+      stop "Migrate directory link $config/$tool first (see docs/config-links.md)."
+    fi
+  done
 fi
-files "$mode"
+
+case $action in
+  link | migrate)
+    files preflight
+    if [[ $action == migrate && $changes == 0 ]]; then
+      files check
+      echo 'Everything matches; nothing to do.'
+      exit 0
+    fi
+    migrate_dirs
+    files link
+    if [[ $action == migrate ]]; then
+      files check
+      echo 'Herdr, Ghostty and tmux files verified.'
+    fi
+    ;;
+  *) files "$action" ;;
+esac
 exit "$failed"

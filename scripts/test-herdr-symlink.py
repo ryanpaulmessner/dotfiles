@@ -30,6 +30,11 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
     for name in tracked.splitlines():
         (repo / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(root / name, repo / name)
+    shutil.copy(root / 'Taskfile.dist.yml', repo)
+    shutil.copytree(root / 'taskfiles', repo / 'taskfiles')
+    (repo / 'scripts').mkdir()
+    shutil.copy(root / 'scripts/config-files.sh', repo / 'scripts')
+    migrate = ('task', '--silent', 'dot:migrate-links')
     run('git', 'init', '-q')
     run('git', 'add', '.')
     helper = ('bash', root / 'scripts/config-files.sh')
@@ -50,6 +55,23 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
         path.unlink()
     assert not (app / 'AGENTS.local.md').exists() and mod.is_symlink()
     assert run(*helper, 'check', check=False).returncode
+    # The old folders pointed at the checkout, including machine-local files.
+    for tool in ('ghostty', 'tmux', 'herdr'):
+        (config / tool).symlink_to(repo / 'config' / tool)
+    (config / 'ghostty/config.local').write_text('keep local')
+    (config / 'tmux/plugins').mkdir()
+    (config / 'tmux/plugins/state').write_text('keep plugin')
+    for path in (config / 'herdr-core', config / 'herdr', config / 'tmux', app / 'mods', app):
+        original = path.with_name(path.name + '.original')
+        if path.is_symlink() or path.exists():
+            path.rename(original)
+        path.symlink_to(home / 'unrelated')
+        result = run(*migrate, check=False)
+        assert result.returncode and 'unexpected' in result.stderr.lower(), result
+        assert (config / 'ghostty').is_symlink() and not list(config.glob('config-links.*'))
+        path.unlink()
+        if original.is_symlink() or original.exists():
+            original.rename(path)
     sock = app / 'herdr-app.sock'
     with socket.socket(socket.AF_UNIX) as server, socket.socket(socket.AF_UNIX) as client:
         server.bind(str(sock))
@@ -61,14 +83,20 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
             while not stopped.is_set():
                 for name in ('keys.json', 'settings.json', 'mods/leader/main.js', 'mods/copy/mod.json'):
                     assert (app / name).read_bytes()
+                for name in ('ghostty/config', 'ghostty/config.local', 'tmux/tmux.conf', 'tmux/plugins/state'):
+                    assert (config / name).read_bytes()
 
         with ThreadPoolExecutor(max_workers=1) as pool:
             reader = pool.submit(read_live_files)
             try:
-                run(*helper, 'link')
+                result = run(*migrate, check=False)
+                assert result.returncode == 0 and 'verified' in result.stdout.lower(), result
+                assert result.stdout.index('Found the old ghostty link') < result.stdout.index('Backups:')
+                assert 'Will link herdr-app/keys.json' in result.stdout
             finally:
                 stopped.set()
             reader.result()
+        assert 'nothing to do' in run(*migrate).stdout.lower()
         assert not run(*helper, 'link').stdout
         run(*helper, 'check')
         assert before == (app.stat().st_ino, sock.stat().st_ino)
@@ -77,15 +105,28 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
             client.sendall(b'ok')
             assert peer.recv(2) == b'ok'
     assert not mod.is_symlink() and not (app / 'mods/copy').is_symlink()
-    backup, = config.glob('herdr-backup.*/keys.json')
+    backups, = config.glob('config-links.*')
+    assert (backups / 'herdr.link').is_symlink() and not (config / 'herdr').is_symlink()
+    for tool in ('ghostty', 'tmux'):
+        assert not (config / tool).is_symlink() and (backups / (tool + '.link')).is_symlink()
+    assert (backups / 'ghostty.snapshot/config.local').read_text() == 'keep local'
+    assert (config / 'tmux/plugins/state').read_text() == 'keep plugin'
+    assert (config / 'ghostty/config.local').read_text() == 'keep local'
+    (repo / 'config/ghostty/config.local').unlink()
+    (repo / 'config/tmux/plugins/state').unlink()
+    backup = backups / 'herdr-app/keys.json'
     assert backup.read_text() == 'old' and (app / 'view.json').read_text() == 'state'
     assert (backup.parent / 'settings.json').read_text() == 'local'
-    assert (backup.parent / 'leader.mod').is_symlink()
+    assert (backups / 'leader.mod').is_symlink()
     assert not (config / 'herdr').exists() and not (config / 'herdr-core').exists()
     for name in tracked.splitlines():
         if name.startswith('config/herdr-app/'):
             target = config / name.removeprefix('config/')
             assert target.is_symlink() and target.samefile(repo / name)
+    (config / 'herdr').mkdir()
+    (config / 'herdr/config.toml').write_text('stock')
+    assert 'nothing to do' in run(*migrate).stdout.lower()
+    assert (config / 'herdr/config.toml').read_text() == 'stock'
     (mod / 'generated.d.ts').touch()
     (app / 'view.json').write_text('new')
     (config / 'ghostty/config.local').touch()
@@ -100,4 +141,4 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
     run('git', 'diff', '--exit-code')
     (app / 'settings.json').write_text('{}')
     assert run('git', 'diff', '--name-only').stdout == 'config/herdr-app/settings.json\n'
-    print('PASS: plan, live socket round trip, old mod links, backups, state, repeat link, refresh, drift detection, Settings write-through')
+    print('PASS: migration task, unexpected links, no-op rerun, live terminal files, plan, live socket round trip, old mod links, backups, state, repeat link, refresh, drift detection, Settings write-through')

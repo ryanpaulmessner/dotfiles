@@ -22,7 +22,7 @@ Tool state written through a `~/.config/<tool>` symlink lands in the repo: add i
 
 Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); plain Arch is unsupported.
 
-- `task dot:plan` previews file links and copies. Before linking, follow [the owner migration](docs/config-links.md).
+- `task dot:plan` previews file links and copies. [Owner migration](docs/config-links.md): `task dot:migrate-links`.
   Ghostty, tmux and Herdr app use real directories on both platforms. `dot:symlink` skips leftover `go` state,
   `herdr` and `herdr-core` on both platforms. On Omarchy it also skips `btop`, `carapace`, `hammerspoon`,
   `lazygit` and `pg_format`, and backs up and replaces only the `nvim` directory.
