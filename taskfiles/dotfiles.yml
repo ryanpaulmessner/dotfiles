@@ -234,7 +234,7 @@ tasks:
           skip=""
           replace=""
           if [ -d /usr/share/omarchy ]; then
-            skip="btop hammerspoon lazygit wezterm"
+            skip="btop hammerspoon lazygit"
             replace="ghostty nvim tmux herdr herdr-app herdr-core"
             app="$HOME/.config/herdr-app"
             if [ ! -L "$app" ] && [ -S "$app/herdr-app.sock" ]; then
