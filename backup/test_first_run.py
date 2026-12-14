@@ -8,6 +8,15 @@ from pathlib import Path
 SCRIPT = Path(__file__).with_name('first-run.sh').resolve()
 
 
+class EntryPointTest(unittest.TestCase):
+    def test_guide_is_tracked_as_executable(self):
+        # With core.fileMode=false a local chmod can hide a broken checkout.
+        entry = subprocess.check_output(
+            ['git', 'ls-files', '-s', '--error-unmatch', '--', 'backup/first-run.sh'],
+            cwd=SCRIPT.parents[1], text=True)
+        self.assertEqual('100755', entry.split()[0], 'Run git update-index --chmod=+x backup/first-run.sh')
+
+
 class FirstRunTest(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
