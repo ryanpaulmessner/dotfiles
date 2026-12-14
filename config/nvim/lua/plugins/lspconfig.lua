@@ -1,4 +1,4 @@
-return {
+local spec = {
   "neovim/nvim-lspconfig",
   opts = {
     servers = {
@@ -40,44 +40,6 @@ return {
       },
       -- Zig Language Server
       zls = {},
-      -- Ruby LSP configuration (optimized for Rails)
-      ruby_lsp = {
-        init_options = {
-          enabledFeatures = {
-            "documentSymbols",
-            "documentHighlights",
-            "foldingRanges",
-            "selectionRanges",
-            "semanticHighlighting",
-            "formatting",
-            "codeActions",
-            "diagnostics",
-            "rename",
-            "hover",
-            "completion",
-            "signatureHelp",
-          },
-          featuresConfiguration = {
-            inlayHint = {
-              enableAll = false,
-            },
-          },
-        },
-        settings = {},
-      },
-      -- Solargraph as fallback/complement for better intellisense
-      solargraph = {
-        settings = {
-          solargraph = {
-            diagnostics = false, -- Disable to avoid conflicts with ruby-lsp
-            completion = true,
-            hover = true,
-            symbols = true,
-            definitions = true,
-            references = true,
-          },
-        },
-      },
       -- Elixir LSP configuration
       elixirls = {
         cmd = { vim.fn.expand("~/.local/share/nvim/mason/bin/elixir-ls") },
@@ -94,3 +56,9 @@ return {
     },
   },
 }
+
+for _, server in ipairs(require("config.lsp").excluded_servers) do
+  spec.opts.servers[server] = false
+end
+
+return spec

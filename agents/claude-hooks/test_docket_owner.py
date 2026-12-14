@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -37,6 +38,48 @@ class DocketOwner(unittest.TestCase):
             self.assertEqual(result.returncode, code, result.stderr)
             if code:
                 self.assertIn('ask the owner through a docket question', result.stderr)
+
+    def file_check(self, path, code=1):
+        probe = """
+import runpy, sys
+from pathlib import Path
+file_write = runpy.run_path(sys.argv[1])['file_write']
+try:
+    file_write(Path(sys.argv[2]), Path(sys.argv[3]))
+except (ValueError, OSError, RuntimeError):
+    sys.exit(1)
+"""
+        with self.subTest(path=path):
+            result = subprocess.run([sys.executable, '-I', '-c', probe, HOOK.with_name('docket-owner.py'),
+                                     path, self.repo], cwd=self.home, env=self.env, text=True, capture_output=True)
+            self.assertEqual(result.stderr, '')
+            self.assertEqual(result.returncode, code)
+
+    def test_file_destinations(self):
+        for path in ('skills/tickets/SKILL.md', 'tickets/go.md', 'src/questions/q', 'src/steps/s',
+                     'fixtures/docket/config.toml', self.other / 'questions/q'):
+            self.file_check(path, 0)
+        for path in ('questions/q', self.link / 'steps/s', '.git/docket/go/demo', '.git/docket/hold/demo',
+                     '.git/docket/migrated/demo', '.git/docket/build-limit', self.config):
+            self.file_check(path)
+
+    def test_file_aliases(self):
+        alias = self.other / 'alias'
+        alias.symlink_to(self.repo / 'questions/q')
+        self.addCleanup(alias.unlink)
+        self.file_check(alias)
+        record = self.repo / 'steps/s'
+        record.parent.mkdir()
+        self.addCleanup(record.parent.rmdir)
+        record.symlink_to(self.other / 'plain')
+        self.addCleanup(record.unlink)
+        self.file_check(record)
+        loop = self.repo / 'questions/loop'
+        loop.parent.mkdir()
+        self.addCleanup(loop.parent.rmdir)
+        loop.symlink_to(loop)
+        self.addCleanup(loop.unlink)
+        self.file_check(loop)
 
     def test_repo(self):
         self.check(GO)
