@@ -5,9 +5,17 @@ tasks:
   install:
     desc: Installs Rust itself via asdf
     cmds:
-      - asdf plugin add rust https://github.com/asdf-community/asdf-rust.git || true
-      - asdf install rust latest
-      - asdf set -u rust latest
+      - asdf plugin list | grep -qx rust || asdf plugin add rust https://github.com/asdf-community/asdf-rust.git
+      - |
+          # Pin a docket-compatible release without querying GitHub tags.
+          version=1.100.1
+          if ! asdf install rust "$version" ||
+            ! compiler=$(ASDF_RUST_VERSION="$version" asdf exec rustc --version) ||
+            [ "$(echo "$compiler" | cut -d ' ' -f 2)" != "$version" ]; then
+            echo "Could not install and verify Rust $version via asdf; home version unchanged." >&2
+            exit 1
+          fi
+          asdf set -u rust "$version"
 
   tools:install:
     desc: Installs common Rust development tools via cargo
