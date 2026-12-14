@@ -238,6 +238,16 @@ class BackupTest(unittest.TestCase):
         self.assertIn('missing-store', log)
         self.assertTrue(any((d / 'media/copy').exists() for d in (self.a, self.b)))
 
+    def test_unreadable_name_only_appears_in_guide(self):
+        self.restic.side_effect = routine.Failure('home-incomplete', 1, item='private-name')
+        self.assertNotIn('private-name', self.run_job(False)[1])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(1, routine.run(self.config, self.state, False, interactive=True))
+        self.assertIn("Check access to 'private-name'", out.getvalue())
+        for log in self.state.glob('*.log'):
+            self.assertNotIn('private-name', log.read_text())
+
     def test_restic_arguments_and_unreadable_failure(self):
         password = Path(self.config['password_file'])
         password.touch(mode=0o600)
@@ -267,6 +277,7 @@ class BackupTest(unittest.TestCase):
             with self.assertRaises(routine.Failure) as caught:
                 real_restic(self.config, self.a, True)
         self.assertEqual(1, caught.exception.unreadable)
+        self.assertEqual('private', caught.exception.item)
         self.assertNotIn('private', str(caught.exception))
 
 

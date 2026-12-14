@@ -30,9 +30,10 @@ def step(state, event):
 class Failure(Exception):
     """Only constant, non-personal messages may be logged."""
 
-    def __init__(self, reason, unreadable=0):
+    def __init__(self, reason, unreadable=0, *, item=None):
         super().__init__(reason)
         self.unreadable = unreadable
+        self.item = item  # Interactive diagnosis only. Never put it in a log or notification.
 
 
 def notify():
@@ -160,9 +161,15 @@ def restic(config, root, apply):
         env = {k: v for k, v in os.environ.items() if not k.startswith('RESTIC_')}
         result = subprocess.run([*command, *args], cwd=root, capture_output=True, env=env)
         if result.returncode:
-            errors = sum(bool(re.search(rb'"message_type"\s*:\s*"error"', line))
-                         for line in (result.stderr + b'\n' + result.stdout).splitlines())
-            raise Failure(f'restic-{args[0]}-exit-{result.returncode}', max(errors, int(result.returncode == 3)))
+            errors = 0
+            item = None
+            for line in (result.stderr + b'\n' + result.stdout).splitlines():
+                if re.search(rb'"message_type"\s*:\s*"error"', line):
+                    errors += 1
+                    with contextlib.suppress(ValueError, AttributeError):
+                        item = item or json.loads(line).get('item')
+            raise Failure(f'restic-{args[0]}-exit-{result.returncode}',
+                          max(errors, int(result.returncode == 3)), item=item)
         if args[0] == 'snapshots':
             return json.loads(result.stdout)
         return json.loads(result.stdout.splitlines()[-1])
@@ -304,7 +311,26 @@ def media(config, apply, job):
                 report.append('verify=passed' if apply else 'verify=not-run')
 
 
-def run(config, state, apply):
+def guide_summary(index, name, parts):
+    fields = dict(field.split('=', 1) for part in parts for field in part.split() if '=' in field)
+    if 'error' in fields:
+        return f'Drive {index}, {name}: failed ({fields["error"]}).'
+    if name == 'media-plan':
+        return 'Media space after reserve: ' + ', '.join(
+            f'drive {i}: {(int(fields[f"free{i}"]) - int(fields[f"reserve{i}"])) / 1024**3:.1f} GiB'
+            for i in (1, 2))
+    size = int(fields['bytes']) / 1024**2
+    result = f'Drive {index}, {name}: {fields["files"]} new or changed ({size:,.1f} MiB)'
+    if fields.get('changed'):
+        result += f', {fields["changed"]} replacements'
+    if fields['would-delete'] != 'unknown':
+        result += f', {fields["would-delete"]} retained'
+    if fields['verify'] != 'not-run':
+        result += ', verified'
+    return result
+
+
+def run(config, state, apply, *, interactive=False):
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S.%fZ')
     status = 'running'
@@ -321,13 +347,15 @@ def run(config, state, apply):
             status, _ = step(status, 'error')
             reason = str(exc) if isinstance(exc, Failure) else type(exc).__name__
             unreadable = getattr(exc, 'unreadable', int(isinstance(exc, PermissionError)))
+            if interactive and isinstance(exc, Failure) and exc.item:
+                print(f'Check access to {exc.item!r} as your regular user.', flush=True)
             parts.append(f'incomplete error={reason} verify=failed')
         else:
             status, _ = step(status, 'ok')
         parts.append(f'unreadable={unreadable} seconds={time.monotonic() - start:.2f}')
         line = ' '.join(parts)
         print(line, file=log, flush=True)
-        print(line, flush=True)
+        print(guide_summary(index, name, parts) if interactive else line, flush=True)
 
     with (state / 'lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
