@@ -2,7 +2,7 @@
 id: dot-zds
 title: "Backup guide: say which private setting is wrong instead of 'unsafe-home-config'"
 type: bug
-status: deferred
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-14
-closed: null
-close_reason: null
+closed: 2026-12-14
+close_reason: "Merged in pull request 78 (owner approved, dot-q-c21eac5756925d32). Backup tests and task ci:run pass on a fresh checkout of master. Not verified against the real guide or real restic; the installed nightly copy is unchanged."
 ---
 
 ## Why

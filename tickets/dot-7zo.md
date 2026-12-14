@@ -2,7 +2,7 @@
 id: dot-7zo
 title: "Herdr becomes the agent workspace; foreman factory parked"
 type: epic
-status: open
+status: deferred
 priority: 2
 parent: null
 blocked_by: []
@@ -28,6 +28,7 @@ An approved spec (tight-spec format, with design pack) plus build tickets, for m
 - Omarchy first. No config changes during the map, except the parking task already done.
 - Skills to consult: omarchy (any ~/.config edit), writing-for-agents (AGENTS.md and skill edits), foreman (ticket commands).
 - Herdr app docs: ~/.config/herdr-app/AGENTS.md, hc --help, herdr --skill, https://herdr.dev/llms.txt.
+- 2026-12-14 docket: Backlog: No Go mark or approved epic (park-unmarked)
 
 ## Decisions so far
 

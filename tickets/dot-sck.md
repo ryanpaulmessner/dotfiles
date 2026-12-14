@@ -2,7 +2,7 @@
 id: dot-sck
 title: "Shell guard: let a coordinator run docket's park command for tickets without Go"
 type: bug
-status: deferred
+status: closed
 priority: 3
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-14
-closed: null
-close_reason: null
+closed: 2026-12-14
+close_reason: "Not a defect: the guard does allow docket's park command (ran it in the main checkout on 2026-12-15). The refusal on 2026-12-14 came from the same shell call also running an inline Python script that read ticket files, which the guard treats as an unclear target. Coordinator misdiagnosis; no code change."
 ---
 
 ## Why
