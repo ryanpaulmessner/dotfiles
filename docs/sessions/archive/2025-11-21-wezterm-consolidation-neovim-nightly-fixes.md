@@ -139,7 +139,7 @@ rm -rf ~/.local/share/nvim/lazy/nvim-treesitter
 ### New Files
 - `config/nvim/lua/plugins/nvim-treesitter.lua` - Nightly compatibility config
 - `config/nvim/lua/plugins/disable-prosemd.lua` - Disable unconfigurable prose linter
-- `docs/sessions/2025-11-21-wezterm-consolidation-neovim-nightly-fixes.md` - This document
+- `docs/sessions/archive/2025-11-21-wezterm-consolidation-neovim-nightly-fixes.md` - This document
 
 ### Modified Files
 - `Brewfile` - Removed ghostty

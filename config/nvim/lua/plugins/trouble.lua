@@ -3,7 +3,7 @@
 return {
   "folke/trouble.nvim",
   cmd = { "Trouble", "TroubleToggle" },
-  dependencies = "nvim-tree/nvim-web-devicons",
+  dependencies = "nvim-mini/mini.icons",
   keys = require("config.keymaps").trouble_mappings,
   opts = {},
 }

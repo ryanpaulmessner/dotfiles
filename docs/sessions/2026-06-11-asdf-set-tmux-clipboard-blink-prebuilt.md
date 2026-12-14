@@ -107,6 +107,6 @@ ls -la ~/.local/share/nvim/lazy/blink.cmp/target/release/libblink_cmp_fuzzy.dyli
 ## References
 
 - asdf 0.16 changelog: removal of `asdf global` / `asdf local` in favor of `asdf set`
-- Prior asdf taskfile session (going the *opposite* direction under asdf 0.15): `docs/sessions/2025-12-03-zig-support-and-completions-fix.md`
-- WSL2 clipboard origin of the platform `if-shell` block: `docs/sessions/2025-11-23-wsl2-clipboard-integration.md`
+- Prior asdf taskfile session (going the *opposite* direction under asdf 0.15): [Zig support and completions](archive/2025-12-03-zig-support-and-completions-fix.md)
+- WSL2 clipboard origin of the platform `if-shell` block: [Clipboard integration](archive/2025-11-23-wsl2-clipboard-integration.md)
 - blink.cmp v1.8.0 prebuilt assets: https://github.com/Saghen/blink.cmp/releases/tag/v1.8.0
