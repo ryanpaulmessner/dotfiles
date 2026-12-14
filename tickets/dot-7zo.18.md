@@ -31,3 +31,4 @@ devserve reads `path` and `env_file` literally today (no home expansion), so a p
 ## Notes
 - 2026-12-13 user: 2026-12-13: skills side is round 2 of sk-9ro.5 (leading ~ and $HOME expand in path and env_file); the skills coordinator will say when merged. Open with the owner: whether naming the We Go Next project and its folder in the public dotfiles repo is acceptable.
 - 2026-12-13 user: 2026-12-13: owner set Go. The naming question is closed by a fact: the project name and its folder are already in this public repo (agents/dev-root/AGENTS.md and several tickets). Only blocker left: devserve does not yet expand ~ (checked the installed script); waiting for the skills coordinator's word on sk-9ro.5 round 2.
+- 2026-12-13 user: 2026-12-13: skills coordinator ran devserve up from a We Go Next worktree against the linked file: preview on port 4120, running; four pages returned 200.

@@ -1,0 +1,13 @@
+{
+  "id": "dot-s-hold-dot-ttt.32-1797206793579530772",
+  "repo": "dot",
+  "ticket": "dot-ttt.32",
+  "instruction": "Run the first backup yourself: follow backup/README.md, then tell the coordinator the summary line.",
+  "then": "Resume dot-ttt.32",
+  "copy": null,
+  "asked_by": "t1",
+  "created": "2026-12-14T00:06:33.579530772Z",
+  "state": "cannot_do",
+  "reason": "reason",
+  "resolved": "2026-12-14T01:43:46.766692688Z"
+}

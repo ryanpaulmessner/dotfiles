@@ -2,7 +2,7 @@
 id: dot-9tp
 title: "Owner guard refuses a script that writes a report mentioning tickets or questions paths"
 type: bug
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Merged in pull request 49 (owner approved, dot-q-3e05825bfe40e228). Report case passes; 14 real record writes refused in the coordinator probe; 62 hook tests and task ci:run pass."
 ---
 
 2026-12-13: two research builds were refused when one Python command generated their report: 'Owner action or unclear target'. The guard treats every quoted string in a script that also writes a file as a possible destination, so report text that mentions tickets/ or questions/ paths, or the owner flag, reads as a write to a record. Refusing an unverifiable write is right; treating prose as a destination is not.

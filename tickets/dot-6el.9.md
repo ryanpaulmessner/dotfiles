@@ -28,3 +28,6 @@ Research: builds/dot-6el.4/report.md in the main checkout (O = /usr/share/omarch
 - [ ] A migration note for the owner: exact steps to move the live machine from today's layout to the new one, with the app closed, as an owner step. The build does not touch ~/.config.
 - [ ] task doctor's link checks match the new layout. task ci:run passes.
 - [ ] AGENTS.md Herdr and Omarchy sections updated. This replaces the linking part of dot-7zo.13: say what remains of that ticket.
+
+## Notes
+- 2026-12-13 user: 2026-12-13 owner in chat: will not close the Herdr app; remove the unused herdr multiplexer config instead ('if you wanna delete one delete the other one'). Build told to remove config/herdr on both platforms and to migrate the app's files without closing it.

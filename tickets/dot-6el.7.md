@@ -2,7 +2,7 @@
 id: dot-6el.7
 title: "tmux: trim to the owner's keys plus two plugins"
 type: task
-status: open
+status: closed
 priority: 2
 parent: dot-6el
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Merged in pull request 53 (owner approved, dot-q-7d568ccf5c913c39). Combined master passes task ci:run on a clean checkout. No screenshot; macOS unverified."
 ---
 
 Owner pick dot-q-5f99f9ca78f15352 (2026-12-13): trimmed. Research: builds/dot-6el.5/report.md in the main checkout (line references are to config/tmux/tmux.conf at 7fa905d).

@@ -1,54 +1,265 @@
-# dot-ttt.32 — build handoff
+# dot-ttt.32 · guided first backup
 
-**Do not enable yet.** One home item was unreadable on both scans. Restic is not installed. No real backup writes, markers, password files, package installs, user-unit installs or timer enables were performed. No vault unlock or mount. The owner still needs to review the private config, fix access, run and verify the first backup, and restore from each drive. Keep the ticket open.
+Built and committed locally on `feat/dot-ttt.32-guided-first-run`. Nothing published. Leave the ticket in progress pending the owner's actual backup and summary.
 
-`backup/routine.py` runs independent cipher and encrypted home jobs per destination, then plans split media across both drives. A destination needs an exact mounted UUID and regular `.routine-backup` marker. Media needs both drives. Existing copies are refreshed in place, new files assigned to the drive with more space after reserves, and space shortages fail before media writes. Changed media is replaced and counted, not versioned. Dated displaced cipher files and all restic snapshots are retained. Destination-only files are counted, not deleted. Failures produce one Omarchy notification; success is quiet. Last 30 logs: `${XDG_STATE_HOME:-$HOME/.local/state}/routine-backup/`.
+- `bbca080` adds `backup/first-run.sh`, the Python stages and scratch tests, the task wrapper, private interactive diagnostics and the shorter `backup/README.md`.
+- `3f77570` puts the stages behind a pure transition table and rejects stale progress before it can skip a restore.
 
-## Real-drive estimates
+## Try it
 
-UUID-checked markerless **rsync dry runs only**, as authorized. No saved item lists. Counts are planned files/links for cipher, files for media and regular files for home. The home estimate used approved exclusions and metadata only, not restic. The live tree changed between passes. Both home totals are incomplete lower bounds, not stored sizes.
+From the repository root on Omarchy:
 
-| Drive | Job | Count | Bytes | Notes |
-|---|---|---:|---:|---|
-| 1 | cipher | 17,756 | 1,752,719,905 | 0 extras |
-| 2 | cipher | 0 | 0 | 0 extras |
-| 1 | media | 1 | 9,299 | 1 changed, 0 extras |
-| 2 | media | 548 | 7,515,062,034 | 24 changed, 111,232 extras retained |
-| 1 | home | 1,331,071 | 140,024,610,159 | exit 23, 1 permission denial |
-| 2 | home | 1,331,071 | 140,024,670,846 | exit 23, 1 permission denial |
+```sh
+backup/first-run.sh
+```
 
-Free bytes 213,606,506,496 and 311,064,023,040. Preview reserve 176,277,442,850 each. Unset `reserve_bytes` means 32 GiB plus estimated home and cipher until the repository config exists, then 32 GiB. Initialization already counts as existence; set a conservative explicit reserve before first backup if needed, then set growth headroom explicitly per drive after seeding (32 GiB suggested). Actual placement can change with free space.
+The first screen checks restic and rsync. On this machine it offers to read settings and identify mounted drives. Answer **no** to stop there, or **yes** to check the private config and see the drive labels and sizes. If the guide reports a missing tool, run its one install command yourself and retry. The script never runs sudo. It asks separately before setting up drives, previewing, copying, restoring and enabling the timer. On success look for two matching restores and the next timer date. The equivalent task is `task dot:backup-first-run` (checked with `task --dry dot:backup-first-run`).
 
-## Owner sequence
+Terminal-only. No server, unit for preview, database, browser, seeding, URL, walkthrough or video. No child terminals to clean up.
 
-Use the repository root containing these commits. `backup/README.md` has the copyable guarded shell blocks, including the restore drill. Run the following yourself in order:
+## Verification and remaining work
 
-1. `sudo pacman -S restic`, then `restic version`. Read `${XDG_CONFIG_HOME:-$HOME/.config}/routine-backup/config.toml` (created privately, real directory 0700, file 0600). Compare all mounts and UUIDs to `lsblk -f`, and review the exclusions and both vault paths. `password_file` is still a placeholder. Fix the unreadable item locally using the README access check in the affected folder identified to the coordinator. Do not add exclusions or run the backup as root.
-2. Choose a strong passphrase, retain an offline copy, and set `pw` to a new private absolute filename under your key folder. Run `(umask 077; set -C; systemd-ask-password 'New repository passphrase' > "$pw")`. Confirm nonempty mode 600 and set the config field to that absolute path, not the secret.
-3. For each verified destination set `drive` and `uuid` from the config. Use README step 3's guarded subshell: `cd` to the drive, check `findmnt -nro UUID -M .` equals the expected UUID, create the marker once with noclobber `: > .routine-backup`, then `restic -r ./home-restic --password-file "$pw" init`. Expect two distinct repository IDs. Stop on existing markers/repositories or mismatches.
-4. `python3 -I backup/routine.py` for the normal no-write preview. Require exit 0, no unreadable items and adequate space. Review totals. Only then run `python3 -I backup/routine.py --apply`. Expect six job results plus a media plan, no failed verification, no notification and exit 0. Share the summary with the coordinator before closing the ticket.
-5. For each drive run `restic -r "$drive/home-restic" --password-file "$pw" check --read-data`. Expect no errors. Nightly `check` reads metadata plus one rotating 1/30 pack subset per date; missed days can leave gaps. The full check reads every pack. Neither proves source coverage. Rsync checksum dry comparisons cover the full cipher source and planned media transfers only, not untouched media. A same-size, same-timestamp media change can be missed.
-6. Restore a small unchanged file from each drive separately to a fresh `mktemp -d` directory with `restic restore latest --target "$scratch" --include "$sample"` using the repository and password environment in README. `sample` is an absolute source path. `cmp -- "$sample" "$scratch$sample"` must exit 0 each time. Never restore over the original. Scratch drill here: restored one synthetic cipher file from each scratch destination and compared bytes successfully.
-7. Only after successful runs and restores: `task dot:backup-enable`, then `systemctl --user list-timers routine-backup.timer`. Expect 03:30 local nightly with Persistent catch-up at next user-manager start. Rerun the task after script or timer updates.
+`bash -n backup/first-run.sh`, `shellcheck backup/first-run.sh`, `git diff --check` and `docket check` passed. Docket still warns about five unrelated stale go marks. The worktree has the pre-existing untracked `.pi/` only. The commit hooks also reported no secret leaks. Final gate:
 
-## Review against 5f20ebaa59dc2d959ee25144c15e50e65e576a1d
+```text
+$ python3 -B -m unittest discover -s backup
+.......................
+Ran 23 tests in 4.252s
+OK
+$ task ci:run
+7 OK; 7 OK; 3 OK; 8 OK; 23 OK; 14 OK; 23 OK
+✅ All CI checks passed
+```
 
-### Standards
+The live consent stop was agreed with t16s because restic is already installed. No owner config, secret, vault or backup drive inspected. No live job, notification, systemd change or real repository initialization. Owner still needs to run the guide, resolve any access failures, review the home exclusions and actual summary, and confirm the timer. Checkpoint files under the routine-backup state directory record the two full checks and byte comparisons. They apply to the exact config and initialized repositories. If interrupted during initialization before a receipt exists, the guide refuses to adopt that marker/repository; inspect the drive rather than deleting anything.
 
-No outstanding tracked machine data or hook failures. Private settings outside git. CI includes the scratch suite on Omarchy. Pre-existing untracked `.pi/` left alone.
+## Standards
 
-### Spec
+Important, fixed: the initial `first_run.py:guide` sequenced stages imperatively. `step(done, order)` now declares guards and returns effects, with only successful actions advancing. The shell entry keeps the wizard's progress and explicit confirmation pattern; Python shares the existing TOML, mount checks and runner rather than duplicating backup logic or bringing in browser and .env helpers. No open findings. Declined: unrelated dotfiles.
 
-Important acceptance gap: real home backup and restic verification are untested. `backup/routine.py` uses a test double in scratch tests only. Neither the real timer nor notification delivery has been exercised. Systemd verification passed and `is-enabled` returned `not-found`. No real restore attempted. Home is incomplete until owner fixes access and reruns.
+## Spec
 
-### Risk
+Fixed during implementation: the raw job log was hard to follow and omitted the unreadable home item. The interactive summary now shows counts, space and verification; the first restic error item appears only on the guide console. The test suite checks that logs and unattended output remain private. The restore drill uses `restic dump latest` into memory and compares the whole generated test file, not an owner file. The README retains the manual drill. No open implementation findings. Declined: actual owner backup and timer acceptance, outside build authorization.
 
-Tests reproduced rsync replacing conflicting path types without a delete option, and abbreviated `--apply` accepting writes. Both now fail closed. Scratch tests also covered wrong UUID, absent drive/marker, path swap after validation, symlink targets, media space and split, corrupt transfers, exclusions, unreadable errors, retained extras, versions and rotation. No protection claimed against malicious disks or concurrent modification of backup trees. Under the approved split some media have only one backup copy.
+## Risk
 
-## Commits and gate
+Important, fixed: removing the backup receipt while retaining both restore receipts let a new backup reuse stale restores. `test_stale_restore_cannot_enable_timer` reproduced timer activation before the fix and now passes. The guide rejects inconsistent records and requires a new preview on every unfinished run. `test_resume_each_write_and_restore_gate` verifies that a mismatch on drive two blocks activation, a retry skips the first successful drill, and timer refusal does not enable it. Proof: end-to-end subprocess against scratch mounts, real rsync and fake restic/systemctl/task (23 tests OK above). No open Critical or Important findings. Declined: hostile-disk authentication and physical disconnects; the existing mount-pin and swap tests cover local path replacement, not hardware. Cheapest recheck: `python3 -B -m unittest discover -s backup`.
 
-- `a59378f39bedc6c24dfa1d371ec0664d432804fa` jobs, config example, tests
-- `cf0aada38ccc32e40f6bb99e01cad98712aede26` timer, opt-in task, instructions
-- `b9d1b8626d26f621320dc96ab97ba3222ff1b594` explicit apply and cipher type protection
+## Transcripts
 
-`python3 -B -m unittest discover -s backup`: 16 OK. `docket check`: valid. `systemd-analyze --user verify backup/routine-backup.{service,timer}`: exit 0. `git diff --check` against base: clean. Both hooks passed on all commits, including gitleaks. `task ci:run` tail: `Ran 16 tests ... OK` / `✅ All CI checks passed`. Branch only; no push or PR.
+Captured from the entry point. Answers are listed separately where stdin is piped. Scratch fixtures isolate HOME, XDG config/state and PATH; `findmnt`, `systemd-ask-password`, restic, systemctl and task are doubles. The two resume runs share the same fixture as the preceding pause.
+
+### Live: stop at consent
+
+Input: `no`
+
+```text
+$ backup/first-run.sh
+
+[1/8] Check the tools for your first backup.
+restic 0.20.0 compiled with go1.27.4-X:nodwarf5 on linux/amd64
+Found rsync. You can stop at any prompt and rerun this guide.
+Read your private backup settings and identify the mounted drives? [y/N] Paused before reading settings.
+```
+
+### Scratch: missing tool
+
+Input: `none`
+
+```text
+$ backup/first-run.sh
+
+[1/8] Check the tools for your first backup.
+Missing restic. Run this command, then restart the guide:
+sudo pacman -S restic
+```
+
+### Scratch: missing config after installing the stub
+
+Input: `yes`
+
+```text
+$ backup/first-run.sh
+
+[1/8] Check the tools for your first backup.
+restic fixture
+Found rsync. You can stop at any prompt and rerun this guide.
+Read your private backup settings and identify the mounted drives? [y/N] 
+[2/8] Match your private settings to the mounted drives.
+Restore your private config.toml to /tmp/tmpdz7e8uxq/home/config/routine-backup/config.toml before restarting.
+```
+
+### Scratch: uninterrupted run
+
+Input: `yes 1 yes yes yes yes yes yes yes yes`
+
+```text
+$ backup/first-run.sh
+
+[1/8] Check the tools for your first backup.
+restic fixture
+Found rsync. You can stop at any prompt and rerun this guide.
+Read your private backup settings and identify the mounted drives? [y/N] 
+[2/8] Match your private settings to the mounted drives.
+Library (source only): 4T  'library'  '/tmp/tmpqg29wmr1/library'
+  1: 4T  'one'  '/tmp/tmpqg29wmr1/one'
+  2: 4T  'two'  '/tmp/tmpqg29wmr1/two'
+Both backups get home and the encrypted store. Media is split between them.
+Pick the first backup drive (1 or 2): 
+[3/8] Protect the home snapshots with one passphrase for both drives.
+No password file yet. Keep a copy of your new passphrase off this machine.
+Create the private password file and save setup progress? [y/N] Private password file ready (0600).
+
+[4/8] Prepare backup drive 1 for encrypted snapshots.
+No marker or repository at '/tmp/tmpqg29wmr1/one'.
+Create both here and save progress? [y/N] Repository initialized.
+
+[5/8] Prepare backup drive 2 for encrypted snapshots.
+No marker or repository at '/tmp/tmpqg29wmr1/two'.
+Create both here and save progress? [y/N] Repository initialized.
+
+[6/8] Preview the changes before writing the first backup.
+Home exclusions: unlocked view, encrypted store, password file, plus:
+  'cache'
+The guide uses a tiny test file in home to prove both restores work.
+Prepare the test file and run a logged preview? [y/N] Drive 1, cipher: 1 new or changed (0.0 MiB), 0 retained
+Drive 1, home: 1 new or changed (0.0 MiB)
+Drive 2, cipher: 1 new or changed (0.0 MiB), 0 retained
+Drive 2, home: 1 new or changed (0.0 MiB)
+Media space after reserve: drive 1: 25.9 GiB, drive 2: 25.9 GiB
+Drive 1, media: 0 new or changed (0.0 MiB), 0 replacements, 0 retained
+Drive 2, media: 0 new or changed (0.0 MiB), 0 replacements, 0 retained
+Review the counts and available space above. Changed media files are replaced in place.
+Write and verify the backup on both drives? [y/N] Drive 1, cipher: 1 new or changed (0.0 MiB), 0 retained, verified
+Drive 1, home: 1 new or changed (0.0 MiB), 0 retained, verified
+Drive 2, cipher: 1 new or changed (0.0 MiB), 0 retained, verified
+Drive 2, home: 1 new or changed (0.0 MiB), 0 retained, verified
+Media space after reserve: drive 1: 25.9 GiB, drive 2: 25.9 GiB
+Drive 1, media: 0 new or changed (0.0 MiB), 0 replacements, 0 retained, verified
+Drive 2, media: 0 new or changed (0.0 MiB), 0 replacements, 0 retained, verified
+
+[7/8] Check all backup data and verify a restore.
+Drive 1: run the full check and restore the test file in memory? [y/N] Drive 1: restored file matches.
+
+[7/8] Check all backup data and verify a restore.
+Drive 2: run the full check and restore the test file in memory? [y/N] Drive 2: restored file matches.
+
+[8/8] Schedule nightly backups at 03:30 with catch-up at login.
+The timer needs setup.
+Install the backup job and enable the timer now? [y/N] Backup verified, both restores passed, timer enabled and active.
+Next 03:30
+```
+
+### Pause after preparing drive 1
+
+Input: `y 1 y y n`
+
+```text
+$ backup/first-run.sh
+
+[1/8] Check the tools for your first backup.
+restic fixture
+Found rsync. You can stop at any prompt and rerun this guide.
+Read your private backup settings and identify the mounted drives? [y/N] 
+[2/8] Match your private settings to the mounted drives.
+Library (source only): 4T  'library'  '/tmp/tmplnervih5/library'
+  1: 4T  'one'  '/tmp/tmplnervih5/one'
+  2: 4T  'two'  '/tmp/tmplnervih5/two'
+Both backups get home and the encrypted store. Media is split between them.
+Pick the first backup drive (1 or 2): 
+[3/8] Protect the home snapshots with one passphrase for both drives.
+No password file yet. Keep a copy of your new passphrase off this machine.
+Create the private password file and save setup progress? [y/N] Private password file ready (0600).
+
+[4/8] Prepare backup drive 1 for encrypted snapshots.
+No marker or repository at '/tmp/tmplnervih5/one'.
+Create both here and save progress? [y/N] Repository initialized.
+
+[5/8] Prepare backup drive 2 for encrypted snapshots.
+No marker or repository at '/tmp/tmplnervih5/two'.
+Create both here and save progress? [y/N] Paused. Run the guide again to resume.
+```
+
+### Resume 1: prepare drive 2 through first restore
+
+Input: `y y y y y n`
+
+```text
+$ backup/first-run.sh
+
+[1/8] Check the tools for your first backup.
+restic fixture
+Found rsync. You can stop at any prompt and rerun this guide.
+Read your private backup settings and identify the mounted drives? [y/N] 
+[2/8] Match your private settings to the mounted drives.
+Library (source only): 4T  'library'  '/tmp/tmplnervih5/library'
+  1: 4T  'one'  '/tmp/tmplnervih5/one'
+  2: 4T  'two'  '/tmp/tmplnervih5/two'
+Both backups get home and the encrypted store. Media is split between them.
+Resuming your saved setup.
+
+[3/8] Protect the home snapshots with one passphrase for both drives.
+Private password file ready (0600).
+
+[5/8] Prepare backup drive 2 for encrypted snapshots.
+No marker or repository at '/tmp/tmplnervih5/two'.
+Create both here and save progress? [y/N] Repository initialized.
+
+[6/8] Preview the changes before writing the first backup.
+Home exclusions: unlocked view, encrypted store, password file, plus:
+  'cache'
+The guide uses a tiny test file in home to prove both restores work.
+Prepare the test file and run a logged preview? [y/N] Drive 1, cipher: 1 new or changed (0.0 MiB), 0 retained
+Drive 1, home: 1 new or changed (0.0 MiB)
+Drive 2, cipher: 1 new or changed (0.0 MiB), 0 retained
+Drive 2, home: 1 new or changed (0.0 MiB)
+Media space after reserve: drive 1: 25.9 GiB, drive 2: 25.9 GiB
+Drive 1, media: 0 new or changed (0.0 MiB), 0 replacements, 0 retained
+Drive 2, media: 0 new or changed (0.0 MiB), 0 replacements, 0 retained
+Review the counts and available space above. Changed media files are replaced in place.
+Write and verify the backup on both drives? [y/N] Drive 1, cipher: 1 new or changed (0.0 MiB), 0 retained, verified
+Drive 1, home: 1 new or changed (0.0 MiB), 0 retained, verified
+Drive 2, cipher: 1 new or changed (0.0 MiB), 0 retained, verified
+Drive 2, home: 1 new or changed (0.0 MiB), 0 retained, verified
+Media space after reserve: drive 1: 25.9 GiB, drive 2: 25.9 GiB
+Drive 1, media: 0 new or changed (0.0 MiB), 0 replacements, 0 retained, verified
+Drive 2, media: 0 new or changed (0.0 MiB), 0 replacements, 0 retained, verified
+
+[7/8] Check all backup data and verify a restore.
+Drive 1: run the full check and restore the test file in memory? [y/N] Drive 1: restored file matches.
+
+[7/8] Check all backup data and verify a restore.
+Drive 2: run the full check and restore the test file in memory? [y/N] Paused. Run the guide again to resume.
+```
+
+### Resume 2: second restore and timer
+
+Input: `y y y`
+
+```text
+$ backup/first-run.sh
+
+[1/8] Check the tools for your first backup.
+restic fixture
+Found rsync. You can stop at any prompt and rerun this guide.
+Read your private backup settings and identify the mounted drives? [y/N] 
+[2/8] Match your private settings to the mounted drives.
+Library (source only): 4T  'library'  '/tmp/tmplnervih5/library'
+  1: 4T  'one'  '/tmp/tmplnervih5/one'
+  2: 4T  'two'  '/tmp/tmplnervih5/two'
+Both backups get home and the encrypted store. Media is split between them.
+Resuming your saved setup.
+First backup already verified.
+Drive 1: full check and restore already passed.
+
+[3/8] Protect the home snapshots with one passphrase for both drives.
+Private password file ready (0600).
+
+[7/8] Check all backup data and verify a restore.
+Drive 2: run the full check and restore the test file in memory? [y/N] Drive 2: restored file matches.
+
+[8/8] Schedule nightly backups at 03:30 with catch-up at login.
+The timer needs setup.
+Install the backup job and enable the timer now? [y/N] Backup verified, both restores passed, timer enabled and active.
+Next 03:30
+```

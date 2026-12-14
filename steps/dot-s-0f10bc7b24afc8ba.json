@@ -1,0 +1,15 @@
+{
+  "id": "dot-s-0f10bc7b24afc8ba",
+  "repo": "dot",
+  "ticket": "dot-6el",
+  "instruction": "GitHub Actions stopped starting jobs at 01:51 UTC: \"recent account payments have failed or your spending limit needs to be increased\". Open GitHub Settings, Billing and plans, and fix the payment method or raise the Actions spending limit. Then mark this done.",
+  "then": "Re-run the failed checks on open dotfiles pull requests (52 so far) before asking you to approve them",
+  "copy": "https://github.com/settings/billing",
+  "evidence": [],
+  "result": null,
+  "asked_by": "t16s",
+  "created": "2026-12-14T01:53:29.094875698Z",
+  "state": "done",
+  "reason": null,
+  "resolved": "2026-12-14T01:58:16.811080318Z"
+}

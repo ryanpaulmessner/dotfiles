@@ -2,7 +2,7 @@
 id: dot-6el.10
 title: "Omarchy: let fonts, prompt and palettes follow the desktop"
 type: task
-status: open
+status: closed
 priority: 2
 parent: dot-6el
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Merged in pull request 56 (owner approved, dot-q-c82beb788684a917). Live shell starts clean after the update. No screenshots, live theme switch and macOS unverified."
 ---
 
 Research: builds/dot-6el.4/report.md in the main checkout (O = /usr/share/omarchy, C = repo config, D = taskfiles/dotfiles.yml). Owner pick dot-q-11d86df6132e63f2 (2026-12-13). Picks 2, 5 and 6.

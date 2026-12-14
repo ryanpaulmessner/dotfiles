@@ -2,7 +2,7 @@
 id: dot-6el.19
 title: "Retire unused tool configs: Cargo, Go, pip, Zinit helper; skip Carapace and pg_format links on Omarchy"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: dot-6el
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: dot-6el.12
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Merged in pull request 52 (owner approved, dot-q-c104784f981b41bb). Owner still has to remove the dangling links listed in the pull request."
 ---
 
 Research: builds/dot-6el.12/report.md in the main checkout. Owner pick dot-q-781e67145f24f2c2 (2026-12-13): all six.

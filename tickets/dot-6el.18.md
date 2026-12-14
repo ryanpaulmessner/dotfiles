@@ -2,7 +2,7 @@
 id: dot-6el.18
 title: "Remove inventory leftovers the owner picked"
 type: task
-status: open
+status: closed
 priority: 2
 parent: dot-6el
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Merged in pull request 51 (owner approved, dot-q-92ff035104abe3fc). Hosted CI did not start on the final head (GitHub billing); the same checks passed locally on 3a8a1c0."
 ---
 
 Research: builds/dot-6el.1/report.md in the main checkout (sections by area, decision lists at the end). Owner pick dot-q-c171ef3d414b6ee1 (2026-12-13): all six. One commit per group.

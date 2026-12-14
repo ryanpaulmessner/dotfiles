@@ -2,7 +2,7 @@
 id: dot-6el.21
 title: "Remove old roadmap, plan and todo text from docs and README"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: dot-6el
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: dot-6el.14
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-13
+close_reason: "Merged in pull request 64 (owner approved, dot-q-301abe66510d35f6). Link check 0 missing on the merged tree; gate passes."
 ---
 
 Research: builds/dot-6el.14/report.md in the main checkout (255 items: 84 done, 82 superseded, 89 open). Owner answer dot-q-1a80426891f8b232 (2026-12-13): "they can all go". No item becomes a ticket.
