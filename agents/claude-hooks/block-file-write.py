@@ -7,7 +7,7 @@ import sys
 
 
 def check(payload):
-    writes = runpy.run_path(str(Path(__file__).with_name('docket-owner.py')))['writes']
+    file_write = runpy.run_path(str(Path(__file__).with_name('docket-owner.py')))['file_write']
     cwd = Path(payload['cwd'])
     tool = payload['tool_input']
     if payload['tool_name'] == 'NotebookEdit' and 'notebook_path' in tool:
@@ -17,10 +17,7 @@ def check(payload):
     if not raw or not cwd.is_absolute():
         raise ValueError
     path = cwd / Path(raw).expanduser()
-    # Like pi, include legacy ticket edits and treat even truncation as a builds change.
-    text = '\n'.join(tool.get(key, '') for key in ('content', 'old_string', 'new_string', 'new_source'))
-    for target in {path, path.resolve()}:
-        writes(['printf', 'builds ' + text + ' .', '>', str(target)], cwd)
+    file_write(path, cwd)
 
 
 if __name__ == '__main__':

@@ -72,14 +72,15 @@ def main():
     if changed and args.check:
         raise ValueError(f"{', '.join(changed)} out of date; run task claude:hooks")
 
-    # A broken registration would block every Bash call. Check the link first.
+    # A broken registration would block shell commands or file edits. Check the link first.
     hooks = SETTINGS.parent / 'hooks'
     if hooks.resolve() != (AGENTS / 'claude-hooks').resolve():
         raise ValueError('link ~/.claude/hooks to this checkout with task dot:symlink first')
     if not shutil.which('jq'):
         raise ValueError('install jq first')
-    for name in ('block-dangerous-shell.sh', 'block-sensitive-commit.sh', 'recorded-asks.py',
-                 'docket-owner.py', 'branch-ticket.py', 'merge-approval.py', 'lint-approval.py'):
+    for name in ('block-dangerous-shell.sh', 'block-sensitive-commit.sh', 'block-file-write.py',
+                 'recorded-asks.py', 'docket-owner.py', 'branch-ticket.py', 'merge-approval.py',
+                 'lint-approval.py'):
         script = hooks / name
         mode = os.R_OK | os.X_OK if name.endswith('.sh') else os.R_OK
         if not script.is_file() or not os.access(script, mode):

@@ -36,6 +36,9 @@ tasks:
   docket-owner:test:
     cmd: python3 agents/claude-hooks/test_docket_owner.py
 
+  block-file-write:test:
+    cmd: python3 -B -m unittest discover -s agents/claude-hooks -p test_block_file_write.py
+
   recorded-asks:test:
     cmd: python3 agents/claude-hooks/test_recorded_asks.py
 
@@ -60,6 +63,9 @@ tasks:
         silent: true
 
       - task: branch-ticket:test
+        silent: true
+
+      - task: block-file-write:test
         silent: true
 
       - task: docket-owner:test

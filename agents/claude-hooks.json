@@ -17,6 +17,17 @@
             "onFailure": "block"
           }
         ]
+      },
+      {
+        "matcher": "^(Edit|Write|NotebookEdit)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$HOME/.claude/hooks/block-file-write.py\"",
+            "timeout": 15,
+            "onFailure": "block"
+          }
+        ]
       }
     ],
     "Stop": [
