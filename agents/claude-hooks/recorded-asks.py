@@ -4,9 +4,12 @@ import os
 from pathlib import Path
 import re
 import shlex
-import subprocess
 import sys
-import tomllib
+
+# Isolated Python (-I) omits the hook directory.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from coordinator import coordinator_root, probe, terminal_labels
 
 REMINDER = ('File this ask with `docket question new` and cite the returned ID. '
             'Continue working; do not wait in chat.')
@@ -91,64 +94,13 @@ def open_questions(root):
         return set()
 
 
-def probe(*args, cwd=None):
-    try:
-        return subprocess.check_output(args, cwd=cwd, text=True, timeout=1,
-                                       stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                       env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')})
-    except (OSError, subprocess.SubprocessError):
-        return ''
-
-
-def configured(root):
-    config = Path(os.getenv('XDG_CONFIG_HOME', ''))
-    if not config.is_absolute():
-        config = Path.home() / '.config'
-    try:
-        with (config / 'docket/config.toml').open('rb') as file:
-            repos = tomllib.load(file)['repos']
-        if not isinstance(repos, list):
-            return False
-        paths = (Path(p).expanduser() for p in repos)
-        return any(p.is_absolute() and p.resolve() == root for p in paths)
-    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
-        return False
-
-
-def coordinator_root(cwd):
-    terminal = os.getenv('HC_TERMINAL_ID')
-    labels = {}
-    if terminal:
-        try:
-            value = json.loads(probe('hc', 'get', terminal)).get('labels')
-            if isinstance(value, dict):
-                labels = value
-        except (ValueError, AttributeError):
-            pass
-    if 'ticket' in labels or labels.get('role') == 'build':
-        return None
-    role = labels.get('role') == 'coordinator'
-    paths = probe('git', 'rev-parse', '--path-format=absolute', '--show-toplevel',
-                  '--git-dir', '--git-common-dir', cwd=cwd).splitlines()
-    if len(paths) != 3:
-        # A failed Git probe must not turn a linked worktree into a coordinator.
-        folder = Path(cwd).resolve()
-        if any((p / '.git').is_file() for p in (folder, *folder.parents)):
-            return None
-        return folder if role else None
-    root, git_dir, common = map(Path, paths)
-    if git_dir != common:
-        return None
-    return root if role or configured(root) else None
-
-
 def main():
     event = json.load(sys.stdin)
     text = event.get('last_assistant_message') or ''
     if (event.get('hook_event_name') != 'Stop' or event.get('agent_id')
             or event.get('stop_hook_active') is not False or '?' not in text):
         return
-    root = coordinator_root(event['cwd'])
+    root = coordinator_root(event['cwd'], terminal_labels())
     commands = turn_commands(event.get('transcript_path')) if root else []
     verbs = [v.split() for v in os.getenv('DOCKET_ASK_VERBS', 'question new').split(',')]
     open_ids = open_questions(root) if root and '-q-' in text else set()

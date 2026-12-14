@@ -80,8 +80,8 @@ def main():
         if not shutil.which(tool):
             raise ValueError(f'install {tool} first')
     for name in ('block-dangerous-shell.sh', 'block-sensitive-commit.sh', 'block-file-write.py',
-                 'recorded-asks.py', 'docket-owner.py', 'branch-ticket.py', 'merge-approval.py',
-                 'lint-approval.py'):
+                 'recorded-asks.py', 'stalled-go.py', 'coordinator.py', 'docket-owner.py',
+                 'branch-ticket.py', 'merge-approval.py', 'lint-approval.py'):
         script = hooks / name
         mode = os.R_OK | os.X_OK if name.endswith('.sh') else os.R_OK
         if not script.is_file() or not os.access(script, mode):
