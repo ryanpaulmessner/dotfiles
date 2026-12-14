@@ -225,15 +225,6 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 | `<leader>ya`    | Yank entire file          |
 | `<leader>yA`    | Yank file to clipboard    |
 
-### Testing (vim-test)
-
-| Binding         | Action                    |
-|-----------------|---------------------------|
-| `<leader>tn`    | Test nearest              |
-| `<leader>tf`    | Test file                 |
-| `<leader>ts`    | Test suite                |
-| `<leader>tl`    | Test last                 |
-
 ### Motion (Flash)
 
 | Binding           | Action                  |
