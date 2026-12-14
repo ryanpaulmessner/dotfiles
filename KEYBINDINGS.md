@@ -99,7 +99,7 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 | `v`             | Begin selection           |
 | `V`             | Line selection            |
 | `Ctrl+V`        | Rectangle selection       |
-| `y` / `Enter`   | Copy to clipboard (WSL: clip.exe) |
+| `y` / `Enter`   | Copy to clipboard                 |
 | `q` / `Escape`  | Exit copy mode            |
 
 ### Other

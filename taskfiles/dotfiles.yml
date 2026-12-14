@@ -75,11 +75,6 @@ includes:
     dir: ../
     internal: true
 
-  wezterm:
-    taskfile: ./wezterm.yml
-    dir: ../
-    internal: true
-
   zinit:
     taskfile: ./zinit.yml
     dir: ../
@@ -112,7 +107,6 @@ tasks:
       - task: shell:zsh:default
       - task: create:dirs
       - task: symlink
-      - task: wezterm:sync
       - task: darwin:set:defaults
       - task: zinit:install
       - task: zinit:plugins:update
@@ -152,7 +146,6 @@ tasks:
     cmds:
       - task: create:dirs
       - task: symlink
-      - task: wezterm:sync
       - task: asdf:sync
       - task: mise:sync
       - task: git:hooks:sync

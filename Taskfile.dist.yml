@@ -89,10 +89,6 @@ includes:
   mise:
     taskfile: ./taskfiles/mise.yml
 
-  wezterm:
-    aliases: [wez]
-    taskfile: ./taskfiles/wezterm.yml
-
   zinit:
     taskfile: ./taskfiles/zinit.yml
 

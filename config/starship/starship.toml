@@ -58,7 +58,6 @@ Arch = '󰣇 '
 Ubuntu = ' '
 Macos = ' '
 Linux = ' '
-Windows = ' '
 
 [username]
 show_always = false

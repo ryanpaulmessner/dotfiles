@@ -264,7 +264,7 @@ Extract the highlighted code into a well-named, reusable function...
 **1.5.4 Feature Requirements**
 - Fuzzy search by tag or filename
 - bat-powered preview with syntax highlighting
-- Cross-platform clipboard support (clip.exe on WSL, pbcopy on macOS)
+- Clipboard support (pbcopy on macOS)
 - fzf-tmux popup for seamless integration
 - Keybindings within fzf: `Ctrl-E` to edit, `Ctrl-N` to create new
 
@@ -986,60 +986,6 @@ These can be done anytime for immediate benefit:
 5. [ ] Add Twilight focus mode keybinding
 6. [ ] Add Portal.nvim interactive keybindings
 7. [ ] Add Gitsigns hunk navigation keybindings
-
----
-
-## WSL2/Ubuntu Optimizations 🐧
-
-Platform-specific improvements for WSL2 development environment:
-
-### Clipboard Integration ✅ COMPLETED
-**Priority**: HIGH | **Effort**: 15 minutes | **Status**: ✅ Complete (2025-11-23)
-
-**Issue**: ~~Currently no clipboard integration between Windows and tmux panes~~ **FIXED**
-**Solution**: Implemented bidirectional clipboard with `clip.exe` and optimized paste speed
-
-**Completed Tasks**:
-- [x] Configure tmux to use `clip.exe` for copy operations
-- [x] Test copy from tmux to Windows clipboard (works with `y`, `Enter`, mouse drag)
-- [x] Test paste from Windows clipboard to tmux pane (works with `Ctrl+Shift+V`)
-- [x] Optimize paste speed (instant with `paste_speed = 0`)
-- [x] Document keybindings in `docs/clipboard-integration-test.md`
-
-**Implementation Details**:
-- **tmux copy → Windows**: Uses `clip.exe` with platform detection
-- **Windows → tmux paste**: WezTerm `Ctrl+Shift+V` (blazing fast)
-- **Files Modified**:
-  - `config/tmux/tmux.conf` (lines 14-16: cross-platform shell, 212-220: clipboard)
-  - `config/wezterm/wezterm.lua` (lines 261-270: paste keybindings, 246-248: paste speed)
-  - `config/zsh/settings.zsh` (lines 7-10: optimized bracketed paste)
-- **Documentation**: `docs/clipboard-integration-test.md`
-
-**Performance**: Paste operations are instant with no lag
-
-### Performance Optimization
-**Priority**: MEDIUM | **Effort**: 15-20 hours over 4 weeks | **Status**: 📋 Planned
-
-**Dedicated Roadmap**: See `docs/wsl2-performance-roadmap.md` for complete implementation plan
-
-**Quick Summary**:
-This is a comprehensive, multi-week performance optimization effort covering:
-1. Performance baseline establishment (Week 1)
-2. `.wslconfig` and `wsl.conf` optimization (Week 2)
-3. Git and shell performance tuning (Week 3)
-4. Advanced kernel/I/O optimization (Week 4)
-
-**Target Metrics**:
-- Git status < 100ms in large repos
-- Shell startup < 300ms
-- No noticeable lag in terminal operations
-
-**Key Documents**:
-- **Implementation Plan**: `docs/wsl2-performance-roadmap.md`
-- **Benchmarking Script**: `scripts/benchmark-wsl2.sh` (to be created)
-- **Templates**: `.wslconfig` and `/etc/wsl.conf` in performance roadmap
-
-**Next Step**: Establish performance baseline (see Priority 1 in roadmap)
 
 ---
 

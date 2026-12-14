@@ -55,9 +55,6 @@ Here are some details about my setup:
 ### macOS
 <img src="./screenshot_darwin.png" alt="macOS Screenshot" width="100%">
 
-### Ubuntu (WSL2)
-<img src="./screenshot-wsl2.png" alt="WSL2 Screenshot" width="100%">
-
 Feel free to "steal" anything you want, and if you have a question please open an issue.
 
 ---
