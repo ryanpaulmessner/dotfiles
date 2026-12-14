@@ -76,6 +76,7 @@ that fragment. `task doctor` checks for drift. Run these from the main checkout.
 | `block-sensitive-commit.sh` | PreToolUse Bash | bash |
 | `block-file-write.py` | PreToolUse Edit, Write, NotebookEdit | none |
 | `recorded-asks.py` | Stop | none |
+| `stalled-go.py` | Stop | none |
 | `check-file.py` in skills | none | edit and write via `docket-owner.py` |
 
 The shell guard calls `docket-owner.py`, `branch-ticket.py` for pushes and `merge-approval.py` when enabled.
@@ -109,6 +110,12 @@ Bash calls since the last prompt. `DOCKET_ASK_VERBS` takes comma-separated verbs
 
 A Herdr `role=coordinator` label or a configured docket main checkout qualifies. Without Herdr only the checkout
 counts. Ticket labels, builds, linked worktrees, subagents and `stop_hook_active` continuations are excluded.
+
+`stalled-go.py` shares the coordinator check in `coordinator.py`. It blocks once for tickets that
+`docket stalled --json` marks `stalled`. Launch a build, record a hold with a reason, or file the pending
+question or owner step. The global coordinator only reports fallback repos routed to it by
+`docket coordinator --json`; it leaves those actions to repo coordinators. Failed or incomplete checks
+allow Stop with one line on stderr.
 
 ## Git hooks
 

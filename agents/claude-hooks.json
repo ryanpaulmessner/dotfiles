@@ -33,7 +33,8 @@
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "python3 -I \"$HOME/.claude/hooks/recorded-asks.py\"", "timeout": 5 }
+          { "type": "command", "command": "python3 -I \"$HOME/.claude/hooks/recorded-asks.py\"", "timeout": 5 },
+          { "type": "command", "command": "python3 -I \"$HOME/.claude/hooks/stalled-go.py\"", "timeout": 15 }
         ]
       }
     ]
