@@ -26,6 +26,11 @@ scratch/
 # ignore tool state written through ~/.config/<tool> symlinks
 config/go/telemetry/
 
+# Third-party files left by retired folder links until task dot:migrate-links
+/config/tmux/plugins/
+/config/herdr-app/mods/copy/gpui-kit.d.ts
+/config/herdr-app/mods/leader/gpui-kit.d.ts
+
 # ignore dadbod database queries and connections (local/sensitive)
 .db_queries/
 
