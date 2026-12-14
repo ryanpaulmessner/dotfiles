@@ -6,6 +6,53 @@ case $mode in plan | link | check) ;; *) exit 2 ;; esac
 root=$(pwd -P)/config
 config=$HOME/.config
 failed=0
+app_backup=''
+
+# Stage outside the watched app tree, on the same filesystem. The exchange
+# leaves the previous file (including any last write) at the staging path.
+backup_dir() {
+  if [[ -z $app_backup ]]; then
+    app_backup=$(mktemp -d "$config/herdr-backup.XXXXXXXX")
+    echo "Herdr backups: $app_backup"
+  fi
+}
+
+replace_app_file() {
+  local source=$1 dest=$2 saved
+  backup_dir
+  saved=$app_backup/${dest#"$config/herdr-app/"}
+  mkdir -p "${saved%/*}"
+  if [[ -d /usr/share/omarchy ]]; then
+    ln -s "$source" "$saved"
+    mv --exchange --no-copy -T "$saved" "$dest"
+  else
+    # macOS mv uses rename for files on the same filesystem.
+    cp -pP "$dest" "$saved"
+    ln -s "$source" "$saved.new"
+    mv -fh "$saved.new" "$dest"
+  fi
+}
+
+# Only the two former Omarchy mod links into this checkout can be adopted.
+legacy_mod() {
+  local rel=${1#"$config/"}
+  [[ -d /usr/share/omarchy && ($rel == herdr-app/mods/copy || $rel == herdr-app/mods/leader) && $1 -ef $root/$rel ]]
+}
+
+migrate_mods() {
+  local rel dest staged
+  for rel in herdr-app/mods/copy herdr-app/mods/leader; do
+    dest=$config/$rel
+    if [[ ! -L $dest ]] || ! legacy_mod "$dest"; then continue; fi
+    backup_dir
+    staged=$app_backup/${rel##*/}.mod
+    cp -a "$dest/." "$staged"
+    # Publish complete mod directories, never a gap or half a mod.
+    ln -sfnT "$root/$rel/main.js" "$staged/main.js"
+    ln -sfnT "$root/$rel/mod.json" "$staged/mod.json"
+    mv --exchange --no-copy -T "$staged" "$dest"
+  done
+}
 
 # Never mkdir, back up or write through an old directory link (including a mod).
 manage() {
@@ -16,7 +63,7 @@ manage() {
   fi
   parent=${dest%/*}
   while [[ $parent != "$config" ]]; do
-    if [[ -L $parent ]]; then
+    if [[ -L $parent ]] && ! { [[ $mode == preflight ]] && legacy_mod "$parent"; }; then
       echo "Migrate directory link $parent first (see docs/config-links.md)" >&2
       return 1
     fi
@@ -37,13 +84,17 @@ manage() {
     failed=1
     return
   fi
-  if [[ $path == herdr-app/* && -S $config/herdr-app/herdr-app.sock ]]; then
-    echo 'Close Herdr before linking its config.' >&2
+  if [[ $path == herdr-app/* && -e $dest && ! -f $dest ]]; then
+    echo "Not replacing non-file $dest" >&2
     return 1
   fi
   if [[ $mode == preflight ]]; then return; fi
   mkdir -p "${dest%/*}"
   if [[ -e $dest || -L $dest ]]; then
+    if [[ $path == herdr-app/* ]]; then
+      replace_app_file "$source" "$dest"
+      return
+    fi
     backup=$dest.bak.$(date +%Y%m%d%H%M%S)
     if [[ -e $backup || -L $backup || (-d $dest && ! -L $dest) ]]; then
       echo "Cannot safely back up $dest" >&2
@@ -92,7 +143,10 @@ files() {
   fi
 }
 
-# Detect old directory links and an open app before swapping any files.
-if [[ $mode == link ]]; then files preflight; fi
+# Reject unexpected directory links before changing anything.
+if [[ $mode == link ]]; then
+  files preflight
+  migrate_mods
+fi
 files "$mode"
 exit "$failed"

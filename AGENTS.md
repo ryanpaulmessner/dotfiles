@@ -43,7 +43,8 @@ Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); p
 
 ## Herdr
 
-`herdr-app` with herdr-core (`hc`) is primary. Ask the owner to close the app before changing its links.
+`herdr-app` with herdr-core (`hc`) is primary. Keep the app open and its real directory and socket in place.
+Use `scripts/config-files.sh` for atomic file replacements and Omarchy's old `copy` and `leader` mod links.
 Link each tracked app file (settings, keys, local notes and personal mod files); keep state and generated files
 in the real app directory. Leave core unlinked until it has shared config. The unused `herdr` multiplexer
 is unmanaged on both platforms. Leave Omarchy's stock config alone.
