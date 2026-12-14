@@ -23,7 +23,8 @@ Tool state written through a `~/.config/<tool>` symlink lands in the repo: add i
 
 Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); plain Arch is unsupported.
 
-- `dot:symlink` has a per-platform list: on Omarchy it skips `btop`, `hammerspoon`, `lazygit`, `wezterm` and
+- `dot:symlink` skips leftover `go` state on all platforms. On Omarchy it also skips
+  `btop`, `carapace`, `hammerspoon`, `lazygit`, `pg_format`, `wezterm` and
   replaces `ghostty`, `nvim`, `tmux`, `herdr`, `herdr-app`, `herdr-core` (original moved to `~/.config/<tool>.bak.<timestamp>`). A real
   directory that is on neither list is left alone with a warning, on every platform.
 - mise, not asdf: the asdf tasks are skipped and `task mise:sync` installs `.tool-versions`. `mise install`
