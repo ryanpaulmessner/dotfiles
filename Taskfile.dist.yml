@@ -91,6 +91,10 @@ tasks:
       - task: banner
       - task: dot:sync
 
+  claude:hooks:
+    desc: Merge the tracked Claude Code hooks into user settings
+    cmd: python3 scripts/claude-hooks.py
+
   docket:install:
     desc: Install docket from DOCKET_DIR (defaults to ~/dev/utils/docket)
     env:
@@ -240,6 +244,12 @@ tasks:
             echo "  ✅ Core dotfiles are symlinked"
           else
             echo "  ⚠️  Dotfiles not yet symlinked (run 'task install')"
+          fi
+          echo ""
+
+          echo "Claude Code hooks"
+          if ! python3 scripts/claude-hooks.py --check; then
+            FAILURES=$((FAILURES + 1))
           fi
           echo ""
 

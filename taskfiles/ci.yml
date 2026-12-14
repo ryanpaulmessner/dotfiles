@@ -39,6 +39,9 @@ tasks:
   recorded-asks:test:
     cmd: python3 agents/claude-hooks/test_recorded_asks.py
 
+  claude-hooks:test:
+    cmd: python3 scripts/test_claude_hooks.py
+
   dangerous-shell:test:
     cmd: python3 agents/claude-hooks/test_dangerous_shell.py
 
@@ -51,6 +54,9 @@ tasks:
   run:
     deps:
       - task: backup:test
+        silent: true
+
+      - task: claude-hooks:test
         silent: true
 
       - task: branch-ticket:test
