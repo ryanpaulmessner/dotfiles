@@ -12,3 +12,9 @@ In the same Herdr window:
 
 Backups are in the printed `~/.config/config-links.*` directory. It holds the old links, snapshots of
 converted Ghostty and tmux directories, and any replaced files under their tool names.
+
+The migration also checks the checkout for untracked files (including ignored files) in Ghostty, tmux
+and the `copy` and `leader` mods. It prints each file or plugin checkout it moves to `leftovers/` in
+that same backup folder. It only moves originals with identical copies in the real directories.
+If a copy is missing or differs, the migration stops and leaves that original in place. Run the same
+command if you migrated before this cleanup was added.

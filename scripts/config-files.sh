@@ -87,6 +87,37 @@ migrate_dirs() {
   done
 }
 
+identical_copy() {
+  # Reject links back into the checkout, including through a parent directory.
+  [[ $(realpath -m "${2%/*}") == "${2%/*}" && ! -L $1 && ! -L $2 && ! $1 -ef $2 ]] || return 1
+  if [[ -d $1 && -d $2 ]]; then
+    diff -qr --no-dereference -- "$1" "$2" >/dev/null
+  else
+    [[ -f $1 && -f $2 ]] && cmp -s "$1" "$2"
+  fi
+}
+
+move_leftovers() {
+  local path rel dest saved
+  # Include ignored state. Git lists nested plugin checkouts as single directories.
+  # Keep backup and changes in this shell, and propagate a failed Git listing.
+  shopt -s lastpipe
+  set -o pipefail
+  git ls-files --others -z -- config/ghostty/ config/tmux/ config/herdr-app/mods/{copy,leader}/ \
+    | while IFS= read -r -d '' path; do
+      path=${path%/}
+      rel=${path#config/}
+      dest=$config/$rel
+      identical_copy "$path" "$dest" || stop "Kept $path: cannot verify an independent identical copy at $dest."
+      backup_dir
+      saved=$backup/leftovers/$rel
+      mkdir -p "${saved%/*}"
+      mv --no-copy -T "$path" "$saved"
+      echo "Moved $path to $saved"
+      changes=1
+    done
+}
+
 install_file() {
   if [[ $1 == link ]]; then
     ln -s "$2" "$3"
@@ -186,16 +217,16 @@ fi
 case $action in
   link | migrate)
     files preflight
-    if [[ $action == migrate && $changes == 0 ]]; then
-      files check
-      echo 'Everything matches; nothing to do.'
-      exit 0
-    fi
     migrate_dirs
     files link
     if [[ $action == migrate ]]; then
       files check
-      echo 'Herdr, Ghostty and tmux files verified.'
+      move_leftovers
+      if [[ $changes == 0 ]]; then
+        echo 'Everything matches; nothing to do.'
+      else
+        echo 'Herdr, Ghostty and tmux files verified.'
+      fi
     fi
     ;;
   *) files "$action" ;;
