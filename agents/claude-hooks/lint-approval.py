@@ -315,10 +315,14 @@ def check(command, cwd):
         if arg != 'commit':
             changed |= arg not in ('status', 'diff', 'log', 'show', 'rev-parse')
             continue
-        if directory:
-            location = resolve(target, directory)
-            target = Path(os.fsdecode(git(target, 'rev-parse', '--resolve-git-dir', str(location))[:-1]))
-        main = Path(os.fsdecode(git(target, 'rev-parse', '--path-format=absolute', '--git-common-dir')[:-1])).parent
+        try:
+            if directory:
+                location = resolve(target, directory)
+                target = Path(os.fsdecode(git(target, 'rev-parse', '--resolve-git-dir', str(location))[:-1]))
+            main = Path(os.fsdecode(git(target, 'rev-parse', '--path-format=absolute', '--git-common-dir')[:-1])).parent
+        except (OSError, subprocess.CalledProcessError):
+            sys.exit("The commit's target directory could not be determined from the command. "
+                     'Run the commit as a separate command with a literal path.')
         if not is_docket(main, target):
             continue
         if changed or index_override:

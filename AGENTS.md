@@ -78,7 +78,8 @@ lefthook is the only hook runner (`lefthook.yml`; installed by `task install`/`t
 `agents/claude-hooks/block-sensitive-commit.sh` calls `lint-approval.py` for literal Git commits. In docket,
 stage lint changes separately. The hook compares the index to HEAD, including lint tables and profile overflow
 checks in every `Cargo.toml`. Dependency-only edits pass. For `-a`, paths or a preceding `git add`, protected
-files must already match the index byte for byte. Interactive commits are refused.
+files must already match the index byte for byte. Interactive commits are refused. If the hook cannot determine
+which directory a commit targets, run the commit separately with a literal path instead of a shell variable.
 
 On refusal, review the staged diff. In the printed command, replace both `TICKET` placeholders with your ticket ID
 and explain what changes and why above the fingerprint. File the question in docket's main checkout.
