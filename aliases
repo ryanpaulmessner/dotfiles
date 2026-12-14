@@ -230,6 +230,27 @@ alias gitconfig="vim ~/.gitconfig"
 # tmux
 alias mux='airmux'
 
+# coord [name|path]: start or focus the Herdr coordinator for a repo.
+# No argument: the repo of the current folder. A name is a repo in the docket config (coord docket).
+coord() {
+  if ! command -v coordinator-start >/dev/null; then
+    echo "coord: coordinator-start is not on PATH (it comes from the skills repo)" >&2
+    return 1
+  fi
+  local target="${1:-$PWD}"
+  if [[ -n "$1" && ! -d "$1" ]]; then
+    local repos
+    repos="$(docket coordinator --json 2>/dev/null | jq -r 'keys[]' 2>/dev/null)"
+    target="$(print -r -- "$repos" | awk -F/ -v n="$1" '$NF == n { print; exit }')"
+    if [[ -z "$target" ]]; then
+      echo "coord: no folder or docket repo named $1" >&2
+      [[ -n "$repos" ]] && print -r -- "$repos" | awk -F/ '{ print "  " $NF }' >&2
+      return 1
+    fi
+  fi
+  coordinator-start --focus "$target"
+}
+
 # ripgrep - rg is taken by rails generate alias from the oh-my-zsh rails plugin
 alias rgrep='command rg'
 
