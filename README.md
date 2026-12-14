@@ -36,7 +36,7 @@ Here are some details about my setup:
 - **Terminal Multiplexer**: [Tmux](https://github.com/tmux/tmux)
 - **Shell History**: [zsh-histdb](https://github.com/larkery/zsh-histdb) — SQLite-based command history
 - **Automation**: [Task](https://taskfile.dev/) — Modern task runner for all operations
-- **Version Management**: [asdf](https://asdf-vm.com/) — Multi-language runtime manager
+- **Version Management**: [mise](https://mise.jdx.dev/) on Omarchy, [asdf](https://asdf-vm.com/) on macOS, both reading `.tool-versions`
 - **Editor**: [Neovim](https://github.com/neovim/neovim/) (nightly)
   - Built-in LSP with [Mason](https://github.com/williamboman/mason.nvim) for tool management
   - [blink.cmp](https://github.com/saghen/blink.cmp) — Ultra-fast completion with native Rust core
@@ -45,7 +45,7 @@ Here are some details about my setup:
   - [snacks.nvim](https://github.com/folke/snacks.nvim) — Picker, dashboard, and UI framework
   - [oil.nvim](https://github.com/stevearc/oil.nvim) — File explorer as a buffer
   - [Claude Code](https://github.com/coder/claudecode.nvim) — AI coding assistant integration
-  - [GitHub Copilot](https://github.com/github/copilot.vim) & [Code Companion](https://github.com/olimorris/codecompanion.nvim) — AI assistance
+  - [avante.nvim](https://github.com/yetone/avante.nvim) — AI chat and edits in the editor
 - **Modern CLI Tools**: [ripgrep](https://github.com/BurntSushi/ripgrep), [fd](https://github.com/sharkdp/fd), [bat](https://github.com/sharkdp/bat), [fzf](https://github.com/junegunn/fzf), [zoxide](https://github.com/ajeetdsouza/zoxide), [lazygit](https://github.com/jesseduffield/lazygit)
 - **Git Workflow**: [Conventional Commits](https://www.conventionalcommits.org/), [Lefthook](https://github.com/evilmartians/lefthook)
 
@@ -105,10 +105,17 @@ Platform-specific installers ([installer/platforms/](./installer/platforms/)) ha
 - Makes Ghostty the default terminal
 - Uses Omarchy's mise for `.tool-versions` (`task mise:sync`) instead of asdf
 
-On Omarchy the dotfiles replace Omarchy's Ghostty, Neovim and tmux config (the originals are moved to
-`~/.config/<tool>.bak.<timestamp>`) and leave its btop and lazygit config alone. Ghostty's font and size
+On Omarchy the dotfiles replace only Omarchy's Neovim config (the original is moved to
+`~/.config/nvim.bak.<timestamp>`). Ghostty and tmux keep their real config folders: a small entry file in
+each loads the linked settings from this repo, so Omarchy's own refresh keeps working. Omarchy's btop and
+lazygit config are left alone. Run `task dot:plan` to preview every link and copy without changing anything;
+[docs/config-links.md](./docs/config-links.md) has the details. Ghostty's font and size
 come from [config/ghostty/house.conf](./config/ghostty/house.conf), so `omarchy font set` and
 `omarchy display text size` do not change them; Ghostty still follows the Omarchy theme.
+
+Also in this repo for Omarchy: a nightly, verified backup job with a guided first run
+([backup/README.md](./backup/README.md)), and the guard hooks that Claude Code and pi agents run under
+([agents/README.md](./agents/README.md)).
 
 **Key Pattern:** Every platform uses a declarative package list for consistency:
 - macOS: `Brewfile` → `brew bundle` (via `task brew:sync`)
