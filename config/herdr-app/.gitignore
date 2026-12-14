@@ -1,8 +1,0 @@
-# Herdr owns everything except these settings and our named customizations.
-/*
-!/.gitignore
-!/AGENTS.local.md
-!/keys.json
-!/programs.json
-!/settings.json
-!/mods/

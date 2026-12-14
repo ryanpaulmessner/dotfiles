@@ -7,8 +7,6 @@ return {
     -- Override LazyVim's default markdown linter with our configured one
     opts.linters_by_ft = opts.linters_by_ft or {}
     opts.linters_by_ft.markdown = { "markdownlint-cli2" }
-    opts.linters_by_ft.ruby = { "rubocop" }
-    opts.linters_by_ft.eruby = { "erb_lint" }
     opts.linters_by_ft.elixir = { "credo" }
 
     -- Configure markdownlint-cli2 to use our config

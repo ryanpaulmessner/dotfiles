@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -46,9 +47,20 @@ class Registration(unittest.TestCase):
         self.invoke('--check', success=False)
         self.assertEqual(json.loads(self.path.read_text())['hooks'], before)
         self.assertIn('PreToolUse', self.invoke())
-        expected = [other, dict(mixed, hooks=[foreign]), bash]
+        expected = [other, dict(mixed, hooks=[foreign]), *FRAGMENT['hooks']['PreToolUse']]
         self.assertEqual(json.loads(self.path.read_text())['hooks'], dict(before, PreToolUse=expected))
         self.invoke('--check')
+
+    def test_file_tool_registration(self):
+        self.invoke()
+        groups = json.loads(self.path.read_text())['hooks']['PreToolUse']
+        command = 'python3 -I "$HOME/.claude/hooks/block-file-write.py"'
+        for name in ('Edit', 'Write', 'NotebookEdit', 'Bash', 'Read', 'MultiEdit', 'mcp__files__Write'):
+            with self.subTest(name=name):
+                matches = [hook for group in groups if re.search(group['matcher'], name)
+                           for hook in group['hooks'] if hook['command'] == command]
+                expected = [{'type': 'command', 'command': command, 'timeout': 15, 'onFailure': 'block'}]
+                self.assertEqual(matches, expected if name in ('Edit', 'Write', 'NotebookEdit') else [])
 
     def test_already_current(self):
         original = json.dumps(FRAGMENT)

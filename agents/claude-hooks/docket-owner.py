@@ -281,7 +281,7 @@ def destinations(words):
             yield from args
 
 
-def checkout_record(context):
+def checkout_record(context, *, follow=True):
     """True if the path is in a checkout's top-level questions or steps folder.
 
     Source folders that happen to be named questions are not records. If the
@@ -299,7 +299,8 @@ def checkout_record(context):
             stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3, text=True).rstrip('\n')
     except (OSError, subprocess.SubprocessError):
         return True
-    relative = os.path.relpath(os.path.realpath(context), os.path.realpath(top))
+    location = os.path.realpath(context) if follow else Path(context).parent.resolve() / Path(context).name
+    relative = os.path.relpath(location, os.path.realpath(top))
     return relative.split(os.sep)[0] in ('questions', 'steps')
 
 
@@ -317,6 +318,32 @@ def outputs(words, cwd):
             yield word.removeprefix('of='), ' '.join(words)
 
 
+def require_scratch_parent(path):
+    # New records and their parent folders may not exist yet.
+    parent = path.parent
+    while not parent.is_dir() and parent != parent.parent:
+        parent = parent.parent
+    require_scratch(parent)
+
+
+def file_write(path, cwd):
+    """Check a file tool's destination without interpreting its contents as shell input."""
+    path = Path(cwd) / path
+    if not path.is_absolute():
+        raise ValueError
+    config = config_home() / 'docket/config.toml'
+    resolved = Path(os.path.realpath(path, strict=os.path.ALLOW_MISSING))
+    for target in {Path(os.path.normpath(path)), resolved}:
+        if target == config or target == config.resolve():
+            raise ValueError
+        if STORE.search(str(target)):
+            require_scratch_parent(target)
+        # Check the record folder itself, even when it or a child links outside the repo.
+        for folder in (target, *target.parents):
+            if folder.name in ('questions', 'steps') and checkout_record(str(folder), follow=False):
+                require_scratch_parent(folder)
+
+
 def writes(words, cwd):
     for word, text in outputs(words, cwd):
         context = os.path.normpath(word if word.startswith('/') else f'{cwd}/{word}')
@@ -330,11 +357,7 @@ def writes(words, cwd):
                     and re.search(r'\b(global|builds)\b', text)):
                 raise ValueError
             continue
-        # New records and their parent folders may not exist yet.
-        parent = path.parent
-        while not parent.is_dir() and parent != parent.parent:
-            parent = parent.parent
-        require_scratch(parent)
+        require_scratch_parent(path)
 
 
 def check(command, cwd):

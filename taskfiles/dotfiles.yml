@@ -77,6 +77,11 @@ includes:
     internal: true
 
 tasks:
+  backup-first-run:
+    desc: Guide the first backup, restore checks and timer setup (Omarchy)
+    interactive: true
+    cmd: backup/first-run.sh
+
   backup-enable:
     desc: Install and enable routine backup after the first verified manual run (Omarchy)
     preconditions:
@@ -173,6 +178,16 @@ tasks:
         # we don't care about failures if they already exist
         ignore_error: true
 
+  migrate-links:
+    desc: Migrate and verify Omarchy terminal configs while Herdr stays open
+    cmd: bash scripts/config-files.sh migrate
+    silent: true
+
+  plan:
+    desc: List managed config files without changing anything
+    cmd: bash scripts/config-files.sh plan
+    silent: true
+
   symlink:
     desc: Symlinks dotfiles and folders
     vars:
@@ -195,6 +210,7 @@ tasks:
         - zshenv
         - zshrc
     cmds:
+      - bash scripts/config-files.sh link
       - for:
           var: FILES
           as: FILE
@@ -225,17 +241,13 @@ tasks:
           # Per-platform link set. Omarchy ships its own config for some tools:
           #   skip    - not used there, or Omarchy's version is kept
           #   replace - ours wins; Omarchy's directory is moved to a timestamped backup
+          # File-managed tools never enter the folder loop, even on macOS.
           # Go telemetry can outlive the retired config in an existing checkout.
-          skip="go"
+          skip="go ghostty tmux herdr-app herdr-core herdr"
           replace=""
           if [ -d /usr/share/omarchy ]; then
             skip="$skip btop carapace hammerspoon lazygit pg_format"
-            replace="ghostty nvim tmux herdr herdr-app herdr-core"
-            app="$HOME/.config/herdr-app"
-            if [ ! -L "$app" ] && [ -S "$app/herdr-app.sock" ]; then
-              echo 'Close Herdr before linking its config.' >&2
-              exit 1
-            fi
+            replace="nvim"
           fi
 
           for folder in ./config/*; do
@@ -245,7 +257,7 @@ tasks:
 
             case " $skip " in
               *" $name "*)
-                echo "Skipping $name (not linked on this platform)"
+                echo "Skipping directory link for $name"
                 continue
                 ;;
             esac
@@ -261,14 +273,6 @@ tasks:
             case " $replace " in
               *" $name "*)
                 backup="$target.bak.$(date +%Y%m%d%H%M%S)"
-                case "$name" in
-                  herdr|herdr-app|herdr-core)
-                    # Keep runtime state alongside our files, not over them. In particular,
-                    # the old mods/{leader,copy} links must not replace their own targets.
-                    rsync -rl --ignore-existing --exclude=.git --exclude=.gitignore \
-                      --exclude=herdr-app.sock "$target/" "$source_path/" || exit 1
-                    ;;
-                esac
                 echo "Symlinking $name (existing config moved to $backup)..."
                 mv "$target" "$backup" || exit 1
                 ln -s "$source_path" "$target" || exit 1

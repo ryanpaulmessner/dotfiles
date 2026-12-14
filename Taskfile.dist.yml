@@ -284,18 +284,23 @@ tasks:
             echo ""
           fi
 
+          if bash scripts/config-files.sh check; then
+            echo "  ✅ Herdr app, Ghostty and tmux config files match"
+          else
+            echo "  ❌ Check docs/config-links.md before relinking"
+            FAILURES=$((FAILURES + 1))
+          fi
+
           # Omarchy specific checks
           if [[ "$PLATFORM" == "omarchy" ]]; then
             echo "🏹 Omarchy Specific"
             bash scripts/postgres-role.sh doctor
-            for name in ghostty nvim tmux; do
-              if [[ -L ~/.config/$name ]]; then
-                echo "  ✅ ~/.config/$name is linked to the dotfiles"
-              else
-                echo "  ❌ ~/.config/$name is not linked (run 'task dot:symlink')"
-                FAILURES=$((FAILURES + 1))
-              fi
-            done
+            if [[ -L ~/.config/nvim ]]; then
+              echo "  ✅ ~/.config/nvim is linked to the dotfiles"
+            else
+              echo "  ❌ ~/.config/nvim is not linked (run 'task dot:symlink')"
+              FAILURES=$((FAILURES + 1))
+            fi
             echo ""
           fi
 

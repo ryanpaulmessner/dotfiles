@@ -15,6 +15,12 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copy(root / 'Taskfile.dist.yml', repo)
     (repo / 'agents/claude-hooks').mkdir(parents=True)
     (repo / 'config/example').mkdir(parents=True)
+    (repo / 'scripts').mkdir()
+    shutil.copy(root / 'scripts/config-files.sh', repo / 'scripts')
+    for tool in ('tmux', 'ghostty', 'herdr-app'):
+        shutil.copytree(root / 'config' / tool, repo / 'config' / tool)
+    subprocess.run(['git', 'init', '-q'], cwd=repo, check=True)
+    subprocess.run(['git', 'add', 'config/herdr-app'], cwd=repo, check=True)
     (home / '.config').mkdir()
 
     # No repo aliases file: even a dangling replacement link loses user data.
