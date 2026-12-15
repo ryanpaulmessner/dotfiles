@@ -2,7 +2,7 @@
 id: dot-ttt
 title: "Convert this machine from Windows to native Omarchy"
 type: epic
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: ["wayfinder:map"]
 created: 2026-11-22
-closed: null
-close_reason: null
+closed: 2026-12-14
+close_reason: "All child tickets closed. README updated for a reader in pull request 82 (version managers per platform, current Neovim AI plugin, how Omarchy configs are linked, pointers to the backup guide and agent hooks)."
 ---
 
 ## Destination

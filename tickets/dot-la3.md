@@ -2,7 +2,7 @@
 id: dot-la3
 title: "Merge guard: an approval counts only for the commit the owner approved"
 type: feature
-status: open
+status: closed
 priority: 1
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-14
-closed: null
-close_reason: null
+closed: 2026-12-14
+close_reason: "Merged in pull request 81 (owner approved at head 2bc36eb, dot-q-cde670fd4f45efd8) after docket-fq7 was installed. Hook suite and task ci:run pass on a fresh checkout of master. Live proof: the installed guard refused an unpinned merge of pull request 83 and allowed the same merge pinned to its approved head. Not verified: a moved head on a real pull request, and docket's verify-merge comparison (the docket coordinator reruns it)."
 ---
 
 ## Why
