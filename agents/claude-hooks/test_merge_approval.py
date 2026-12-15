@@ -125,6 +125,11 @@ echo '{"url":"https://github.com/example/local"}'
                 self.env['MODE'] = mode
                 self.check(f'{MERGE} {PIN}', 2, 'Check docket pull show')
 
+    def test_approved_merge_does_not_require_guard_paths(self):
+        self.approve(self.project)
+        self.env['FAILURE'] = 'old'
+        self.check(f'{MERGE} {PIN}', 0)
+
     def test_missing_docket(self):
         tools = self.home / 'tools'
         tools.mkdir()

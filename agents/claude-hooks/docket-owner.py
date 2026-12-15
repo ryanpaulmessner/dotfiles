@@ -38,8 +38,24 @@ MINIMUM = {
 
 
 @cache
+def inventory():
+    # Cache the outcome, not an exception: nested commands must not retry a timeout.
+    try:
+        return read_inventory()
+    except QueryFailure:
+        return None
+
+
+@cache
 def facts():
-    # One invocation per process, shared by nested shell strings and all destinations.
+    result = inventory()
+    if result is not None:
+        return result
+    print('Docket: guard paths unavailable; using built-in protections.', file=sys.stderr)
+    return dict(MINIMUM, config=config_home() / 'docket/config.toml', data_root=data_home() / 'docket')
+
+
+def read_inventory():
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
     env.update(XDG_CONFIG_HOME=str(config_home()), XDG_DATA_HOME=str(data_home()))
     try:
@@ -148,7 +164,64 @@ def check_targets(words, cwd, limit=False):
             require_scratch(literal(path, cwd))
 
 
-def invocation(words, cwd):
+DOCKET = {'docket', 'docket-cli', '--package=docket-cli', '-pdocket-cli'}
+
+
+def docket_operand(prefix):
+    """Only exempt clear operands. An unknown wrapper may execute its argument."""
+    if not prefix:
+        return False
+    program = os.path.basename(prefix[0])
+    if program == 'command' and len(prefix) > 1 and prefix[1] in ('-v', '-V'):
+        return True
+    if program == 'hc' and prefix[-1] == '--cwd':
+        return True
+    if program == 'timeout' and len(prefix) > 2 and not prefix[1].startswith('-'):
+        program = os.path.basename(prefix[2])
+    if 'cargo' in prefix:
+        cargo = prefix[prefix.index('cargo') + 1:]
+        return bool(cargo and cargo[0] in ('build', 'check', 'test', 'clippy', 'fmt', 'install', 'mutants', 'tree'))
+    if program in ('find', 'fd', 'rg'):
+        return not set(prefix).intersection({'-exec', '-execdir', '-x', '-X', '--exec', '--pre'})
+    return program in ('cd', 'pushd', 'ls', 'cat', 'echo', 'printf', 'test', '[', 'which', 'type',
+                       'grep', 'git', 'gh', 'cp', 'mv', 'mkdir', 'touch', 'ln', 'rm', 'tee', 'stat',
+                       'readlink', 'realpath', 'pgrep', 'coredumpctl', 'chmod')
+
+
+@cache
+def check_ambiguous(command):
+    # On outage only, separate executable words from comments, heredoc prose and
+    # redirects. Keep the normal token walk for owner flags and destinations.
+    source = command.encode()
+
+    def visit(node):
+        if node.get('Type') == 'CallExpr':
+            words = []
+            for arg in node.get('Args', []):
+                raw = source[arg['Pos']['Offset']:arg['End']['Offset']].decode()
+                word = ''.join(shlex.split(raw))
+                if os.path.basename(word) in DOCKET and not docket_operand(words):
+                    raise QueryFailure
+                words.append(word)
+        return node
+
+    for dialect in ('bash', 'zsh'):
+        try:
+            tree = subprocess.check_output(['shfmt', '-ln', dialect, '--to-json'], input=source,
+                                           cwd=Path(__file__).resolve().parent, timeout=1, stderr=subprocess.DEVNULL)
+            if json.loads(tree, object_hook=visit).get('Type') != 'File':
+                raise QueryFailure
+            return
+        except subprocess.CalledProcessError:
+            continue
+        except QueryFailure:
+            raise
+        except (OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError, RecursionError, AttributeError):
+            raise QueryFailure
+    raise QueryFailure
+
+
+def invocation(words, cwd, command):
     for i, word in enumerate(words):
         name = os.path.basename(word)
         if name in ('sh', 'bash', 'dash', 'zsh', 'ksh'):
@@ -160,11 +233,15 @@ def invocation(words, cwd):
                         check_targets(words[:i], cwd)
                     check(body, cwd)
                     break
-        if name not in ('docket', 'docket-cli', '--package=docket-cli', '-pdocket-cli'):
+        if name not in DOCKET:
             continue
         args = [w for w in words[i + 1:] if w != '--json']
         if name != 'docket' and '--' in args:
             args = args[args.index('--') + 1:]
+        if inventory() is None:
+            if not i and '=' not in word and command.lstrip().startswith(word):
+                raise QueryFailure
+            check_ambiguous(command)
         rules = facts()
         window = len(args) >= 3 and args[:2] == ['ui', 'send'] and args[2] in rules['owner_ui_send']
         # Listed commands also have non-owner forms. Flags count even on unknown verbs.
@@ -280,7 +357,7 @@ def script_destinations(source):
 
 def mentions_record(source, cwd):
     if (re.search(rf'\b{store_name()}\b', source) or 'docket/config.toml' in source
-            or any('docket/' + name in source for name in facts()['data'])
+            or (inventory() is not None and any('docket/' + name in source for name in facts()['data']))
             or ('tickets/' in source and re.search(r'\bgo\b', source))):
         return True
     names = alternatives(facts()['checkout'])
@@ -516,8 +593,12 @@ def writes(words, cwd):
         require_scratch_parent(path)
 
 
-def check(command, cwd):
+def check(command, cwd, original=None):
+    # Nested tokens lose quoting; only the original source distinguishes a
+    # command substitution from literal text inside single quotes.
     command = command.replace('\\\n', '')
+    if original is None:
+        original = command
     plain = command.translate(str.maketrans('', '', "'\"\\"))
     # Even a command with no record names may write through a symlink.
     # Recognize the standard common-dir idiom without running substitutions.
@@ -546,7 +627,7 @@ def check(command, cwd):
     for token in [*tokens, ';']:
         if not re.fullmatch(r'[;&|()\n`]+', token):
             if '$(' in token or '`' in token:
-                check(token, cwd)
+                check(token, cwd, original)
             words.append(quoted.get(token, token))
             continue
         if words[:1] == ['cd']:
@@ -560,7 +641,7 @@ def check(command, cwd):
                 stack.append((cwd, words))
                 words = []
                 continue
-            invocation(words, cwd)
+            invocation(words, cwd, original)
             writes(words, cwd)
             words = []
             if char == ')' and stack:

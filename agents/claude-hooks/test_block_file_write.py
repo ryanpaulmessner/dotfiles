@@ -40,11 +40,23 @@ class FileWrite(unittest.TestCase):
         self.assertEqual(result.returncode, code, result.stderr)
         if code:
             self.assertIn(refusal, result.stderr)
+        elif env and env.get('FAILURE'):
+            self.assertEqual(result.stderr, 'Docket: guard paths unavailable; using built-in protections.\n')
         else:
             self.assertEqual(result.stderr, '')
 
-    def test_failed_paths_query(self):
-        self.check('Edit', 2, file_path='ordinary', env=dict(self.env, FAILURE='old'), refusal='task docket:install')
+    def test_fallback_allows_ordinary_and_inventory_only_writes(self):
+        env = dict(self.env, FAILURE='old')
+        for path in ('README.md', '~/.local/share/docket/pulls/a'):
+            self.check('Write', 0, file_path=path, env=env)
+        self.check('Write', 2, file_path='~/.local/share/docket/pulls/a')
+
+    def test_fallback_protects_builtin_records(self):
+        env = dict(self.env, FAILURE='old')
+        for path in ('questions/q.md', str(self.config), '.git/docket/hold/ticket'):
+            self.check('Write', 2, file_path=path, env=env)
+        for path in ('.git/docket/approvals/a', '~/.local/share/docket/approvals/a'):
+            self.check('Write', 2, file_path=path, env=env, refusal='Do not ask for approval.')
 
     def test_inventory_only_records(self):
         for path in ('decisions/a', '.git/docket/future/a', '~/.local/share/docket/pulls/a'):
