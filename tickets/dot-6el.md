@@ -2,7 +2,7 @@
 id: dot-6el
 title: "Prune dotfiles to what is still used on Omarchy and macOS"
 type: epic
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: ["wayfinder:map"]
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-14
+close_reason: "All child tickets closed. README updated for a reader in pull request 82 (version managers per platform, current Neovim AI plugin, how Omarchy configs are linked, pointers to the backup guide and agent hooks)."
 ---
 
 Owner request 2026-12-13. The repo carries years of tools and platform branches. Find what is old, unused or vestigial and let the owner pick, item by item, what stays. To be worked as a wayfinder map: research first, then the owner chooses; nothing is removed without his pick.
