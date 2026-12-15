@@ -36,8 +36,8 @@ class Registration(unittest.TestCase):
         python.chmod(0o755)
         return dict(HOME=str(self.home), PATH=str(self.home))
 
-    def assert_python_refusal(self, result):
-        self.assertEqual(result.returncode, 2, result)
+    def assert_python_refusal(self, result, status=2):
+        self.assertEqual(result.returncode, status, result)
         self.assertEqual(result.stdout, '')
         self.assertRegex(result.stderr, r'^Guards need Python 3\.14.*task doctor.*\n$')
 
@@ -72,8 +72,13 @@ class Registration(unittest.TestCase):
         versioned.replace(python)
         self.assertEqual(check().returncode, 0)
 
-    def test_registered_hooks_require_python(self):
+    def test_registered_hooks_without_supported_python(self):
         env = self.old_python_env()
+        self.check_hook_statuses(env)
+        (self.home / 'python3').unlink()
+        self.check_hook_statuses(env)
+
+    def check_hook_statuses(self, env):
         for event, groups in FRAGMENT['hooks'].items():
             for group in groups:
                 tool = 'Bash' if group.get('matcher') == 'Bash' else 'Write'
@@ -83,7 +88,7 @@ class Registration(unittest.TestCase):
                     with self.subTest(command=hook['command']):
                         result = subprocess.run(['/bin/sh', '-c', hook['command']], env=env,
                                                 input=json.dumps(payload), capture_output=True, text=True)
-                        self.assert_python_refusal(result)
+                        self.assert_python_refusal(result, status=1 if event == 'Stop' else 2)
 
     def test_migrate_only_old_python_commands(self):
         foreign = {'type': 'command', 'command': 'python3 -I "other/block-file-write.py"'}

@@ -35,12 +35,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.claude/hooks/hook-python.sh\" \"$HOME/.claude/hooks/recorded-asks.py\"",
+            "command": "\"$HOME/.claude/hooks/hook-python.sh\" --stop \"$HOME/.claude/hooks/recorded-asks.py\"",
             "timeout": 5
           },
           {
             "type": "command",
-            "command": "\"$HOME/.claude/hooks/hook-python.sh\" \"$HOME/.claude/hooks/stalled-go.py\"",
+            "command": "\"$HOME/.claude/hooks/hook-python.sh\" --stop \"$HOME/.claude/hooks/stalled-go.py\"",
             "timeout": 15
           }
         ]
