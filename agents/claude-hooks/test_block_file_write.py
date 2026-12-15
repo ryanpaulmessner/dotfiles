@@ -7,6 +7,8 @@ import sys
 import tempfile
 import unittest
 
+from test_docket_owner import stub_paths
+
 HOOK = Path(__file__).resolve().with_name('block-file-write.py')
 
 
@@ -20,6 +22,7 @@ class FileWrite(unittest.TestCase):
         cls.link = cls.home / 'linked'
         cls.scratch = cls.home / 'scratch'
         cls.env = dict(HOME=tmp.name, PATH=os.environ['PATH'], XDG_RUNTIME_DIR=tmp.name)
+        stub_paths(cls.home, cls.env)
         cls.config = cls.home / '.config/docket/config.toml'
         cls.config.parent.mkdir(parents=True)
         cls.config.write_text('repos = ["~/configured"]\n')
@@ -39,6 +42,13 @@ class FileWrite(unittest.TestCase):
             self.assertIn(refusal, result.stderr)
         else:
             self.assertEqual(result.stderr, '')
+
+    def test_failed_paths_query(self):
+        self.check('Edit', 2, file_path='ordinary', env=dict(self.env, FAILURE='old'), refusal='task docket:install')
+
+    def test_inventory_only_records(self):
+        for path in ('decisions/a', '.git/docket/future/a', '~/.local/share/docket/pulls/a'):
+            self.check('Write', 2, file_path=path)
 
     def test_approval_write(self):
         self.check('Write', 2, file_path=str(self.repo / '.git/docket/approvals/o/r/1/abc.json'),

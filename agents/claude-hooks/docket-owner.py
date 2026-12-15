@@ -16,6 +16,76 @@ def config_home():
     return path if path.is_absolute() else Path.home() / '.config'
 
 
+class QueryFailure(ValueError):
+    def __init__(self):
+        super().__init__('Check docket guard paths --json and run task docket:install if outdated.')
+
+
+def unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise QueryFailure
+    return result
+
+
+# Minimum protections predating the query. A shorter inventory cannot grant access.
+MINIMUM = {
+    'git_common': {'docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit', 'docket/migrated'},
+    'checkout': {'questions', 'steps'}, 'data': {'approvals'},
+    'owner_flags': {'--owner', '--ryan'}, 'owner_commands': {'build-limit'},
+    'owner_ui_send': {'answer', 'go', 'ungo'},
+}
+
+
+@cache
+def facts():
+    # One invocation per process, shared by nested shell strings and all destinations.
+    env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+    env.update(XDG_CONFIG_HOME=str(config_home()), XDG_DATA_HOME=str(data_home()))
+    try:
+        raw = subprocess.check_output(['docket', 'guard', 'paths', '--json'], env=env,
+                                      stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+        result = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_object)
+    except (OSError, subprocess.SubprocessError, ValueError, RecursionError) as error:
+        raise QueryFailure from error
+    if not isinstance(result, dict) or set(result) != {*MINIMUM, 'config', 'data_root'}:
+        raise QueryFailure
+    for key, expected in (('config', config_home() / 'docket/config.toml'), ('data_root', data_home() / 'docket')):
+        if result[key] != str(expected):
+            raise QueryFailure
+        result[key] = expected
+    for key, minimum in MINIMUM.items():
+        values = result[key]
+        pattern = {'owner_commands': r'[\w-]+(?: [\w-]+)*', 'owner_flags': r'--[\w-]+',
+                   'owner_ui_send': r'[\w-]+'}.get(key, r'[\w.-]+(?:/[\w.-]+)*')
+        if not isinstance(values, list) or any(
+                not isinstance(v, str) or not re.fullmatch(pattern, v) or {'.', '..'} & set(v.split('/'))
+                for v in values):
+            raise QueryFailure
+        if not minimum.issubset(values):
+            raise QueryFailure
+        result[key] = set(values)
+    return result
+
+
+def alternatives(names):
+    return '(?:' + '|'.join(map(re.escape, names)) + ')'
+
+
+@cache
+def store_name():
+    # Approval paths have a stricter, root-aware rule, even in scratch repos.
+    return alternatives(facts()['git_common'] - {'docket/approvals'})
+
+
+def store(context):
+    return re.search(rf'/{store_name()}(?:/|$)', context)
+
+
+def owner_text(text):
+    return any(flag in text for flag in facts()['owner_flags'])
+
+
 @cache
 def common(directory):
     # Don't let a calling commit hook redirect git to its own checkout.
@@ -29,7 +99,7 @@ def common(directory):
 @cache
 def configured():
     import tomllib
-    with (config_home() / 'docket/config.toml').open('rb') as file:
+    with facts()['config'].open('rb') as file:
         repos = tomllib.load(file)['repos']
     if not isinstance(repos, list) or not repos:
         raise ValueError
@@ -85,8 +155,8 @@ def invocation(words, cwd):
             for j in range(i + 1, len(words) - 1):
                 if re.fullmatch('-[a-zA-Z]*c[a-zA-Z]*', words[j]):
                     body = words[j + 1]
-                    if re.search(r'--(?:owner|ryan)|ui\s+send\s+(?:answer|go|ungo)', body) and any(
-                            a.startswith(('-C', '--chdir')) for a in words[:i]):
+                    if any(a.startswith(('-C', '--chdir')) for a in words[:i]) and (
+                            owner_text(body) or re.search(r'ui\s+send\s+' + alternatives(facts()['owner_ui_send']), body)):
                         check_targets(words[:i], cwd)
                     check(body, cwd)
                     break
@@ -95,21 +165,23 @@ def invocation(words, cwd):
         args = [w for w in words[i + 1:] if w != '--json']
         if name != 'docket' and '--' in args:
             args = args[args.index('--') + 1:]
-        window = len(args) >= 3 and args[:2] == ['ui', 'send'] and args[2] in ('answer', 'go', 'ungo')
-        if not window and not any(re.match(r'--(?:owner|ryan)(?:=|$)', a) for a in args):
+        rules = facts()
+        window = len(args) >= 3 and args[:2] == ['ui', 'send'] and args[2] in rules['owner_ui_send']
+        # Listed commands also have non-owner forms. Flags count even on unknown verbs.
+        flags = alternatives(rules['owner_flags'])
+        if not window and not any(re.match(rf'{flags}(?:=|$)', a) for a in args):
             continue
-        check_targets(words, cwd, args[:1] == ['build-limit'])
+        limit = args[:1] == ['build-limit']
+        check_targets(words, cwd, limit)
         if window and not isolated(words[:i], 'XDG_RUNTIME_DIR', os.getenv('XDG_RUNTIME_DIR'), cwd):
             raise ValueError
-        if args[:1] == ['build-limit'] and '--repo' not in args:
+        if limit and '--repo' not in args:
             if not isolated(words[:i], 'XDG_CONFIG_HOME', config_home(), cwd):
                 raise ValueError
 
 
 WRITERS = set('touch mkdir tee mv rm rmdir unlink truncate install ln dd patch ed ex vim nvim '
               'rsync sponge shred chmod chown git find apply_patch'.split())
-STORE_NAME = r'docket/(?:go|hold|build-limit|migrated)'
-STORE = re.compile(rf'/{STORE_NAME}(?:/|$)')
 SCRIPT = r'python[\d.]*|ruby|perl|node'
 
 
@@ -207,10 +279,12 @@ def script_destinations(source):
 
 
 def mentions_record(source, cwd):
-    if (re.search(rf'\b{STORE_NAME}\b', source) or 'docket/config.toml' in source
+    if (re.search(rf'\b{store_name()}\b', source) or 'docket/config.toml' in source
+            or any('docket/' + name in source for name in facts()['data'])
             or ('tickets/' in source and re.search(r'\bgo\b', source))):
         return True
-    for match in re.finditer(r'(?<![\w.-])([\w./-]*\b(?:questions|steps))\b', source):
+    names = alternatives(facts()['checkout'])
+    for match in re.finditer(rf'(?<![\w.-])([\w./-]*\b{names})\b', source):
         if cwd is None or checkout_record(os.path.normpath(os.path.join(cwd, match[1]))):
             return True
     return False
@@ -304,7 +378,8 @@ def checkout_record(context, *, follow=True):
     Source folders that happen to be named questions are not records. If the
     checkout cannot be found, fall back to the wider match.
     """
-    if not re.search(r'/(questions|steps)(/|$)', context):
+    names = facts()['checkout']
+    if not re.search('/' + alternatives(names) + r'(/|$)', context):
         return False
     parent = Path(context).parent
     while not parent.is_dir() and parent != parent.parent:
@@ -318,7 +393,7 @@ def checkout_record(context, *, follow=True):
         return True
     location = os.path.realpath(context) if follow else Path(context).parent.resolve() / Path(context).name
     relative = os.path.relpath(location, os.path.realpath(top))
-    return relative.split(os.sep)[0] in ('questions', 'steps')
+    return any(Path(relative).is_relative_to(name) for name in names)
 
 
 def outputs(words, cwd):
@@ -385,23 +460,33 @@ def check_approval_path(path):
             raise ApprovalWrite
 
 
+def check_data_path(path):
+    root = facts()['data_root']
+    for name in facts()['data'] - {'approvals'}:
+        record = root / name
+        if path.is_relative_to(record) or path.is_relative_to(record.resolve()):
+            raise ValueError
+
+
 def file_write(path, cwd):
     """Check a file tool's destination without interpreting its contents as shell input."""
     path = Path(cwd) / path
     if not path.is_absolute():
         raise ValueError
     check_approval_path(Path(os.path.normpath(path)))
-    config = config_home() / 'docket/config.toml'
+    config = facts()['config']
     resolved = Path(os.path.realpath(path, strict=os.path.ALLOW_MISSING))
     check_approval_path(resolved)
     for target in {Path(os.path.normpath(path)), resolved}:
         if target == config or target == config.resolve():
             raise ValueError
-        if STORE.search(str(target)):
+        check_data_path(target)
+        if store(str(target)):
             require_scratch_parent(target)
         # Check the record folder itself, even when it or a child links outside the repo.
         for folder in (target, *target.parents):
-            if folder.name in ('questions', 'steps') and checkout_record(str(folder), follow=False):
+            if (any(folder.match(name) for name in facts()['checkout'])
+                    and checkout_record(str(folder), follow=False)):
                 require_scratch_parent(folder)
 
 
@@ -413,15 +498,18 @@ def writes(words, cwd):
             candidate = cwd / candidate
         if 'docket/approvals' in context and (not candidate.is_absolute() or '$' in str(candidate)):
             raise ApprovalWrite
-        check_approval_path(Path(os.path.normpath(candidate)))
-        check_approval_path(candidate.resolve())
+        lexical, resolved = Path(os.path.normpath(candidate)), candidate.resolve()
+        check_approval_path(lexical)
+        check_approval_path(resolved)
+        check_data_path(lexical)
+        check_data_path(resolved)
         record = checkout_record(context)
         legacy = '/tickets/' in context and re.search(r'\bgo\b', text)
-        if not (record or legacy or STORE.search(context) or context.endswith('/docket/config.toml')):
+        if not (record or legacy or store(context) or context.endswith('/docket/config.toml')):
             continue
         path = literal(word, cwd)
         if context.endswith('/docket/config.toml'):
-            if (path == (config_home() / 'docket/config.toml').resolve()
+            if (path == facts()['config'].resolve()
                     and re.search(r'\b(global|builds)\b', text)):
                 raise ValueError
             continue
@@ -452,7 +540,7 @@ def check(command, cwd):
     except ValueError:
         if re.search(rf'\b(?:{SCRIPT})\b', plain) and mentions_record(command, cwd):
             raise UnknownDestination
-        if 'docket' in plain and ('--owner' in plain or '--ryan' in plain or 'ui send' in plain):
+        if 'docket' in plain and (owner_text(plain) or 'ui send' in plain):
             raise
         return
     for token in [*tokens, ';']:
@@ -477,7 +565,7 @@ def check(command, cwd):
             words = []
             if char == ')' and stack:
                 cwd, words = stack.pop()
-    if stack and ('--owner' in plain or '--ryan' in plain):
+    if stack and owner_text(plain):
         raise ValueError
 
 
@@ -486,6 +574,9 @@ def main():
     tool = payload.get('tool_input') or {}
     try:
         check(tool.get('command') or tool.get('cmd') or '', Path(payload.get('cwd') or os.getcwd()))
+    except QueryFailure as error:
+        print(error, file=sys.stderr)
+        return 5
     except ApprovalWrite as error:
         print(error, file=sys.stderr)
         return 4

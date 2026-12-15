@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from test_docket_owner import stub_paths
+
 HOOK = Path(__file__).resolve().with_name('block-dangerous-shell.sh')
 URL = 'https://github.com/example/project/pull/42'
 HEAD = 'a' * 40
@@ -34,9 +36,20 @@ class MergeApproval(unittest.TestCase):
         self.switch.parent.mkdir(parents=True)
         self.switch.touch()
         docket = self.home / 'docket'
+        stub_paths(self.home, self.env)
+        docket.rename(self.home / 'paths')
         docket.write_text('''#!/bin/sh
-[ "$#" = 4 ] && [ "$*" = "pull show $PR_URL --json" ] || exit 1
 [ -z "$GIT_TEST_SENTINEL" ] || exit 1
+if [ "$*" = 'guard paths --json' ]; then exec "$HOME/paths" "$@"; fi
+if [ "$*" = "pull checkout $PR_URL --json" ]; then
+    echo "$CHECKOUT"
+    case "$LOOKUP" in
+        slow) exec sleep 10 ;;
+        old) exit 2 ;;
+    esac
+    exit 0
+fi
+[ "$#" = 4 ] && [ "$*" = "pull show $PR_URL --json" ] || exit 1
 cat pull.json || exit 1
 case "$MODE" in
     timeout) exec sleep 10 ;;
@@ -58,6 +71,7 @@ echo '{"url":"https://github.com/example/local"}'
         self.config = self.home / 'xdg/docket/config.toml'
         self.config.parent.mkdir(parents=True)
         self.configure(self.local, self.project)
+        self.env['CHECKOUT'] = json.dumps(dict(reason='tracked', checkout=str(self.project)))
 
     def checkout(self, name, remote):
         path = self.home / name
@@ -120,7 +134,7 @@ echo '{"url":"https://github.com/example/local"}'
         parser.write_text('#!/bin/sh\nPATH="$ORIGINAL_PATH" exec shfmt "$@"\n')
         parser.chmod(0o755)
         self.env.update(PATH=str(tools), ORIGINAL_PATH=os.environ['PATH'])
-        self.check(f'{MERGE} {PIN}', 2, 'Check docket pull show')
+        self.check(f'{MERGE} {PIN}', 2, 'task docket:install')
 
     def test_pin(self):
         self.approve(self.project)
@@ -138,25 +152,29 @@ echo '{"url":"https://github.com/example/local"}'
             with self.subTest(args=args):
                 self.check(f'gh pr merge {args} {PIN}', 0)
 
-    def test_remote_spellings(self):
+    def test_untracked_checkout(self):
         self.approve(self.project)
-        for remote in ('https://github.com/example/project.git', 'git@github.com:example/project',
-                       'ssh://git@github.com/example/project.git', 'https://github.com/Example/Project'):
-            with self.subTest(remote=remote):
-                subprocess.run(['git', '-C', self.project, 'remote', 'set-url', 'origin', remote],
-                               env=self.env, check=True)
-                self.check(f'gh pr merge {URL} {PIN}', 0)
+        for reason in ('watch_only', 'unconfigured', 'ambiguous', 'wrong_pull', 'unavailable'):
+            with self.subTest(reason=reason):
+                self.env['CHECKOUT'] = json.dumps(dict(reason=reason, checkout=None))
+                self.check(f'{MERGE} {PIN}', 2, reason)
 
-    def test_missing_checkout(self):
+    def test_invalid_checkout(self):
         self.approve(self.project)
-        self.configure(self.local)
-        self.check(f'gh pr merge {URL} {PIN}', 2, f'No configured checkout for example/project in {self.config}')
+        valid = self.env['CHECKOUT']
+        for value in ('junk', '{}', '{"reason":"watch_only",' + valid[1:],
+                      *(json.dumps(dict(json.loads(valid), **change)) for change in (
+                          dict(extra=True), dict(reason='watch_only'), dict(reason='unknown'), dict(reason=[]),
+                          dict(checkout=None), dict(checkout=True), dict(checkout='../project')))):
+            with self.subTest(value=value):
+                self.env['CHECKOUT'] = value
+                self.check(f'{MERGE} {PIN}', 2, 'task docket:install')
 
-    def test_duplicate_checkout(self):
+    def test_failed_checkout(self):
         self.approve(self.project)
-        other = self.checkout('other', 'https://github.com/example/project')
-        self.configure(self.local, self.project, other)
-        self.check(f'gh pr merge {URL} {PIN}', 2, f'Multiple configured checkouts for example/project in {self.config}')
+        for failure in ('old', 'slow'):
+            self.env['LOOKUP'] = failure
+            self.check(f'{MERGE} {PIN}', 2, 'task docket:install')
 
     def test_wrong_record(self):
         self.approve(self.local)
@@ -180,12 +198,11 @@ echo '{"url":"https://github.com/example/local"}'
 
     def test_implicit_repo(self):
         self.env['PR_URL'] = URL.replace('project', 'local')
+        self.env['CHECKOUT'] = json.dumps(dict(reason='tracked', checkout=str(self.local)))
         self.approve(self.local, self.env['PR_URL'])
         self.check(f'gh pr merge 42 {PIN}', 0)
-        self.configure(self.project)
-        with self.config.open('a') as config:
-            config.write('\nwatch = ' + json.dumps([str(self.local)]))
-        self.check(f'gh pr merge 42 {PIN}', 2, 'No configured checkout')
+        self.env['CHECKOUT'] = json.dumps(dict(reason='watch_only', checkout=None))
+        self.check(f'gh pr merge 42 {PIN}', 2, 'watch_only')
 
     def test_quoted_data(self):
         for cmd in ('docket new title --body', 'docket note dot-123', 'echo'):
