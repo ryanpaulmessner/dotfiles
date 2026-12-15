@@ -72,6 +72,100 @@ esac''')
         for text in ('demo-1', 'demo-2', 'demo-3'):
             self.assertIn(text, reason)
 
+    def global_session(self, terminal='test'):
+        self.env.update(HC_TERMINAL_ID=terminal, XDG_STATE_HOME=str(self.home / 'state'),
+                        LABELS=json.dumps(dict(labels=dict(role='global-coordinator'))),
+                        ROUTES=json.dumps({str(self.repo): dict(source='covered', global_address=terminal)}))
+
+    def test_global_blocks_once_per_stalled_set(self):
+        self.global_session()
+        self.assertIn('demo-1', self.stop()[0])
+        self.assertEqual(self.stop(), ('', ''))
+        self.fixture('stalled', 'stalled')
+        self.assertIn('demo-2', self.stop()[0])
+        self.assertEqual(self.stop(), ('', ''))
+
+    def test_global_changed_hold_or_report_not_age(self):
+        self.global_session()
+        self.state(hold=True, report=True)
+        self.assertIn('95 minutes', self.stop()[0])
+        path = self.repo / 'state.json'
+        for old, new, changed in [('95', '96', False), ('logs', 'feedback', True),
+                                  ('report.md', 'another.md', True)]:
+            path.write_text(path.read_text().replace(old, new))
+            if changed:
+                self.assertIn(new, self.stop()[0])
+            self.assertEqual(self.stop(), ('', ''))
+
+    def test_global_empty_resets_notice(self):
+        self.global_session()
+        self.assertIn('demo-1', self.stop()[0])
+        self.fixture()
+        self.assertEqual(self.stop(), ('', ''))
+        self.fixture('stalled')
+        self.assertIn('demo-1', self.stop()[0])
+
+    def test_global_partial_probe_preserves_notice(self):
+        self.global_session()
+        self.state(report=True)
+        self.assertIn('demo-3', self.stop()[0])
+        self.state(code=2)
+        out, err = self.stop()
+        self.assertIn('demo-1', out)
+        self.assertIn('go-state', err)
+        self.state(report=True)
+        self.assertEqual(self.stop(), ('', ''))
+
+    def test_global_malformed_stalled_ids_preserve_notice(self):
+        self.global_session()
+        self.assertIn('demo-1', self.stop()[0])
+        self.fixture('stalled', 'stalled')
+        path = self.repo / 'stalled.json'
+        data = json.loads(path.read_text())
+        data['tickets'][1]['id'] = None
+        path.write_text(json.dumps(data))
+        self.assertIn('unavailable', self.stop()[1])
+        self.fixture('stalled')
+        self.assertEqual(self.stop(), ('', ''))
+
+    def test_global_notice_distinguishes_same_named_repos(self):
+        self.global_session()
+        self.assertIn('demo-1', self.stop()[0])
+        other = self.home / 'other/demo'
+        other.parent.mkdir()
+        self.repo.rename(other)
+        self.repo = other
+        self.global_session()
+        self.assertIn('demo-1', self.stop()[0])
+        self.assertEqual(self.stop(), ('', ''))
+
+    def test_global_notice_per_terminal(self):
+        for terminal in ('test', 'other'):
+            self.global_session(terminal)
+            self.assertIn('demo-1', self.stop()[0])
+        self.global_session()
+        self.assertEqual(self.stop(), ('', ''))
+
+    def test_global_corrupt_state_replaced(self):
+        self.global_session()
+        self.assertIn('demo-1', self.stop()[0])
+        saved, = (self.home / 'state/claude-hooks/stalled-go').iterdir()
+        saved.write_bytes(b'\xff')
+        self.assertIn('demo-1', self.stop()[0])
+        self.assertEqual(self.stop(), ('', ''))
+
+    def test_global_unwritable_state_retries_then_recovers(self):
+        self.global_session()
+        state = self.home / 'state'
+        state.touch()
+        out, err = self.stop()
+        self.assertIn('demo-1', out)
+        self.assertIn('state unavailable', err)
+        self.assertEqual(self.stop(stop_hook_active=True), ('', ''))
+        state.unlink()
+        self.assertIn('demo-1', self.stop()[0])
+        self.assertEqual(self.stop(), ('', ''))
+
     def test_global_dispatch(self):
         self.fixture()
         self.state(hold=True, report=True)
@@ -160,10 +254,11 @@ esac''')
             self.env['LABELS'] = json.dumps(dict(labels=labels))
             self.assertEqual(self.stop(), ('', ''))
 
-    def test_labelled_repo(self):
+    def test_labelled_repo_blocks_every_stop(self):
         self.config.unlink()
         self.env['LABELS'] = json.dumps(dict(labels=dict(role='coordinator')))
-        self.assertIn('demo-1', self.stop()[0])
+        for _ in range(2):
+            self.assertIn('demo-1', self.stop()[0])
 
     def test_global_fallback_only(self):
         self.env['LABELS'] = json.dumps(dict(labels=dict(role='global-coordinator')))
