@@ -19,10 +19,10 @@ Only the owner approves a merge by selecting **Approve** for that PR on docket's
 Agents never ask for merge approval. Get the full SHA with `gh pr view <number> --repo <owner/name> --json headRefOid`.
 After approval, run `gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>` alone. Never use `--auto`.
 
-The hook checks that the PR is open and reads `docket question ls --json` in the checkout matching the GitHub
-origin for `--repo` or the PR URL. Without either, it uses the working directory. An answered `confirm` must list
-the exact PR URL as evidence and have `answer: "accept"`. Its last history entry must accept the current head.
-A changed or unrecorded head needs fresh approval.
+The hook runs `docket pull show URL --json` in the one checkout in docket's `repos` whose GitHub origin
+matches the PR. Watch-only repos cannot merge. Docket checks that the PR is open and the owner approved
+its current head. The hook accepts only a successful version 1 response for the exact URL and pinned SHA
+with `approved: true` and `reason: owner_approved`. A changed or unrecorded head needs fresh approval.
 
 Use a literal URL or number. For a number without `--repo`, the hook asks `gh repo view --json url` for the repo.
 If lookup fails, supply the full URL. Branch names, implicit targets and ambiguous commands are blocked.

@@ -99,8 +99,10 @@ Wait for the owner to select **Approve** for the current head on docket's **Pull
 merge approval. A changed or unrecorded head needs fresh approval. Get the full SHA with
 `gh pr view <number> --repo <owner/name> --json headRefOid`. Run
 `gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>` alone from any directory. Never use `--auto`.
-A repo flag or GitHub PR URL must match the GitHub `origin` of exactly one checkout in docket's `repos`.
-Without either, the hook uses the working directory. The merge and removal checks share one shfmt walk:
+The hook matches the GitHub `origin` of exactly one checkout in docket's `repos`. Without a repo flag or PR URL,
+it resolves the repo with `gh repo view` in the working directory. Only `docket pull show URL --json` in the
+matched checkout can confirm owner approval for the exact URL and pin. Watch-only repos cannot merge.
+The merge and removal checks share one shfmt walk:
 quoted ticket text is data, but a merge inside a shell string is refused.
 
 For other decisions, use `docket question new`. Don't pass `--owner`, write approvals directly or drive owner

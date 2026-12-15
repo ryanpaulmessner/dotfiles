@@ -12,6 +12,7 @@ HOOK = Path(__file__).resolve().with_name('block-dangerous-shell.sh')
 URL = 'https://github.com/example/project/pull/42'
 HEAD = 'a' * 40
 MOVED = 'b' * 40
+APPROVED = dict(version=1, pull=URL, head=HEAD, approved=True, reason='owner_approved')
 PIN = f'--match-head-commit {HEAD}'
 MERGE = 'gh pr merge 42 --merge --repo example/project'
 
@@ -33,25 +34,27 @@ class MergeApproval(unittest.TestCase):
         self.switch.parent.mkdir(parents=True)
         self.switch.touch()
         docket = self.home / 'docket'
-        docket.write_text('#!/bin/sh\n[ "$*" = "question ls --json" ] || exit 1\ncat questions.json\n')
+        docket.write_text('''#!/bin/sh
+[ "$#" = 4 ] && [ "$*" = "pull show $PR_URL --json" ] || exit 1
+[ -z "$GIT_TEST_SENTINEL" ] || exit 1
+cat pull.json || exit 1
+case "$MODE" in
+    timeout) exec sleep 10 ;;
+    fail) exit 1 ;;
+    error) echo unavailable >&2; exit 1 ;;
+esac
+''')
         docket.chmod(0o755)
         gh = self.home / 'gh'
         self.env['PR_URL'] = URL
-        self.env['PR_JSON'] = json.dumps(dict(headRefOid=HEAD, state='OPEN'))
         gh.write_text('''#!/bin/sh
-case "$*" in
-    "repo view --json url") echo '{"url":"https://github.com/example/local"}' ;;
-    "pr view $PR_URL --json headRefOid,state")
-        [ "$PR_MODE" != timeout ] || exec sleep 10
-        printf '%s\\n' "$PR_JSON"
-        [ "$PR_MODE" != fail ] ;;
-    *) exit 1 ;;
-esac
+[ "$*" = "repo view --json url" ] || exit 1
+echo '{"url":"https://github.com/example/local"}'
 ''')
         gh.chmod(0o755)
         self.local = self.checkout('local', 'https://github.com/example/local.git')
         self.project = self.checkout('project', 'git@github.com:example/project.git')
-        self.questions = self.project / 'questions.json'
+        self.output = self.project / 'pull.json'
         self.config = self.home / 'xdg/docket/config.toml'
         self.config.parent.mkdir(parents=True)
         self.configure(self.local, self.project)
@@ -61,16 +64,14 @@ esac
         path.mkdir()
         subprocess.run(['git', '-C', path, 'init', '-q'], env=self.env, check=True)
         subprocess.run(['git', '-C', path, 'remote', 'add', 'origin', remote], env=self.env, check=True)
-        (path / 'questions.json').write_text('[]')
+        (path / 'pull.json').write_text(json.dumps(dict(APPROVED, approved=False, reason='missing')))
         return path
 
     def configure(self, *paths):
         self.config.write_text('repos = ' + json.dumps(list(map(str, paths))))
 
     def approve(self, path, url=URL):
-        (path / 'questions.json').write_text(json.dumps([dict(kind='confirm', status='answered',
-                                                              answer='accept', evidence=[url],
-                                                              history=[dict(action='accept', head=HEAD)])]))
+        (path / 'pull.json').write_text(json.dumps(dict(APPROVED, pull=url)))
 
     def check(self, command, code, reason=''):
         result = subprocess.run([HOOK], cwd=self.local, text=True, capture_output=True,
@@ -85,38 +86,41 @@ esac
             self.assertIn("Only the owner can approve this PR by selecting Approve on docket's Pull requests screen. "
                           "Do not ask for approval.", result.stderr)
 
-    def test_moved_head(self):
-        self.approve(self.project)
-        self.env['PR_JSON'] = json.dumps(dict(headRefOid=MOVED, state='OPEN'))
-        for pin in (HEAD, MOVED):
-            self.check(f'{MERGE} --match-head-commit {pin}', 2, 'approve again')
+    def test_invalid_fields(self):
+        for change in (dict(approved=False), dict(approved=1), dict(head=MOVED), dict(head=None),
+                       dict(head=HEAD.upper()), dict(pull=URL + '1'), dict(reason='other'),
+                       dict(version=True), dict(version=1.0), dict(version=2), dict(version='1'),
+                       dict(extra=True)):
+            with self.subTest(change=change):
+                self.output.write_text(json.dumps(dict(APPROVED, **change)))
+                self.check(f'{MERGE} {PIN}', 2, URL)
 
-    def test_history(self):
-        accepted = dict(action='accept', head=HEAD)
-        for history in (None, [], [dict(action='accept')], [accepted, dict(action='reject', head=HEAD)],
-                        [accepted, None], [accepted, dict(action='accept', head=MOVED)]):
-            with self.subTest(history=history):
-                question = dict(kind='confirm', status='answered', answer='accept', evidence=[URL])
-                if history is not None:
-                    question['history'] = history
-                self.questions.write_text(json.dumps([question]))
-                self.check(f'{MERGE} {PIN}', 2, 'approve again')
-
-    def test_invalid_pr(self):
-        self.approve(self.project)
-        for value in ('junk', '[]', '{}', json.dumps(dict(state='OPEN', headRefOid='x' * 40)),
-                      json.dumps(dict(headRefOid=HEAD)), json.dumps(dict(state='CLOSED', headRefOid=HEAD)),
-                      json.dumps(dict(state='MERGED', headRefOid=HEAD))):
+    def test_invalid_output(self):
+        valid = json.dumps(APPROVED)
+        for value in ('', '[]', 'junk', valid[:-1], valid + ' text', valid + '\n' + valid,
+                      '{"approved": false, ' + valid[1:], json.dumps(dict(approved=True, verdict=APPROVED)),
+                      json.dumps({k: v for k, v in APPROVED.items() if k != 'head'})):
             with self.subTest(value=value):
-                self.env['PR_JSON'] = value
+                self.output.write_text(value)
                 self.check(f'{MERGE} {PIN}', 2, URL)
 
     def test_failed_read(self):
         self.approve(self.project)
-        for mode in ('fail', 'timeout'):
+        for mode in ('fail', 'error', 'timeout'):
             with self.subTest(mode=mode):
-                self.env['PR_MODE'] = mode
-                self.check(f'{MERGE} {PIN}', 2, f'Could not read {URL}')
+                self.env['MODE'] = mode
+                self.check(f'{MERGE} {PIN}', 2, 'Check docket pull show')
+
+    def test_missing_docket(self):
+        tools = self.home / 'tools'
+        tools.mkdir()
+        for name in ('bash', 'cat', 'dirname', 'git', 'grep', 'jq', 'python3'):
+            (tools / name).symlink_to(shutil.which(name))
+        parser = tools / 'shfmt'
+        parser.write_text('#!/bin/sh\nPATH="$ORIGINAL_PATH" exec shfmt "$@"\n')
+        parser.chmod(0o755)
+        self.env.update(PATH=str(tools), ORIGINAL_PATH=os.environ['PATH'])
+        self.check(f'{MERGE} {PIN}', 2, 'Check docket pull show')
 
     def test_pin(self):
         self.approve(self.project)
@@ -155,12 +159,8 @@ esac
         self.check(f'gh pr merge {URL} {PIN}', 2, f'Multiple configured checkouts for example/project in {self.config}')
 
     def test_wrong_record(self):
-        message = f'No approval on record for {URL}. Checked {self.project}'
-        self.check(f'gh pr merge {URL} {PIN}', 2, message)
-        self.approve(self.project, URL + '1')
-        self.check(f'gh pr merge {URL} {PIN}', 2, message)
         self.approve(self.local)
-        self.check(f'{MERGE} {PIN}', 2, message)
+        self.check(f'{MERGE} {PIN}', 2, 'No approval on record')
 
     def test_shared_walk(self):
         self.approve(self.project)
@@ -176,13 +176,16 @@ esac
         self.approve(self.project)
         self.check(f'gh pr merge {URL} {PIN}; gh pr merge 43 --repo example/project', 2, 'Require')
         self.env['PR_URL'] = URL + '1'
-        self.check(f'docket note dot-123 "$(gh pr merge {URL}1 {PIN})"', 2, 'No approval')
+        self.check(f'docket note dot-123 "$(gh pr merge {URL}1 {PIN})"', 2, 'Unexpected approval')
 
     def test_implicit_repo(self):
         self.env['PR_URL'] = URL.replace('project', 'local')
         self.approve(self.local, self.env['PR_URL'])
-        self.configure(self.project)
         self.check(f'gh pr merge 42 {PIN}', 0)
+        self.configure(self.project)
+        with self.config.open('a') as config:
+            config.write('\nwatch = ' + json.dumps([str(self.local)]))
+        self.check(f'gh pr merge 42 {PIN}', 2, 'No configured checkout')
 
     def test_quoted_data(self):
         for cmd in ('docket new title --body', 'docket note dot-123', 'echo'):
@@ -202,10 +205,6 @@ esac
                 self.check(command, 2, 'In the PR repository, run this command alone: '
                            'gh pr merge <number> --merge --repo <owner/name>')
 
-    def test_unreadable_approval_store(self):
-        self.questions.write_text('invalid')
-        self.check(f'gh pr merge {URL} {PIN}', 2, 'Could not read merge approvals')
-
     def test_joined_words_require_approval(self):
         for spelling in ("gh p'r' merge", "gh pr 'mer'ge", 'gh pr mer\\\nge',
                          'g"h" p\\r m"er"ge', 'g\\\nh pr merge'):
@@ -213,7 +212,8 @@ esac
                 self.check(f'{spelling} {URL} {PIN}', 2, f'No approval on record for {URL}.')
 
     def test_approved(self):
-        self.approve(self.project)
+        self.env['GIT_TEST_SENTINEL'] = 'inherited'
+        self.output.write_text(' ' + json.dumps(APPROVED, sort_keys=True) + '\n')
         self.check(f'{MERGE} {PIN}', 0)
         self.check(f"g'h' p'r' mer'ge' {URL} --match-head-commit={HEAD}", 0)
 
