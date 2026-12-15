@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 
 AGENTS = Path(__file__).resolve().parents[1] / 'agents'
@@ -21,6 +22,9 @@ def merge(hooks, fragment):
     # Own exact command strings, not whole matcher groups or script basenames.
     commands = {hook['command'] for groups in fragment.values()
                 for group in groups for hook in group['hooks']}
+    # Retire the three pre-launcher commands on re-registration.
+    commands.update(f'python3 -I "$HOME/.claude/hooks/{script}.py"'
+                    for script in ('block-file-write', 'recorded-asks', 'stalled-go'))
     changed = []
     for event in dict.fromkeys([*hooks, *fragment]):
         groups = hooks.get(event, [])
@@ -61,6 +65,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
+    probe = subprocess.run([AGENTS / 'claude-hooks/hook-python.sh', '--resolve'],
+                           stdout=subprocess.DEVNULL)
+    if probe.returncode:
+        raise SystemExit(probe.returncode)
     if SETTINGS.is_symlink():
         raise ValueError('refusing to replace a settings symlink')
     raw = SETTINGS.read_text(encoding='utf-8') if SETTINGS.exists() else ''

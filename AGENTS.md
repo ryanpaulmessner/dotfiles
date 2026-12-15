@@ -68,7 +68,11 @@ For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup
 
 `task dot:symlink` links the scripts but does not register them. `task claude:hooks` (also in install and sync)
 merges `agents/claude-hooks.json` into `~/.claude/settings.json`. It owns only the exact command strings in
-that fragment. `task doctor` checks for drift. Run these from the main checkout. Restart Claude Code after changes.
+that fragment and retires the three former `python3 -I` commands. `task doctor` checks for drift. Run these from
+the main checkout. Restart Claude Code after changes.
+
+Guards need Python 3.14 or newer. `hook-python.sh` checks `python3.14` first (Homebrew on macOS), then
+`python3` (Omarchy system Python). If neither works, run `task install` and `task doctor` from a human terminal.
 
 | Script | Claude Code | pi house-guard |
 | --- | --- | --- |

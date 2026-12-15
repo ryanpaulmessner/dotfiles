@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+python="$("$(dirname "$0")/hook-python.sh" --resolve)" || exit 2
 input="$(cat)"
 command="$(printf '%s' "$input" | jq -r '.tool_input.command // .tool_input.cmd // ""')"
 
@@ -10,7 +11,7 @@ block() {
 }
 
 [[ -z $command ]] && exit 0
-python3 -I "$(dirname "$0")/docket-owner.py" <<<"$input" 2>/dev/null || {
+"$python" -I "$(dirname "$0")/docket-owner.py" <<<"$input" 2>/dev/null || {
   status=$?
   if [[ $status == 4 ]]; then
     block "Approvals come only from the owner selecting Approve on docket's Pull requests screen. Do not ask for approval."
@@ -37,7 +38,7 @@ if grep -Eq '(^|[;&|[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:s
     esac
   done < <(grep -oE 'git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push[^;&|]*' <<<"$command")
   # In a repo that uses docket, the branch name carries its ticket id (question docket-q-e08a7bc3400bafb7).
-  if ! reason="$(python3 -I "$(dirname "$0")/branch-ticket.py" <<<"$input" 2>&1)"; then
+  if ! reason="$("$python" -I "$(dirname "$0")/branch-ticket.py" <<<"$input" 2>&1)"; then
     block "${reason:-could not check the branch name for a ticket id.}"
   fi
 fi
@@ -58,7 +59,7 @@ fi
 # are explicit and reviewable. /usr/bin/rm remains possible when the user really asked for removal.
 # Parse from the hook directory so mise/asdf finds the pinned shfmt even outside this repo.
 if ! reason="$(
-  python3 -I - "$0" 3<<<"$input" 2>&1 <<'PY'
+  "$python" -I - "$0" 3<<<"$input" 2>&1 <<'PY'
 import json
 import os
 from pathlib import Path

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+python="$("$(dirname "$0")/hook-python.sh" --resolve)" || exit 2
 input="$(cat)"
 command="$(printf '%s' "$input" | jq -r '.tool_input.command // .tool_input.cmd // ""')"
 cwd="$(printf '%s' "$input" | jq -r '.cwd // ""')"
@@ -9,7 +10,7 @@ cwd="$(printf '%s' "$input" | jq -r '.cwd // ""')"
 [[ -z $command ]] && exit 0
 
 if [[ $command == *git*commit* ]]; then
-  if ! reason="$(python3 -I "$(dirname "$0")/lint-approval.py" <<<"$input" 2>&1)"; then
+  if ! reason="$("$python" -I "$(dirname "$0")/lint-approval.py" <<<"$input" 2>&1)"; then
     printf 'BLOCKED: %s\n' "${reason:-could not check lint approval.}" >&2
     exit 2
   fi
@@ -23,7 +24,7 @@ fi
 # tool call's cwd. Checking the hook's own cwd instead let commits in other repos through unchecked.
 # Prints one line per commit: <dir><TAB><1 if -a/--all else 0>.
 targets="$(
-  CMD="$command" BASE="$cwd" python3 -I - <<'PY'
+  CMD="$command" BASE="$cwd" "$python" -I - <<'PY'
 import os, shlex
 cmd, base = os.environ["CMD"], os.environ["BASE"]
 def resolve(path, cur):
