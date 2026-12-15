@@ -23,7 +23,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$HOME/.claude/hooks/block-file-write.py\"",
+            "command": "\"$HOME/.claude/hooks/hook-python.sh\" \"$HOME/.claude/hooks/block-file-write.py\"",
             "timeout": 15,
             "onFailure": "block"
           }
@@ -33,8 +33,16 @@
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "python3 -I \"$HOME/.claude/hooks/recorded-asks.py\"", "timeout": 5 },
-          { "type": "command", "command": "python3 -I \"$HOME/.claude/hooks/stalled-go.py\"", "timeout": 15 }
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/hook-python.sh\" --stop \"$HOME/.claude/hooks/recorded-asks.py\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "\"$HOME/.claude/hooks/hook-python.sh\" --stop \"$HOME/.claude/hooks/stalled-go.py\"",
+            "timeout": 15
+          }
         ]
       }
     ]

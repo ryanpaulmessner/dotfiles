@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -26,6 +27,80 @@ class Registration(unittest.TestCase):
                              env=dict(os.environ, HOME=str(self.home)), text=True, capture_output=True)
         self.assertEqual(run.returncode == 0, success, run.stderr)
         return run.stdout
+
+    def old_python_env(self):
+        for tool in ('bash', 'dirname', 'cat', 'jq', 'shfmt', 'grep'):
+            (self.home / tool).symlink_to(shutil.which(tool))
+        python = self.home / 'python3'
+        python.write_text('#!/bin/sh\necho "Python 3.13.9"\n')
+        python.chmod(0o755)
+        return dict(HOME=str(self.home), PATH=str(self.home))
+
+    def assert_python_refusal(self, result, status=2):
+        self.assertEqual(result.returncode, status, result)
+        self.assertEqual(result.stdout, '')
+        self.assertRegex(result.stderr, r'^Guards need Python 3\.14.*task doctor.*\n$')
+
+    def test_registration_and_doctor_require_python(self):
+        env = self.old_python_env()
+        for args in ([], ['--check']):
+            result = subprocess.run([sys.executable, ROOT / 'scripts/claude-hooks.py', *args],
+                                    env=env, capture_output=True, text=True)
+            self.assert_python_refusal(result)
+            self.assertFalse(self.path.exists())
+
+    def test_doctor_with_missing_and_versioned_python(self):
+        env = self.old_python_env()
+        self.path.write_text(json.dumps(FRAGMENT))
+
+        def check():
+            return subprocess.run([self.link / 'hook-python.sh', ROOT / 'scripts/claude-hooks.py', '--check'],
+                                  env=env, capture_output=True, text=True)
+
+        self.assert_python_refusal(check())
+        python = self.home / 'python3'
+        old = python.rename(self.home / 'old')
+        self.assert_python_refusal(check())
+        old.rename(python)
+        versioned = self.home / 'python3.14'
+        versioned.write_text('#!/bin/sh\nif [ "$2" = --version ]; then echo "Python 3.14.0"; exit; fi\n'
+                             f'exec "{sys.executable}" "$@"\n')
+        versioned.chmod(0o755)
+        result = check()
+        self.assertEqual(result.returncode, 0, result)
+        self.assertEqual(result.stdout, 'Claude hooks: current\n')
+        versioned.replace(python)
+        self.assertEqual(check().returncode, 0)
+
+    def test_registered_hooks_without_supported_python(self):
+        env = self.old_python_env()
+        self.check_hook_statuses(env)
+        (self.home / 'python3').unlink()
+        self.check_hook_statuses(env)
+
+    def check_hook_statuses(self, env):
+        for event, groups in FRAGMENT['hooks'].items():
+            for group in groups:
+                tool = 'Bash' if group.get('matcher') == 'Bash' else 'Write'
+                payload = dict(hook_event_name=event, cwd=str(self.home), tool_name=tool,
+                               tool_input=dict(command='echo ok', file_path='note'))
+                for hook in group['hooks']:
+                    with self.subTest(command=hook['command']):
+                        result = subprocess.run(['/bin/sh', '-c', hook['command']], env=env,
+                                                input=json.dumps(payload), capture_output=True, text=True)
+                        self.assert_python_refusal(result, status=1 if event == 'Stop' else 2)
+
+    def test_migrate_only_old_python_commands(self):
+        foreign = {'type': 'command', 'command': 'python3 -I "other/block-file-write.py"'}
+        old = [{'type': 'command', 'command': f'python3 -I "$HOME/.claude/hooks/{script}.py"'}
+               for script in ('block-file-write', 'recorded-asks', 'stalled-go')]
+        before = {'PreToolUse': [{'hooks': [old[0], foreign]}], 'Stop': [{'hooks': old[1:]}]}
+        self.path.write_text(json.dumps({'hooks': before}))
+        self.invoke()
+        hooks = json.loads(self.path.read_text())['hooks']
+        self.assertEqual(hooks['PreToolUse'], [{'hooks': [foreign]}, *FRAGMENT['hooks']['PreToolUse']])
+        self.assertEqual(hooks['Stop'], FRAGMENT['hooks']['Stop'])
+        self.invoke('--check')
 
     def test_owner_settings(self):
         owner = {'tui': {'key': True}, 'theme': 'dark', 'autoMode': {}}
@@ -54,7 +129,7 @@ class Registration(unittest.TestCase):
     def test_file_tool_registration(self):
         self.invoke()
         groups = json.loads(self.path.read_text())['hooks']['PreToolUse']
-        command = 'python3 -I "$HOME/.claude/hooks/block-file-write.py"'
+        command = '"$HOME/.claude/hooks/hook-python.sh" "$HOME/.claude/hooks/block-file-write.py"'
         for name in ('Edit', 'Write', 'NotebookEdit', 'Bash', 'Read', 'MultiEdit', 'mcp__files__Write'):
             with self.subTest(name=name):
                 matches = [hook for group in groups if re.search(group['matcher'], name)
@@ -76,6 +151,7 @@ class Registration(unittest.TestCase):
 
     def test_missing_shfmt_blocks_registration_and_doctor(self):
         (self.home / 'jq').symlink_to(sys.executable)
+        (self.home / 'python3').symlink_to(sys.executable)
         for args in ([], ['--check']):
             if args:
                 self.path.write_text(json.dumps(FRAGMENT))

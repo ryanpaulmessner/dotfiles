@@ -93,7 +93,7 @@ tasks:
 
   claude:hooks:
     desc: Merge the tracked Claude Code hooks into user settings
-    cmd: python3 scripts/claude-hooks.py
+    cmd: agents/claude-hooks/hook-python.sh scripts/claude-hooks.py
 
   docket:install:
     desc: Install docket from DOCKET_DIR (defaults to ~/dev/utils/docket)
@@ -248,7 +248,7 @@ tasks:
           echo ""
 
           echo "Claude Code hooks"
-          if ! python3 scripts/claude-hooks.py --check; then
+          if ! agents/claude-hooks/hook-python.sh scripts/claude-hooks.py --check; then
             FAILURES=$((FAILURES + 1))
           fi
           echo ""

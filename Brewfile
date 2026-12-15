@@ -50,6 +50,9 @@ brew 'go-task'
 # image manipulation
 brew 'imagemagick'
 
+# Agent hooks
+brew 'python@3.14'
+
 # json querying + pretty printing
 brew 'jq'
 
