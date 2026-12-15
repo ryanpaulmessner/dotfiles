@@ -17,11 +17,20 @@ RUN_ALONE = ('Get the SHA: gh pr view <number> --repo <owner/name> --json headRe
              'gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>')
 
 
+def unique_object(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError('Duplicate JSON key.')
+    return obj
+
+
 def read_json(cwd, *args):
+    env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
     try:
-        return json.loads(subprocess.check_output(args, cwd=cwd, stdin=subprocess.DEVNULL,
-                                                  stderr=subprocess.DEVNULL, timeout=5))
-    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        output = subprocess.check_output(args, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                                         stderr=subprocess.DEVNULL, timeout=5)
+        return json.loads(output.decode('utf-8'), object_pairs_hook=unique_object)
+    except (OSError, subprocess.SubprocessError, ValueError, RecursionError) as error:
         raise ValueError(f"{' '.join(args)} failed or returned invalid JSON ({error}).") from error
 
 
@@ -61,46 +70,19 @@ def checkout(repo):
     return matches[0]
 
 
-def require_approval(url, cwd, pin=None):
+def require_approval(url, cwd, pin):
     try:
-        pr = read_json(cwd, 'gh', 'pr', 'view', url, '--json', 'headRefOid,state')
+        record = read_json(cwd, 'docket', 'pull', 'show', url, '--json')
     except ValueError:
-        refuse(f'Could not read {url}. Check gh authentication and connectivity, then retry.')
-    head = pr.get('headRefOid') if isinstance(pr, dict) else None
-    if not isinstance(head, str) or not re.fullmatch('[0-9a-f]{40}', head):
-        refuse(f'Invalid head for {url}. Check gh pr view and retry.')
-    if pr.get('state') != 'OPEN':
-        refuse(f'Cannot confirm {url} is OPEN. Check the PR state before retrying.')
-    require_record(url, head, cwd)
-    if pin is not None and pin != head:
-        refuse(f'Wrong head pin for {url}. Use the current head {head}.')
+        refuse(f'Could not read approval for {url}. Check docket pull show {url} --json in {cwd} and retry.')
 
-
-def require_record(url, head, cwd):
-    try:
-        questions = read_json(cwd, 'docket', 'question', 'ls', '--json')
-        if not isinstance(questions, list) or not all(isinstance(q, dict) for q in questions):
-            raise ValueError('Invalid approval list.')
-    except ValueError:
-        refuse(f'Could not read merge approvals for {url}. Check docket in {cwd} and retry.')
-
-    reason = 'No approval on record'
-    for q in questions:
-        if not (q.get('kind') == 'confirm' and q.get('status') == 'answered'
-                and q.get('answer') == 'accept' and isinstance(q.get('evidence'), list)
-                and url in q['evidence']):
-            continue
-        history = q.get('history')
-        last = history[-1] if isinstance(history, list) and history else None
-        if not isinstance(last, dict) or not last.get('head'):
-            reason = 'No recorded head on the approval'
-        elif last.get('action') != 'accept':
-            reason = 'No final acceptance in the approval history'
-        elif last['head'] != head:
-            reason = 'The approved head differs from the current head'
-        else:
-            return
-    refuse(f'{reason} for {url}. Checked {cwd}. The owner must approve again on the Pull requests screen.')
+    if (not isinstance(record, dict) or set(record) != {'version', 'pull', 'head', 'approved', 'reason'}
+            or type(record['version']) is not int or record['version'] != 1 or record['pull'] != url):
+        refuse(f'Unexpected approval response for {url}. Check the installed docket version and PR URL.')
+    if record['approved'] is not True or record['reason'] != 'owner_approved':
+        refuse(f'No approval on record for {url}. Wait for owner approval of the current head.')
+    if record['head'] != pin:
+        refuse(f'Wrong head pin for {url}. Check the current head and retry with a fresh pin.')
 
 
 def target(args, cwd):
@@ -151,7 +133,7 @@ def target(args, cwd):
         url = result.get('url') if isinstance(result, dict) else None
         if not isinstance(url, str) or not re.fullmatch(rf'https://github\.com/{REPO}', url):
             raise ValueError('Cannot identify repository. Specify the GitHub pull request URL.')
-        return f'{url}/pull/{selector}', cwd, pin
+        repo = url.removeprefix('https://github.com/')
     return f'https://github.com/{repo}/pull/{selector}', checkout(repo), pin
 
 
