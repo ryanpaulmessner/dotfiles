@@ -8,7 +8,6 @@ import subprocess
 import sys
 
 REPO = r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+"
-REMOTE = rf'(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)({REPO})/?'
 PR = rf"https://github\.com/({REPO})/pull/([1-9][0-9]*)"
 APPROVAL = ("Only the owner can approve this PR by selecting Approve on docket's Pull requests screen. "
             "Do not ask for approval.")
@@ -24,50 +23,34 @@ def unique_object(pairs):
     return obj
 
 
-def read_json(cwd, *args):
+def read_json(cwd, *args, timeout=5):
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+    if args[0] == 'docket':
+        for key in ('XDG_CONFIG_HOME', 'XDG_DATA_HOME'):
+            if not Path(env.get(key, '')).is_absolute():
+                env.pop(key, None)
     try:
         output = subprocess.check_output(args, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
-                                         stderr=subprocess.DEVNULL, timeout=5)
+                                         stderr=subprocess.DEVNULL, timeout=timeout)
         return json.loads(output.decode('utf-8'), object_pairs_hook=unique_object)
     except (OSError, subprocess.SubprocessError, ValueError, RecursionError) as error:
         raise ValueError(f"{' '.join(args)} failed or returned invalid JSON ({error}).") from error
 
 
-def checkout(repo):
-    import tomllib
-    home = Path(os.getenv('XDG_CONFIG_HOME', ''))
-    config = (home if home.is_absolute() else Path.home() / '.config') / 'docket/config.toml'
+def checkout(url, cwd):
+    failure = f'Check docket pull checkout {url} --json and run task docket:install if outdated.'
     try:
-        with config.open('rb') as file:
-            repos = tomllib.load(file)['repos']
-        if not isinstance(repos, list):
-            raise ValueError
-        paths = {Path(p).expanduser() for p in repos}
-        if not all(path.is_absolute() for path in paths):
-            raise ValueError
-        paths = {path.resolve() for path in paths}
-    except (OSError, KeyError, TypeError, ValueError, RuntimeError):
-        refuse(f'Could not read configured checkouts from {config} for {repo}. Check the repos list.')
-
-    matches = []
-    env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
-    for path in paths:
-        if not (path / '.git').exists():
-            continue
-        try:
-            result = subprocess.run(['git', '-C', path, 'remote', 'get-url', 'origin'], env=env,
-                                    stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                    stderr=subprocess.DEVNULL, timeout=3, text=True)
-        except (OSError, subprocess.SubprocessError, UnicodeError):
-            refuse(f'Could not check GitHub origin at {path} from {config}. Verify the remote.')
-        remote = re.fullmatch(REMOTE, result.stdout.strip(), re.IGNORECASE)
-        if result.returncode == 0 and remote and remote[1].lower().removesuffix('.git') == repo.lower():
-            matches.append(path)
-    if len(matches) != 1:
-        count = 'Multiple configured checkouts' if matches else 'No configured checkout'
-        refuse(f'{count} for {repo} in {config} (GitHub origin). Configure exactly one checkout.')
-    return matches[0]
+        result = read_json(cwd, 'docket', 'pull', 'checkout', url, '--json', timeout=2)
+    except ValueError:
+        refuse(failure)
+    if not isinstance(result, dict) or set(result) != {'checkout', 'reason'}:
+        refuse(failure)
+    path, reason = result['checkout'], result['reason']
+    if path is None and reason in ('watch_only', 'unconfigured', 'ambiguous', 'wrong_pull', 'unavailable'):
+        refuse(f'No tracked checkout for {url} ({reason}). Check docket repos and GitHub origins.')
+    if reason != 'tracked' or not isinstance(path, str) or '\0' in path or not Path(path).is_absolute():
+        refuse(failure)
+    return Path(path)
 
 
 def require_approval(url, cwd, pin):
@@ -124,7 +107,7 @@ def target(args, cwd):
     if match:
         if repo and repo.lower() != match[1].lower():
             raise ValueError('Repository flag conflicts with pull request URL.')
-        return selector, checkout(match[1]), pin
+        return selector, checkout(selector, cwd), pin
     if not re.fullmatch('[1-9][0-9]*', selector or ''):
         raise ValueError('Cannot identify pull request. Specify its number or GitHub URL.')
     if not repo:
@@ -134,7 +117,8 @@ def target(args, cwd):
         if not isinstance(url, str) or not re.fullmatch(rf'https://github\.com/{REPO}', url):
             raise ValueError('Cannot identify repository. Specify the GitHub pull request URL.')
         repo = url.removeprefix('https://github.com/')
-    return f'https://github.com/{repo}/pull/{selector}', checkout(repo), pin
+    url = f'https://github.com/{repo}/pull/{selector}'
+    return url, checkout(url, cwd), pin
 
 
 def refuse(reason):

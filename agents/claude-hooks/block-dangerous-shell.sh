@@ -16,6 +16,9 @@ block() {
   if [[ $status == 4 ]]; then
     block "Approvals come only from the owner selecting Approve on docket's Pull requests screen. Do not ask for approval."
   fi
+  if [[ $status == 5 ]]; then
+    block 'Check docket guard paths --json and run task docket:install if outdated.'
+  fi
   if [[ $status == 3 ]]; then
     block 'The guard could not tell where this script writes. Write the file with the file tool or split the command so the destination is a literal path.'
   fi

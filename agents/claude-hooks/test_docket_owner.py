@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,13 +12,38 @@ HOOK = Path(__file__).resolve().with_name('block-dangerous-shell.sh')
 GO = 'docket go demo-1 --owner'
 
 
+def stub_paths(home, env):
+    env.update(PATH=f'{home}:{env["PATH"]}', FACTS=json.dumps(dict(
+        git_common=['docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit',
+                    'docket/migrated', 'docket/kept', 'docket/future'],
+        checkout=['questions', 'steps', 'decisions'],
+        data=['approvals', 'pulls', 'remote', 'requests.json', 'sent-back', 'future'],
+        config=str(Path(env.get('XDG_CONFIG_HOME', home / '.config')) / 'docket/config.toml'), data_root='DATA_ROOT',
+        owner_flags=['--owner', '--ryan', '--principal'], owner_commands=['build-limit', 'future act'],
+        owner_ui_send=['answer', 'go', 'ungo', 'confirm'])))
+    stub = home / 'docket'
+    stub.write_text('''#!/bin/sh
+[ "$*" = 'guard paths --json' ] && [ -z "$GIT_TEST_SENTINEL" ] || exit 1
+echo call >> "$HOME/queries"
+case "$FAILURE" in
+    slow) exec sleep 10 ;;
+    old) exit 2 ;;
+esac
+echo "$FACTS" | sed "s|DATA_ROOT|${XDG_DATA_HOME:-$HOME/.local/share}/docket|"
+''')
+    stub.chmod(0o755)
+
+
 class DocketOwner(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(tmp.cleanup)
         cls.home = Path(tmp.name)
-        cls.env = dict(HOME=tmp.name, PATH=os.environ['PATH'], XDG_RUNTIME_DIR=tmp.name)
+        cls.env = dict(HOME=tmp.name, PATH=os.environ['PATH'], XDG_RUNTIME_DIR=tmp.name,
+                       MISE_DATA_DIR=os.getenv('MISE_DATA_DIR', str(Path.home() / '.local/share/mise')),
+                       ASDF_DATA_DIR=os.getenv('ASDF_DATA_DIR', str(Path.home() / '.asdf')))
+        stub_paths(cls.home, cls.env)
         cls.repo = cls.home / 'configured'
         cls.other = cls.home / 'scratch'
         cls.link = cls.home / 'linked'
@@ -38,6 +64,123 @@ class DocketOwner(unittest.TestCase):
             self.assertEqual(result.returncode, code, result.stderr)
             if code:
                 self.assertIn(refusal, result.stderr)
+
+    def test_inventory_only_records(self):
+        for path in ('.git/docket/future/a', 'decisions/a', '~/.local/share/docket/future/a',
+                     '$XDG_DATA_HOME/docket/requests.json', '.git/docket/kept'):
+            self.check(f'touch {path}')
+        self.check('touch src/decisions/a', 0)
+        self.check('touch decisions/a', 0, self.other)
+        self.check('touch ~/.local/share/docket/remote/a', cwd=self.other)
+
+    def test_inventory_only_owner_actions(self):
+        for command in ('docket ui send confirm', 'docket future act --principal',
+                        'docket unknown --principal=true', 'sh -c "docket ui send confirm"'):
+            self.check(command)
+        self.check('docket future act', 0)
+
+    def test_missing_legacy_protections_use_minimum(self):
+        for command, key in (('touch .git/docket/go', 'git_common'), ('touch questions/a', 'checkout'),
+                             ('docket unknown --owner', 'owner_flags'), ('docket ui send go', 'owner_ui_send'),
+                             ('docket build-limit 3 --owner', 'owner_commands')):
+            facts = json.loads(self.env['FACTS'])
+            facts[key] = []
+            env = dict(self.env, FACTS=json.dumps(facts))
+            if command.startswith('docket '):
+                self.check(command, env=env, refusal='task docket:install')
+            else:
+                self.check(command, env=env)
+
+    def test_data_alias_and_custom_root(self):
+        data = self.home / 'custom-data'
+        alias = self.other / 'records'
+        alias.symlink_to(data / 'docket/sent-back')
+        env = dict(self.env, XDG_DATA_HOME=str(data))
+        self.check('touch records/a', cwd=self.other, env=env)
+        self.check('touch ~/.local/share/docket/sent-back/a', 0, env=env)
+        self.check('touch "$XDG_DATA_HOME/docket/sent-back/a"', env=env)
+
+    def test_lazy_single_query(self):
+        calls = self.home / 'queries'
+        calls.write_text('')
+        self.check('echo ok', 0)
+        self.assertEqual(calls.read_text(), '')
+        self.check('touch a b; docket ready; sh -c "touch c"', 0, env=dict(self.env, GIT_TEST_SENTINEL='1'))
+        self.assertEqual(calls.read_text(), 'call\n')
+
+    def test_missing_docket(self):
+        tools = self.home / 'tools'
+        tools.mkdir()
+        for name in ('bash', 'cat', 'dirname', 'jq', 'python3'):
+            (tools / name).symlink_to(shutil.which(name))
+        env = dict(self.env, PATH=str(tools))
+        self.check('touch ordinary', 0, env=env)
+        self.check('docket ready', env=env, refusal='task docket:install')
+
+    def test_failed_paths_query(self):
+        for failure in ('old', 'slow'):
+            env = dict(self.env, FAILURE=failure)
+            self.check('docket ready', env=env, refusal='task docket:install')
+            self.check('mkdir work', 0, cwd=self.other, env=env)
+
+    def test_fallback_shell_writes(self):
+        env = dict(self.env, FAILURE='old')
+        self.check('touch .git/docket/hold/ticket', env=env)
+        self.check('touch ~/.local/share/docket/pulls/a', 0, env=env)
+        self.check('touch .git/docket/hold/ticket', 0, self.other, env=env)
+        self.check('touch .git/docket/approvals/a', env=env, refusal='Do not ask for approval.')
+
+    def test_fallback_docket_operands(self):
+        env = dict(self.env, FAILURE='old')
+        for command in ('cd /tmp/docket', 'gh pr list --repo org/docket', 'mkdir -p .git/docket',
+                        'git -C /tmp/docket status', 'echo docket', 'touch docket', 'command -v docket',
+                        'cp report /tmp/docket', 'printf x > docket', 'ls /tmp/docket'):
+            self.check(command, 0, env=env)
+        self.check('cd .git/docket && touch hold/ticket', env=env)
+
+    def test_fallback_docket_prose(self):
+        env = dict(self.env, FAILURE='old')
+        for command in ("cat <<'EOF'\ndocket ready\nuse docket here\nEOF", "echo 'try docket ready'",
+                        "echo 'try `docket ready`'", "echo '$(docket ready)'", "cat <<'EOF'\n`docket ready`\nEOF",
+                        'echo ok # try docket ready', 'DIR=/tmp/docket', 'nice -n 19 cargo test -p docket-cli',
+                        'command mise exec -- cargo install --path /tmp/docket'):
+            self.check(command, 0, env=env)
+        for command in ('(docket ready)', 'echo ok | docket ready', 'sh -c "docket ready"',
+                        'echo "$(docket ready)"', 'echo "`docket ready`"',
+                        "cat <<'EOF'\ndocket ready\nEOF\ndocket ready"):
+            self.check(command, env=env, refusal='task docket:install')
+
+    def test_ambiguous_docket_requires_parser(self):
+        parser = self.home / 'shfmt'
+        parser.write_text('#!/bin/sh\nexit 1\n')
+        parser.chmod(0o755)
+        self.addCleanup(parser.unlink)
+        self.check('echo ok # try docket ready', env=dict(self.env, FAILURE='old'), refusal='task docket:install')
+
+    def test_fallback_never_authorizes_docket(self):
+        env = dict(self.env, FAILURE='old')
+        for command in ('docket-cli ready', 'cargo run -p docket-cli -- ready', 'cargo run -pdocket-cli -- ready',
+                        'env X=y /bin/docket ready', 'command docket ready', 'mise exec -- docket ready',
+                        'echo x | xargs docket ready', 'cd /tmp/docket && docket ready', 'nice -n 19 docket ready',
+                        'unknown-wrapper docket ready', 'echo $(docket ready)', 'X=y docket ready',
+                        'dock\\\net ready', "command dock'et' ready", 'echo ok; dock\\\net ready',
+                        'cargo run --package=docket-cli -- ready', 'sh -c "docket ready"', '/bin/docket ready'):
+            self.check(command, env=env, refusal='task docket:install')
+        calls = self.home / 'queries'
+        calls.write_text('')
+        self.check('touch a b; docket ready', env=env, refusal='task docket:install')
+        self.assertEqual(calls.read_text(), 'call\n')
+        self.check('docket ready', 0)
+
+    def test_invalid_paths_response(self):
+        facts = json.loads(self.env['FACTS'])
+        for value in ('junk', '{}', '{"data": [],' + self.env['FACTS'][1:],
+                      *(json.dumps(dict(facts, **change)) for change in (
+                          dict(extra=True), dict(data=[1]), dict(config=False), dict(data_root='relative'),
+                          dict(checkout=['../escape']), dict(owner_flags='--owner'), dict(owner_commands=[None])))):
+            env = dict(self.env, FACTS=value)
+            self.check('touch ordinary', 0, env=env)
+            self.check('docket ready', env=env, refusal='task docket:install')
 
     def test_approval_writes(self):
         refusal = ("Approvals come only from the owner selecting Approve on docket's Pull requests screen. "

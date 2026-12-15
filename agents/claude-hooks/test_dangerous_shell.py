@@ -3,16 +3,33 @@
 
 import json
 import os
+from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 
+from test_docket_owner import stub_paths
+
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "block-dangerous-shell.sh")
+
+
+def setUpModule():
+    tmp = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(tmp.cleanup)
+    env = dict(HOME=tmp.name, PATH=os.environ['PATH'], XDG_RUNTIME_DIR=tmp.name,
+               XDG_CONFIG_HOME=tmp.name + '/.config', XDG_DATA_HOME=tmp.name + '/.local/share',
+               MISE_DATA_DIR=os.getenv('MISE_DATA_DIR', str(Path.home() / '.local/share/mise')),
+               ASDF_DATA_DIR=os.getenv('ASDF_DATA_DIR', str(Path.home() / '.asdf')))
+    stub_paths(Path(tmp.name), env)
+    HOOK_ENV.update(env)
+
+
+HOOK_ENV = {}
 
 
 def run(command):
     payload = json.dumps({"cwd": os.path.expanduser("~"), "tool_input": {"command": command}})
-    return subprocess.run(["bash", HOOK], input=payload, text=True, capture_output=True).returncode
+    return subprocess.run(["bash", HOOK], input=payload, env=HOOK_ENV, text=True, capture_output=True).returncode
 
 
 class RefusalText(unittest.TestCase):
@@ -21,7 +38,7 @@ class RefusalText(unittest.TestCase):
         unclear = ('The guard could not tell where this script writes. Write the file with the file tool '
                    'or split the command so the destination is a literal path.')
         with tempfile.TemporaryDirectory() as home:
-            env = dict(HOME=home, PATH=os.environ['PATH'], XDG_RUNTIME_DIR=home)
+            env = dict(HOOK_ENV, HOME=home, XDG_RUNTIME_DIR=home)
             for command, message in [
                 ("python -c \"open(dest, 'w').write('questions/q.md')\"", unclear),
                 ("python -c \"dest = '.git/docket/build-limit'; dest.unlink()\"", unclear),
@@ -45,7 +62,7 @@ class RefusalText(unittest.TestCase):
 class ClaudePlugins(unittest.TestCase):
     def assertOwnerOnly(self, command):
         payload = json.dumps({'tool_input': {'command': command}})
-        result = subprocess.run(['bash', HOOK], input=payload, text=True, capture_output=True)
+        result = subprocess.run(['bash', HOOK], input=payload, env=HOOK_ENV, text=True, capture_output=True)
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stderr, 'BLOCKED: leave Claude plugin installs to the owner, '
                          f'with no sessions open\nCommand: {command}\n')
@@ -119,7 +136,7 @@ class RemovalCommands(unittest.TestCase):
         ]:
             with self.subTest(command=command):
                 payload = json.dumps({'tool_input': {'command': command}})
-                result = subprocess.run(['bash', HOOK], input=payload, text=True, capture_output=True)
+                result = subprocess.run(['bash', HOOK], input=payload, env=HOOK_ENV, text=True, capture_output=True)
                 self.assertEqual(result.returncode, 2)
                 self.assertTrue(result.stderr.startswith(f'BLOCKED: {reason}'), result.stderr)
 

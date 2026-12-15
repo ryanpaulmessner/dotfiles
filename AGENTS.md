@@ -99,18 +99,21 @@ Wait for the owner to select **Approve** for the current head on docket's **Pull
 merge approval. A changed or unrecorded head needs fresh approval. Get the full SHA with
 `gh pr view <number> --repo <owner/name> --json headRefOid`. Run
 `gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>` alone from any directory. Never use `--auto`.
-The hook matches the GitHub `origin` of exactly one checkout in docket's `repos`. Without a repo flag or PR URL,
-it resolves the repo with `gh repo view` in the working directory. Only `docket pull show URL --json` in the
-matched checkout can confirm owner approval for the exact URL and pin. Watch-only repos cannot merge.
+Without a repo flag or PR URL, the hook resolves the repo with `gh repo view` in the working directory.
+`docket pull checkout URL --json` must return `tracked` and an absolute checkout path. Watch-only repos
+cannot merge. Only `docket pull show URL --json` in that checkout can confirm approval for the exact URL and pin.
 The merge and removal checks share one shfmt walk:
 quoted ticket text is data, but a merge inside a shell string is refused.
 
 For other decisions, use `docket question new`. Don't pass `--owner`, write approvals directly or drive owner
-controls in the running window. `agents/claude-hooks/docket-owner.py` checks literal shell commands against
-`repos` in the user's `docket/config.toml` (XDG config home). Linked worktrees share Git's common directory.
+controls in the running window. `agents/claude-hooks/docket-owner.py` reads record locations, owner flags
+and window actions from `docket guard paths --json` once when needed. Listed commands can have non-owner
+forms. Owner flags count even on unknown commands. Linked worktrees share Git's common directory.
 `block-file-write.py` calls `docket-owner.py`'s `file_write` with the destination, never the edit text.
-Both guards protect `docket/approvals/` and its contents in every Git common directory and under
-`$XDG_DATA_HOME` (default `~/.local/share`). Only the docket window writes approvals.
+Both guards protect Git records, checkout records and docket's data under `$XDG_DATA_HOME` (default
+`~/.local/share`). Only the docket window writes approvals. If `guard paths` fails, writes use the built-in
+protections and docket commands are refused. Merges still require both pull queries. For missing queries,
+run `task docket:install`.
 For owner tests use an unregistered Git repo and separate XDG config, data and runtime directories. Unknown targets
 are refused. This deters mistakes; it isn't proof of identity and doesn't cover arbitrary programs or MCP tools.
 
