@@ -1,9 +1,11 @@
 """Claude Stop hook: surface stalled tickets, stale holds and reports once per coordinator turn."""
+import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
+from tempfile import NamedTemporaryFile
 from time import monotonic
 
 sys.dont_write_bytecode = True
@@ -30,7 +32,32 @@ def remaining(deadline):
     return timeout
 
 
-def go_state(repo, prefix, timeout):
+def already_notified(terminal, findings):
+    state = Path(os.getenv('XDG_STATE_HOME', ''))
+    if not state.is_absolute():
+        state = Path.home() / '.local/state'
+    key = hashlib.sha256(os.fsencode(terminal)).hexdigest()
+    path = state / 'claude-hooks/stalled-go' / key
+    try:
+        if not findings:
+            path.unlink(missing_ok=True)
+            return False
+        digest = hashlib.sha256(json.dumps(sorted(findings)).encode()).digest()
+        if path.is_file(follow_symlinks=False):
+            with path.open('rb') as saved:
+                if saved.read(len(digest) + 1) == digest:
+                    return True
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=path.parent, delete_on_close=False) as temp:
+            temp.write(digest)
+            temp.close()
+            os.replace(temp.name, path)
+    except OSError:
+        print('Global Stop notice state unavailable.', file=sys.stderr)
+    return False
+
+
+def go_state(repo, timeout):
     script = Path.home() / '.claude/skills/dispatch/scripts/go-state.py'
     if not script.is_file():
         raise FileNotFoundError
@@ -51,8 +78,7 @@ def go_state(repo, prefix, timeout):
             raise ValueError
     if any(not isinstance(row['id'], str) or not row['id'] for row in holds + reports):
         raise ValueError
-    return ([f"{prefix}{h['id']} ({h['age_minutes']} minutes): {h['reason']}" for h in holds],
-            [f"{prefix}{r['id']}: {r['report']}" for r in reports])
+    return holds, reports
 
 
 def main():
@@ -72,6 +98,7 @@ def main():
     holds = []
     reports = []
     warnings = set()
+    findings = set()
     # Leave room for the Git and Herdr probes within the hook's 15 seconds.
     deadline = monotonic() + 11
     try:
@@ -86,20 +113,32 @@ def main():
             if result['skipped']:
                 warnings.add('docket skipped checks; the stalled list could not be trusted.')
             else:
-                stalled.extend([f"{prefix}{t['id']}: {t['title']}" for t in result['tickets']
-                                if t['accounted']['kind'] == 'stalled'])
+                tickets = [t for t in result['tickets'] if t['accounted']['kind'] == 'stalled']
+                if global_session:
+                    if any(not isinstance(t['id'], str) or not t['id'] for t in tickets):
+                        raise ValueError
+                    findings.update((str(repo), 'stalled', t['id']) for t in tickets)
+                stalled.extend([f"{prefix}{t['id']}: {t['title']}" for t in tickets])
         except (ValueError, KeyError, TypeError, TimeoutError):
             warnings.add('docket stalled check unavailable.')
         try:
-            repo_holds, repo_reports = go_state(repo, prefix, remaining(deadline))
-            holds.extend(repo_holds)
-            reports.extend(repo_reports)
+            repo_holds, repo_reports = go_state(repo, remaining(deadline))
+            for h in repo_holds:
+                holds.append(f"{prefix}{h['id']} ({h['age_minutes']} minutes): {h['reason']}")
+                # Elapsed time changes on every probe, not the identity of the hold.
+                findings.add((str(repo), 'hold', h['id'], h['reason']))
+            for r in repo_reports:
+                reports.append(f"{prefix}{r['id']}: {r['report']}")
+                findings.add((str(repo), 'report', r['id'], r['report']))
         except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, RuntimeError):
             warnings.add('go-state.py check unavailable.')
         if monotonic() >= deadline:
             break
     if warnings:
         print(' '.join(sorted(warnings)), file=sys.stderr)
+
+    if global_session and not warnings and monotonic() < deadline and already_notified(terminal, findings):
+        return
 
     sections = []
     if stalled:
