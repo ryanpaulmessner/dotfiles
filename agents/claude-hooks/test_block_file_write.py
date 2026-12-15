@@ -29,16 +29,39 @@ class FileWrite(unittest.TestCase):
                     ['-C', cls.repo, 'worktree', 'add', '-q', '--detach', cls.link]):
             subprocess.run(['git', *cmd], env=cls.env, check=True)
 
-    def check(self, name, code, **fields):
-        payload = {'hook_event_name': 'PreToolUse', 'cwd': str(self.repo),
+    def check(self, name, code, *, cwd=None, env=None, refusal='ask the owner through a docket question', **fields):
+        payload = {'hook_event_name': 'PreToolUse', 'cwd': str(cwd or self.repo),
                    'tool_name': name, 'tool_input': fields}
-        result = subprocess.run([sys.executable, '-I', HOOK], cwd=self.scratch, env=self.env, text=True,
+        result = subprocess.run([sys.executable, '-I', HOOK], cwd=self.scratch, env=env or self.env, text=True,
                                 capture_output=True, input=json.dumps(payload))
         self.assertEqual(result.returncode, code, result.stderr)
         if code:
-            self.assertIn('ask the owner through a docket question', result.stderr)
+            self.assertIn(refusal, result.stderr)
         else:
             self.assertEqual(result.stderr, '')
+
+    def test_approval_write(self):
+        self.check('Write', 2, file_path=str(self.repo / '.git/docket/approvals/o/r/1/abc.json'),
+                   content='', refusal="Approve on docket's Pull requests screen")
+
+    def test_approval_roots(self):
+        data = self.home / 'data'
+        custom = dict(self.env, XDG_DATA_HOME=str(data))
+        alias = self.link / 'alias'
+        alias.symlink_to(self.repo / '.git/docket/approvals')
+        for root, env in ((self.repo / '.git', self.env), (self.scratch / '.git', self.env),
+                          (self.home / '.local/share', self.env), (data, custom),
+                          (self.repo / '.git/worktrees/linked', self.env)):
+            folder = str(root / 'docket/approvals')
+            for name, key in (('Edit', 'file_path'), ('Write', 'file_path'), ('NotebookEdit', 'notebook_path')):
+                with self.subTest(root=root, name=name):
+                    self.check(name, 2, cwd=self.link, env=env, refusal="Approve on docket's Pull requests screen",
+                               **{key: folder + '/o/r/1/abc.json'})
+        for path in ('alias/a', '.git/docket/approvals', '../configured/.git/docket/approvals'):
+            self.check('Write', 2, cwd=self.link, file_path=path, refusal='Do not ask for approval.')
+        for path in ('~/.local/share/docket/approvals/a', '.git/docket/cache', 'src/approvals',
+                     'fixtures/docket/approvals/a', '.git/docket/approvals-old'):
+            self.check('Write', 0, env=custom, file_path=path, content='.git/docket/approvals')
 
     def test_notebook(self):
         self.check('NotebookEdit', 0, notebook_path='src/questions/demo.ipynb', new_source='x')

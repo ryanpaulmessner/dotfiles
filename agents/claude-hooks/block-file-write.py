@@ -7,7 +7,7 @@ import sys
 
 
 def check(payload):
-    file_write = runpy.run_path(str(Path(__file__).with_name('docket-owner.py')))['file_write']
+    owner = runpy.run_path(str(Path(__file__).with_name('docket-owner.py')))
     cwd = Path(payload['cwd'])
     tool = payload['tool_input']
     if payload['tool_name'] == 'NotebookEdit' and 'notebook_path' in tool:
@@ -17,7 +17,11 @@ def check(payload):
     if not raw or not cwd.is_absolute():
         raise ValueError
     path = cwd / Path(raw).expanduser()
-    file_write(path, cwd)
+    try:
+        owner['file_write'](path, cwd)
+    except owner['ApprovalWrite'] as error:
+        print(f'BLOCKED: {error}', file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == '__main__':

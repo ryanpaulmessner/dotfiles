@@ -103,7 +103,9 @@ For other decisions, use `docket question new`. Don't pass `--owner`, write appr
 controls in the running window. `agents/claude-hooks/docket-owner.py` checks literal shell commands against
 `repos` in the user's `docket/config.toml` (XDG config home). Linked worktrees share Git's common directory.
 `block-file-write.py` calls `docket-owner.py`'s `file_write` with the destination, never the edit text.
-For owner tests use an unregistered Git repo and separate XDG config and runtime directories. Unknown targets
+Both guards protect `docket/approvals/` and its contents in every Git common directory and under
+`$XDG_DATA_HOME` (default `~/.local/share`). Only the docket window writes approvals.
+For owner tests use an unregistered Git repo and separate XDG config, data and runtime directories. Unknown targets
 are refused. This deters mistakes; it isn't proof of identity and doesn't cover arbitrary programs or MCP tools.
 
 ## Claude Stop hook
