@@ -259,7 +259,7 @@ def inline_heredoc(match, quoted):
 def destinations(words):
     """Literal output operands. Do not mistake a protected input for a write."""
     for i, word in enumerate(words):
-        if re.fullmatch(r'&?>[>|]?', word) and i + 1 < len(words):
+        if re.fullmatch(r'[;&|()\n]*>[>|]?', word) and i + 1 < len(words):
             yield words[i + 1]
     for i, word in enumerate(words):
         name = os.path.basename(word)
@@ -267,9 +267,26 @@ def destinations(words):
         if not args:
             continue
         if name == 'cp':
-            yield args[-1]
-            if '-t' in args:
-                yield from args
+            # With -t the final operand is an input. Otherwise skip trailing
+            # flags and redirects when finding the destination.
+            destination = None
+            options = True
+            for j, arg in enumerate(args):
+                if options and arg == '--':
+                    options = False
+                    continue
+                if options and arg in ('-t', '--target-directory') and j + 1 < len(args):
+                    destination = args[j + 1]
+                    break
+                if options and arg.startswith(('-t', '--target-directory=')):
+                    destination = arg.removeprefix('--target-directory=').removeprefix('-t')
+                    break
+                if arg.isdecimal() and j + 1 < len(args) and args[j + 1].startswith(('>', '<')):
+                    continue
+                if not arg.startswith(('-', '>', '<', '&')) and not (j and re.fullmatch(r'[<>&|]+', args[j - 1])):
+                    destination = arg
+            if destination:
+                yield destination
         elif name in ('sed', 'perl', 'ruby'):
             if any(re.match(r'-[a-zA-Z]*i|--in-place', a) for a in args):
                 yield from args
@@ -311,11 +328,17 @@ def outputs(words, cwd):
             if target is not None:
                 # Even truncation can change the global builds setting.
                 yield target, 'builds ' + source
+            elif re.search(r'''\bdocket(?:/|['"]\s*[/,]\s*['"])approvals\b''', source):
+                raise ApprovalWrite
             elif mentions_record(source, cwd):
                 raise UnknownDestination
     for word in destinations(words):
         if word and not word.startswith('-'):
             yield word.removeprefix('of='), ' '.join(words)
+        elif word.startswith('--target-directory='):
+            yield word.split('=', 1)[1], ' '.join(words)
+        elif word.startswith('-t') and len(word) > 2:
+            yield word[2:], ' '.join(words)
 
 
 def require_scratch_parent(path):
@@ -326,13 +349,51 @@ def require_scratch_parent(path):
     require_scratch(parent)
 
 
+class ApprovalWrite(ValueError):
+    def __init__(self):
+        super().__init__("Approvals come only from the owner selecting Approve on docket's Pull requests screen. "
+                         "Do not ask for approval.")
+
+
+def data_home():
+    path = Path(os.getenv('XDG_DATA_HOME', ''))
+    return path if path.is_absolute() else Path.home() / '.local/share'
+
+
+def expand_home(word):
+    prefix, _, rest = word.partition('/')
+    if prefix in ('$HOME', '${HOME}', '~'):
+        return str(Path.home() / rest.lstrip('/'))
+    if prefix in ('$XDG_DATA_HOME', '${XDG_DATA_HOME}'):
+        return str(data_home() / rest.lstrip('/'))
+    return word
+
+
+def check_approval_path(path):
+    # Match the store, not source trees or fixtures named docket/approvals.
+    if 'approvals' not in path.parts:
+        return
+    for folder in (path, *path.parents):
+        if folder.name != 'approvals' or folder.parent.name != 'docket':
+            continue
+        root = folder.parent.parent
+        if root.name == '.git' or root == data_home() or root == data_home().resolve():
+            raise ApprovalWrite
+        # Bare and separate Git directories need not be named .git. Linked
+        # worktrees also have a private Git directory pointing at the common one.
+        if (root / 'HEAD').is_file() and (common(root) == root or (root / 'commondir').is_file()):
+            raise ApprovalWrite
+
+
 def file_write(path, cwd):
     """Check a file tool's destination without interpreting its contents as shell input."""
     path = Path(cwd) / path
     if not path.is_absolute():
         raise ValueError
+    check_approval_path(Path(os.path.normpath(path)))
     config = config_home() / 'docket/config.toml'
     resolved = Path(os.path.realpath(path, strict=os.path.ALLOW_MISSING))
+    check_approval_path(resolved)
     for target in {Path(os.path.normpath(path)), resolved}:
         if target == config or target == config.resolve():
             raise ValueError
@@ -347,6 +408,13 @@ def file_write(path, cwd):
 def writes(words, cwd):
     for word, text in outputs(words, cwd):
         context = os.path.normpath(word if word.startswith('/') else f'{cwd}/{word}')
+        candidate = Path(expand_home(word))
+        if cwd is not None:
+            candidate = cwd / candidate
+        if 'docket/approvals' in context and (not candidate.is_absolute() or '$' in str(candidate)):
+            raise ApprovalWrite
+        check_approval_path(Path(os.path.normpath(candidate)))
+        check_approval_path(candidate.resolve())
         record = checkout_record(context)
         legacy = '/tickets/' in context and re.search(r'\bgo\b', text)
         if not (record or legacy or STORE.search(context) or context.endswith('/docket/config.toml')):
@@ -363,10 +431,11 @@ def writes(words, cwd):
 def check(command, cwd):
     command = command.replace('\\\n', '')
     plain = command.translate(str.maketrans('', '', "'\"\\"))
-    if not any(key in f'{cwd}/{plain}' for key in ('docket', 'questions', 'steps', 'tickets')):
-        return
+    # Even a command with no record names may write through a symlink.
     # Recognize the standard common-dir idiom without running substitutions.
-    command = re.sub(r'\$\(git rev-parse (?:--path-format=absolute )?--git-common-dir\)', '.git', command)
+    command = re.sub(r'\$\(git rev-parse (?:--path-format=absolute )?--git-(?:common-)?dir\)', '.git', command)
+    command = re.sub(r'\$\(git rev-parse (?:--path-format=absolute )?--git-path ([\w./-]+)\)',
+                     r'.git/\1', command)
     quoted = {}
     if '<<' in command:
         command = HEREDOC.sub(lambda match: inline_heredoc(match, quoted), command)
@@ -394,7 +463,7 @@ def check(command, cwd):
             continue
         if words[:1] == ['cd']:
             try:
-                cwd = literal(words[-1], cwd) if len(words) > 1 else Path.home()
+                cwd = literal(expand_home(words[-1]), cwd) if len(words) > 1 else Path.home()
             except ValueError:
                 cwd = None
         for char in token:
@@ -417,6 +486,9 @@ def main():
     tool = payload.get('tool_input') or {}
     try:
         check(tool.get('command') or tool.get('cmd') or '', Path(payload.get('cwd') or os.getcwd()))
+    except ApprovalWrite as error:
+        print(error, file=sys.stderr)
+        return 4
     except UnknownDestination:
         return 3  # The shell wrapper supplies the recovery instructions.
     except (KeyError, ValueError, TypeError, RuntimeError, OSError, subprocess.SubprocessError):

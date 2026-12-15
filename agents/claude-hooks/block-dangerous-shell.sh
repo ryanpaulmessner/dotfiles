@@ -11,7 +11,11 @@ block() {
 
 [[ -z $command ]] && exit 0
 python3 -I "$(dirname "$0")/docket-owner.py" <<<"$input" 2>/dev/null || {
-  if [[ $? == 3 ]]; then
+  status=$?
+  if [[ $status == 4 ]]; then
+    block "Approvals come only from the owner selecting Approve on docket's Pull requests screen. Do not ask for approval."
+  fi
+  if [[ $status == 3 ]]; then
     block 'The guard could not tell where this script writes. Write the file with the file tool or split the command so the destination is a literal path.'
   fi
   block 'Owner action or unclear target: ask the owner through a docket question.'

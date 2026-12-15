@@ -30,14 +30,67 @@ class DocketOwner(unittest.TestCase):
                     ['-C', cls.repo, 'worktree', 'add', '-q', '--detach', cls.link]):
             subprocess.run(['git', *cmd], env=cls.env, check=True)
 
-    def check(self, command, code=2, cwd=None):
+    def check(self, command, code=2, cwd=None, *, env=None, refusal='ask the owner through a docket question'):
         with self.subTest(command=command, cwd=cwd):
             payload = {'cwd': str(cwd or self.repo), 'tool_input': {'command': command}}
-            result = subprocess.run([HOOK], cwd=self.home, env=self.env, text=True,
+            result = subprocess.run([HOOK], cwd=self.home, env=env or self.env, text=True,
                                     capture_output=True, input=json.dumps(payload))
             self.assertEqual(result.returncode, code, result.stderr)
             if code:
-                self.assertIn('ask the owner through a docket question', result.stderr)
+                self.assertIn(refusal, result.stderr)
+
+    def test_approval_writes(self):
+        refusal = ("Approvals come only from the owner selecting Approve on docket's Pull requests screen. "
+                   "Do not ask for approval.")
+        data = self.home / 'custom'
+        custom = dict(self.env, XDG_DATA_HOME=str(data))
+        for cwd in (self.repo, self.link):
+            for root, env in (('.git', self.env), (self.repo / '.git', self.env),
+                              ('~/.local/share', self.env), (data, custom)):
+                folder = f'{root}/docket/approvals'
+                path = f'{folder}/o/r/1/abc.json'
+                for cmd in (f'echo x > {path}', f'cp a {path}', f'mv a {path}', f'mv {path} a',
+                            f'ln -s a {path}', f'tee {path}', f'mkdir -p {folder}', f'touch {path}',
+                            f'/usr/bin/rm {path}'):
+                    self.check(cmd, cwd=cwd, env=env, refusal=refusal)
+        for cmd in ('touch ../configured/.git/docket/approvals',
+                    'touch $(git rev-parse --git-common-dir)/docket/approvals/a',
+                    'touch "$(git rev-parse --git-dir)/docket/approvals/a"',
+                    'touch "$XDG_DATA_HOME/docket/approvals/a"',
+                    'touch "${XDG_DATA_HOME}/docket/approvals/a"',
+                    'cd ../configured/.git/docket && touch approvals/a',
+                    'cp --target-directory=.git/docket/approvals a',
+                    'cp -- -test .git/docket/approvals/a',
+                    'true;> .git/docket/approvals/a',
+                    'touch $(git rev-parse --git-path docket/approvals)/a',
+                    'python3 -c \'open(".git/docket/approvals/a", "w")\'',
+                    f"python3 - <<'PY'\nPath('{data}/docket/approvals/a').touch()\nPY"):
+            self.check(cmd, cwd=self.link, env=custom, refusal=refusal)
+        self.check('touch .git/docket/approvals', cwd=self.other, refusal=refusal)
+        self.check('touch $HOME/.local/share/docket/approvals', refusal=refusal)
+        self.check('touch ~/.local/share/docket/approvals', 0, env=custom)
+
+    def test_approval_aliases(self):
+        refusal = 'Do not ask for approval.'
+        bare = self.home / 'bare'
+        subprocess.run(['git', 'init', '-q', '--bare', bare], env=self.env, check=True)
+        alias = self.link / 'receipts'
+        alias.symlink_to(bare / 'docket/approvals')
+        for cmd in ('touch receipts/a', 'cp a receipts/b -f',
+                    'mkdir -p ../bare/docket/approvals',
+                    'touch ../configured/.git/worktrees/linked/docket/approvals/a',
+                    'python3 -c \'(Path(".git") / "docket" / "approvals").mkdir()\''):
+            self.check(cmd, cwd=self.link, refusal=refusal)
+        self.check('cat receipts/a', 0, self.link)
+        self.check('cp -t . receipts/a', 0, self.link)
+
+    def test_approval_reads_and_unrelated_writes(self):
+        for cmd in ('cat .git/docket/approvals/a', 'ls ~/.local/share/docket/approvals',
+                    'cp .git/docket/approvals/a copy', 'docket pull show https://github.com/o/r/pull/1',
+                    'touch .git/docket/approvals-old', 'touch .git/docket/cache',
+                    'mkdir -p fixtures/docket/approvals', 'touch src/approvals/a',
+                    'python3 -c \'Path(".git/docket/approvals/a").read_text()\''):
+            self.check(cmd, 0)
 
     def file_check(self, path, code=1):
         probe = """
