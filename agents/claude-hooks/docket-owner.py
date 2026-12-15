@@ -259,7 +259,7 @@ def inline_heredoc(match, quoted):
 def destinations(words):
     """Literal output operands. Do not mistake a protected input for a write."""
     for i, word in enumerate(words):
-        if re.fullmatch(r'&?>[>|]?', word) and i + 1 < len(words):
+        if re.fullmatch(r'[;&|()\n]*>[>|]?', word) and i + 1 < len(words):
             yield words[i + 1]
     for i, word in enumerate(words):
         name = os.path.basename(word)
@@ -270,11 +270,15 @@ def destinations(words):
             # With -t the final operand is an input. Otherwise skip trailing
             # flags and redirects when finding the destination.
             destination = None
+            options = True
             for j, arg in enumerate(args):
-                if arg in ('-t', '--target-directory') and j + 1 < len(args):
+                if options and arg == '--':
+                    options = False
+                    continue
+                if options and arg in ('-t', '--target-directory') and j + 1 < len(args):
                     destination = args[j + 1]
                     break
-                if arg.startswith(('-t', '--target-directory=')):
+                if options and arg.startswith(('-t', '--target-directory=')):
                     destination = arg.removeprefix('--target-directory=').removeprefix('-t')
                     break
                 if arg.isdecimal() and j + 1 < len(args) and args[j + 1].startswith(('>', '<')):
@@ -430,6 +434,8 @@ def check(command, cwd):
     # Even a command with no record names may write through a symlink.
     # Recognize the standard common-dir idiom without running substitutions.
     command = re.sub(r'\$\(git rev-parse (?:--path-format=absolute )?--git-(?:common-)?dir\)', '.git', command)
+    command = re.sub(r'\$\(git rev-parse (?:--path-format=absolute )?--git-path ([\w./-]+)\)',
+                     r'.git/\1', command)
     quoted = {}
     if '<<' in command:
         command = HEREDOC.sub(lambda match: inline_heredoc(match, quoted), command)

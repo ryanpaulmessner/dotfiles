@@ -60,6 +60,9 @@ class DocketOwner(unittest.TestCase):
                     'touch "${XDG_DATA_HOME}/docket/approvals/a"',
                     'cd ../configured/.git/docket && touch approvals/a',
                     'cp --target-directory=.git/docket/approvals a',
+                    'cp -- -test .git/docket/approvals/a',
+                    'true;> .git/docket/approvals/a',
+                    'touch $(git rev-parse --git-path docket/approvals)/a',
                     'python3 -c \'open(".git/docket/approvals/a", "w")\'',
                     f"python3 - <<'PY'\nPath('{data}/docket/approvals/a').touch()\nPY"):
             self.check(cmd, cwd=self.link, env=custom, refusal=refusal)
