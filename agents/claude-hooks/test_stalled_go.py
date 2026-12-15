@@ -36,7 +36,28 @@ esac''')
         reports = [dict(id='demo-3', report='builds/demo-3/report.md')] if report else []
         data = dict(board='empty', go_outside_queue=[], stale_holds=holds, unreported=reports)
         (self.repo / 'state.json').write_text(json.dumps(data))
-        self.script.write_text(f"print(open('state.json').read())\nraise SystemExit({code})\n")
+        self.script.with_name('helper.py').write_text("state = open('state.json').read()\n")
+        self.script.write_text(f"from helper import state\nprint(state)\nraise SystemExit({code})\n")
+
+    def test_installed_go_state(self):
+        installed = Path.home() / self.script.relative_to(self.home)
+        if not installed.is_file():
+            self.skipTest('dispatch skills checkout not installed (go-state.py missing)')
+        self.script.unlink()
+        self.script.symlink_to(installed)
+        self.fixture('held')
+        self.tool('docket', '''case "$1" in
+  stalled) cat stalled.json ;;
+  hold) echo '{"demo-1":{"waits_on":"rescope","at":"2000-01-01T00:00:00Z","reason":"waiting for logs"}}' ;;
+  ls|ready|question|step) echo '[]' ;;
+  *) exit 2 ;;
+esac''')
+        out, err = self.stop()
+        self.assertEqual(err, '')
+        response = json.loads(out)
+        self.assertEqual(response['decision'], 'block')
+        self.assertIn('demo-1', response['reason'])
+        self.assertIn('waiting for logs', response['reason'])
 
     def test_stale_hold(self):
         self.fixture('held')

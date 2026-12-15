@@ -61,7 +61,8 @@ def go_state(repo, timeout):
     script = Path.home() / '.claude/skills/dispatch/scripts/go-state.py'
     if not script.is_file():
         raise FileNotFoundError
-    result = subprocess.run([sys.executable, '-I', script], cwd=repo, timeout=timeout,
+    # Unlike -I, -E -s allows imports from the trusted script's own directory.
+    result = subprocess.run([sys.executable, '-E', '-s', '-B', script], cwd=repo, timeout=timeout,
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                             env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')})
     if result.returncode not in (0, 3, 4):
