@@ -13,7 +13,8 @@ import sys
 
 TOOLS = {'clippy.toml', '.clippy.toml', 'rustfmt.toml', '.rustfmt.toml', 'deny.toml',
          'rust-toolchain', 'rust-toolchain.toml', 'mise.toml', '.mise.toml'}
-TREES = ('.cargo/', 'guard/', 'scripts/', '.github/workflows/')
+TREES = ('.cargo/', 'guard/', '.github/workflows/')
+SCRIPTS = {'scripts/gate.sh', 'scripts/lint_floor.py', 'scripts/guard-text.sh', 'scripts/guard_text.py'}
 
 
 def run(cwd, *args):
@@ -55,8 +56,9 @@ def canonical(value):
 
 
 def tool_path(name):
-    return (name in TOOLS or Path(name).name in TOOLS or name.startswith(TREES)
-            or any(tree.startswith(name + '/') for tree in TREES))
+    # Also protect a file or symlink replacing a protected directory.
+    return (Path(name).name in TOOLS or name in SCRIPTS or name.startswith(TREES)
+            or name == 'scripts' or any(tree.startswith(name + '/') for tree in TREES))
 
 
 def protected(cwd, *, strict=False):
@@ -76,7 +78,7 @@ def protected(cwd, *, strict=False):
             prior = manifest(cwd, old, before)
             staged = manifest(cwd, new, after)
             if strict or tool_path(name):
-                # Chains need byte equality, as do manifests inside e.g. scripts/.
+                # Chains need byte equality, as do manifests inside e.g. guard/.
                 changes.append((name, new, after))
                 continue
             if prior is None:

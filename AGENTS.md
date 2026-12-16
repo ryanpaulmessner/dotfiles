@@ -166,9 +166,15 @@ lefthook is the only hook runner (`lefthook.yml`; installed by `task install`/`t
 ## Claude commit hook
 
 `agents/claude-hooks/block-sensitive-commit.sh` calls `lint-approval.py` for literal Git commits. In docket,
-stage lint changes separately. The hook compares the index to HEAD, including lint tables and profile overflow
-checks in every `Cargo.toml`. Dependency-only edits pass. For `-a`, paths or a preceding `git add`, protected
-files must already match the index byte for byte. Interactive commits are refused. If the hook cannot determine
+stage lint changes separately. The hook compares the index to HEAD. It protects:
+
+- `scripts/gate.sh`, `scripts/lint_floor.py`, `scripts/guard-text.sh` and `scripts/guard_text.py`, not all of `scripts/`.
+- Everything under `guard/`, `.cargo/` and `.github/workflows/`.
+- At any depth, including under `scripts/`: `deny.toml`, `clippy.toml`, `.clippy.toml`, `rustfmt.toml`, `.rustfmt.toml`,
+  `rust-toolchain`, `rust-toolchain.toml`, `mise.toml` and `.mise.toml`.
+- Lint tables and profile overflow checks in every `Cargo.toml`. Dependency-only edits outside protected trees pass.
+
+For `-a`, paths or a preceding `git add`, protected files must already match the index byte for byte. Interactive commits are refused. If the hook cannot determine
 which directory a commit targets, run the commit separately with a literal path instead of a shell variable.
 
 On refusal, review the staged diff. In the printed command, replace both `TICKET` placeholders with your ticket ID
