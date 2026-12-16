@@ -2,7 +2,7 @@
 id: dot-78e
 title: "Ask for lint approval only for the gate script, the lint floor and guard"
 type: feature
-status: deferred
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-16
-closed: null
-close_reason: null
+closed: 2026-12-16
+close_reason: "Merged as pull request 95 (83466e0) at the owner-approved head. Live commit guard on a scratch clone of docket: a new file under scripts/mac passes, a change to scripts/gate.sh is refused pending approval. Publish gate ran 171 hook tests and task ci:run on the merged tree; base did not move, so no repeat suite."
 ---
 
 ## For you
@@ -39,3 +39,4 @@ No
 ## Notes
 - 2026-12-16 docket: Backlog: Deferred by request
 - 2026-12-16 user: Protected list from the docket coordinator (t1fx) on 2026-12-16, docket tip c97e4ad. Protect: scripts/gate.sh, scripts/lint_floor.py, scripts/guard-text.sh, scripts/guard_text.py, everything under guard/, deny.toml, clippy.toml, rustfmt.toml, the [lints] tables in Cargo.toml files (and profile checks as today), everything under .github/workflows/. Keep .cargo/ protected although the folder does not exist today. Not protected: other files under scripts/ (the false hit was scripts/mac/*).
+- 2026-12-16 user: Coordinator correction to the build, 2026-12-16: the only narrowing is the scripts/ tree to the four named scripts. Protections that already exist (TOML configs at any depth, rust-toolchain and mise files, guard/, .cargo/, workflows, Cargo.toml lint tables) stay exactly as they are; they are not additions and are not reduced to root-only.
