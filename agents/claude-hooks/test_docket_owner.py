@@ -421,6 +421,100 @@ PY""", 0)
         self.check('touch steps/s', 0, self.other)
         self.check('touch src/steps/s', 0)
 
+    def test_read_pipes(self):
+        repo = self.home / 'dev/docket'
+        subprocess.run(['git', 'init', '-q', repo], env=self.env, check=True)
+        previous = self.config.read_text()
+        self.addCleanup(self.config.write_text, previous)
+        self.config.write_text('repos = ["~/configured", "~/dev/docket"]\n')
+        # Keep the checkout basename: 'hold' as a JSON key looks like docket/hold.
+        reads = (
+            '''for t in docket-lqi.14 docket-lqi.4; do echo "=== $t"; docket show $t --json | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('title'), '|', d.get('status'), '|', d.get('hold'))"; awk '/^## Try it/{f=1} f' builds/$t/report*.md | head -40 | cut -c1-200; done; python3 ~/.agents/skills/dispatch/scripts/closeout.py approved docket-4kb.25 2>&1 | tail -1''',
+            '''docket hold --list --json | python3 -c "import json,sys; [print(h) for h in json.load(sys.stdin) if '4bo' in str(h) or 'vbl' in str(h)]" | cut -c1-400; docket step ls --json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); d=d if isinstance(d,list) else d.get('steps',d); [print(s['id'],s['state'],s['ticket'],s['instruction'][:160]) for s in d if s.get('state') in ('open','waiting') or '4bo.13' in str(s.get('ticket'))]" | head; grep -n -i "known gap\\|not verified" -A6 builds/docket-4bo.13/report.md | head -20 | cut -c1-240''',
+            '''docket step list --json | python3 -c "import json,sys; d=json.load(sys.stdin); d=d if isinstance(d,list) else d.get('steps',d); [print(s['id'],s['state'],s['ticket'],'|',s['instruction'][:300],'|',(s.get('result') or s.get('reason') or '')[:200]) for s in d if '4bo' in str(s.get('ticket'))]"''',
+        )
+        for command in reads:
+            self.check(f'cd {repo}; {command}', 0)
+            self.check(f'cd {repo}; {command.replace("json.load(sys.stdin)", "open(\'steps/s\',\'w\')")}')
+        body = "import json,sys; d=json.load(sys.stdin); print(d.get('questions'))"
+        self.check(f"docket question ls --json | python3 - <<'EOF'\n{body}\nEOF", 0)
+        for verb in ('hold demo --reason x', 'close demo', 'update demo', 'unknown'):
+            self.check(f'docket {verb} | python3 -c "{body}"')
+        self.check('docket hold demo --reason x | cat', 0)
+        self.check('docket close demo | tee f', 0)
+        self.check(f'docket show demo --owner | python3 -c "{body}"')
+        self.check(f'docket show demo | python3 -c "{body}; open(\'.git/docket/approvals/a\',\'w\')"',
+                   refusal='Approvals come only')
+        self.check(f'docket show demo | python3 -c "{body}; other.get(\'steps\')"')
+        self.check(f'docket show demo | python3 -c "{body}"', env=dict(self.env, FAILURE='old'),
+                   refusal='task docket:install')
+        self.check(f'docket show demo | python3 -c "{body}; open(dest,\'w\')"', refusal='could not tell')
+
+    def test_scratch_script(self):
+        import secrets
+        parent = Path('/tmp') / f'claude-{os.getuid()}' / 's'
+        for folder in (parent.parent, parent):
+            if not folder.exists():
+                folder.mkdir(mode=0o700)
+            self.assertFalse(folder.is_symlink())
+            self.assertEqual(folder.stat().st_uid, os.getuid())
+        session = parent / f'{secrets.randbelow(10**12):012d}'
+        session.mkdir(mode=0o700)
+        self.addCleanup(shutil.rmtree, session)
+        pad = session / 'scratchpad'
+        pad.mkdir(mode=0o700)
+        body = '''p='role-ticket.md'
+s=open(p).read()
+s=s.replace('before','steps and questions')
+open(p,'w').write(s)
+open('role-note.md','w').write('docket hold; git push; gh pr merge')'''
+        self.check(f'''cd {pad} && python3 - <<'EOF'
+{body}
+EOF
+docket update demo --body "$(cat {pad}/role-ticket.md)"''', 0)
+        self.check(f'cd {pad} && python3 -c "{body}"', 0)
+        absolute = f"p='{pad}/out'; open(p,'w').write('questions/q')"
+        self.check(f'python3 -c "{absolute}"', 0)
+        unknown = 'could not tell'
+        for expr in ("'role-'+'ticket.md'", 'input()', 'dest', "'out'; p=dest"):
+            self.check(f'cd {pad} && python3 -c "p={expr}; open(p,\'w\')"', refusal=unknown)
+        (pad / 'escape').symlink_to(self.repo)
+        for dest in ('escape/questions/x', '../out', self.repo / 'steps/s', self.repo / '.git/docket/hold/x',
+                     self.repo / '.git/docket/approvals/a', self.home / '.local/share/docket/pulls/x'):
+            self.check(f'cd {pad} && python3 -c "{absolute}; open(\'{dest}\',\'w\')"', refusal='BLOCKED:')
+        self.check(f'cd {pad} || python3 -c "{body}"', refusal=unknown)
+        self.check(f'python3 -c "open(\'{pad}/out\',\'w\'); open(dest,\'w\')"', refusal=unknown)
+        shadow = f"p='out'; dest='{self.repo}/steps/x'; (lambda p: open(p,'w'))(dest)"
+        self.check(f'cd {pad} && python3 -c "{shadow}"', refusal='BLOCKED:')
+        session.chmod(0o770)
+        self.check(f'python3 -c "{absolute}"', refusal=unknown)
+
+    def test_message_data(self):
+        text = '`touch .git/docket/hold/x`; `docket go demo --owner`; gh pr merge; questions/q'
+        for prefix in ('new demo --body', 'close demo --reason', 'question new --ask',
+                       'question new --title', 'note demo'):
+            self.check(f"docket {prefix} '{text}'", 0)
+            self.check(f"docket {prefix} '{text}' --owner")
+            self.check(f'docket {prefix} "$(touch steps/s)"')
+        self.check("docket new demo --body='--owner'", 0)
+        self.check(f"docket new demo --body='{text}'", 0)
+        self.check(f"docket new demo --body='{text}' --principal")
+        self.check("docket new demo --body '$(touch steps/s)' && touch steps/s")
+        self.check('docket new demo --body --owner')
+        doc = f"<<'EOF'\n{text}\nEOF"
+        self.check(f'cat > builds/demo/message-r2.md {doc}\nhc send t1 ok', 0)
+        self.check(f'cat > steps/s {doc}')
+        alias = self.repo / 'message-alias'
+        alias.symlink_to('steps/s')
+        self.check(f'cat > {alias} {doc}')
+        self.check(f'cat > .git/docket/approvals/a {doc}', refusal='Approvals come only')
+        self.check(f'cat > .git/docket/hold/x {doc}')
+        self.check(f'cat > builds/demo/msg {doc}\ndocket go demo --owner')
+        self.check("cat > out <<'EOF'; touch steps/s\ntext\nEOF")
+        self.check(f'cat > builds/demo/message-r2.md {doc}\ntouch steps/s')
+        self.check(f'cat > "$(docket doc path pr demo)" {doc}', refusal='BLOCKED:')
+        self.check('cat > out <<EOF\n$(touch steps/s)\nEOF')
+
     def test_piped_script(self):
         self.check("cat <<'EOF' | python3\nopen('questions/q.md','w').write('x')\nEOF")
         self.check("cat <<'EOF' | python3\nopen('out','w').write('questions/q.md')\nEOF", 0)
