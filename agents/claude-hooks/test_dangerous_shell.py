@@ -27,9 +27,96 @@ def setUpModule():
 HOOK_ENV = {}
 
 
-def run(command):
+def invoke(command):
     payload = json.dumps({"cwd": os.path.expanduser("~"), "tool_input": {"command": command}})
-    return subprocess.run(["bash", HOOK], input=payload, env=HOOK_ENV, text=True, capture_output=True).returncode
+    return subprocess.run(["bash", HOOK], input=payload, env=HOOK_ENV, text=True, capture_output=True)
+
+
+def run(command):
+    return invoke(command).returncode
+
+
+class RemoteSteps(unittest.TestCase):
+    blocked = ("docket step create 'Apply links and check launcher' --machine work_mac "
+               "--action 'Apply and check' --run 'cd ~/dev/skills-worktrees/adopt-upstream && "
+               "python3 scripts/link.py --apply | tail -1 && ls -l ~/.claude/skills/dispatch/scripts/coordinator-start "
+               "&& python3 ~/.claude/skills/dispatch/scripts/coordinator-start --help | head -1' "
+               "--expect 'Launcher usage' --then 'Resume trial'")
+    allowed = ("docket step create 'Apply links' --machine work_mac --action 'Apply links from the checkout' "
+               "--run 'python3 scripts/link.py --apply' --expect 'Links applied' --then 'Check launcher'")
+    ask = 'python3 ~/.claude/skills/dispatch/scripts/ask.py step demo-1'
+
+    def assertRefused(self, command):
+        result = invoke(command)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stderr, 'BLOCKED: Use one short tracked command on that machine, or ticket it first.\n'
+                         f'Command: {command}\n')
+
+    def test_fixtures(self):
+        self.assertRefused(self.blocked)
+        self.assertEqual(run(self.allowed), 0)
+
+    def test_machine_required(self):
+        self.assertRefused(self.blocked)
+        self.assertEqual(run(self.blocked.replace(' --machine work_mac', '')), 0)
+
+    def test_length(self):
+        for size in (150, 61, 60):
+            with self.subTest(size=size):
+                command = self.allowed.replace('python3 scripts/link.py --apply', 'x' * size)
+                if size > 60:
+                    self.assertRefused(command)
+                else:
+                    self.assertEqual(run(command), 0)
+
+    def test_and(self):
+        self.assertRefused(self.allowed.replace('python3 scripts/link.py --apply', 'a && b'))
+
+    def test_pipe(self):
+        self.assertRefused(self.allowed.replace('python3 scripts/link.py --apply', 'a|b'))
+
+    def test_semicolon(self):
+        self.assertRefused(self.allowed.replace('python3 scripts/link.py --apply', 'a;b'))
+
+    def test_flags_after_actions(self):
+        for flags in ("--run='a;b' --machine work_mac", "--run 'a;b' --machine=work_mac",
+                      "--run='a;b' --machine=work_mac"):
+            with self.subTest(flags=flags):
+                self.assertRefused(f'docket step create Check --action Check {flags} --expect ok --then Done')
+
+    def test_every_action(self):
+        self.assertRefused(self.allowed + " --action Check --run 'a;b' --expect ok --action End --run ls --expect ok")
+
+    def test_ask(self):
+        self.assertRefused(self.blocked.replace('docket step create', self.ask))
+        self.assertEqual(run(self.allowed.replace('docket step create', self.ask)), 0)
+
+    def test_ask_options(self):
+        command = self.blocked.replace('docket step create', self.ask)
+        for variant in (command.replace('--machine', '--json --machine'),
+                        command.replace('python3 ~/', 'python3 -E ~/', 1)):
+            with self.subTest(variant=variant):
+                self.assertRefused(variant)
+
+    def test_quoted_data(self):
+        self.assertRefused(self.blocked)
+        for prefix in ('echo', 'docket note demo-1'):
+            with self.subTest(prefix=prefix):
+                self.assertEqual(run(f'{prefix} "{self.blocked}"'), 0)
+
+    def test_literal_values(self):
+        for flags in ("--machine=lab --run='~/dev'", "--machine lab --copy 'a;b'",
+                      "--note '--machine=lab' --run 'a;b'", '--run "$cmd"', "--machine lab --note '--run=a;b'"):
+            with self.subTest(flags=flags):
+                self.assertEqual(run(f'docket step create Check {flags} --then Done'), 0)
+
+    def test_nonliteral(self):
+        for flags in ('--machine "$target" --run ls', '--machine=lab --run="$(cmd)"',
+                      '--machine=$(target) --run ls', '--machine lab --run "$cmd"',
+                      '--machine lab --run ~/dev', '--machine lab --run=*.py',
+                      r"--machine lab --run=$'a\x7cb'"):
+            with self.subTest(flags=flags):
+                self.assertRefused(f'docket step create Check --action Check {flags} --expect ok --then Done')
 
 
 class RefusalText(unittest.TestCase):

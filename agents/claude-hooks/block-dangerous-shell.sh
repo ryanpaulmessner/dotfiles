@@ -74,6 +74,54 @@ hook_dir = Path(sys.argv[1]).resolve().parent
 bare = 'bare rm is blocked; use /usr/bin/rm only for explicit, intentional throwaway deletes.'
 plugin_refusal = 'leave Claude plugin installs to the owner, with no sessions open'
 
+step_refusal = 'Use one short tracked command on that machine, or ticket it first.'
+
+
+def unsafe_step(program, args):
+    if re.fullmatch(r'python[\d.]*', program):
+        while args and args[0].startswith('-'):
+            option = args[0]
+            if option.startswith(('-c', '-m')) or option == '-':
+                return False
+            args = args[2:] if option in ('-W', '-X', '--check-hash-based-pycs') else args[1:]
+            if option == '--':
+                break
+        if not args:
+            return False
+        program, args = os.path.basename(args[0]), args[1:]
+        if program != 'ask.py':
+            return False
+    if program in ('docket', 'docket-cli'):
+        args = [a for a in args if a != '--json']
+        if args[:2] != ['step', 'create']:
+            return False
+        args = args[2:]
+    elif program == 'ask.py' and args[:1] == ['step']:
+        args = args[2:]  # step TICKET
+    else:
+        return False
+
+    machine = False
+    bad_run = False
+    words = iter(args)
+    for arg in words:
+        if arg == '--':
+            break
+        if not arg.startswith('--') or arg in ('--help', '--json'):
+            continue
+        # Consume notes and other option values even when they look like flags.
+        # The machine can follow the last action.
+        flag, equals, value = arg.partition('=')
+        if not equals:
+            value = next(words, '\0')
+        if flag == '--machine':
+            if '\0' in value:
+                return True
+            machine = True
+        elif flag == '--run' and (len(value) > 60 or any(op in value for op in ('\0', '&&', '|', ';'))):
+            bad_run = True
+    return machine and bad_run
+
 
 # Global options from claude --help. A value can itself be named 'plugin'.
 claude_values = {
@@ -126,18 +174,26 @@ def check_plugins(args, raw):
     return raw
 
 
-def word(parts, quoted=False):
+def word(parts, quoted=False, *, strict=False):
     # Keep expansions opaque. The AST walk visits executable substitutions separately.
     result = ''
     for part in parts:
         kind = part['Type']
-        if kind == 'Lit':
+        if strict and part.get('Dollar') and (kind == 'DblQuoted' or '\\' in part.get('Value', '')):
+            # Locale translation or ANSI-C escapes can change the measured value.
+            result += '\0'
+        elif kind == 'Lit':
+            value = part['Value']
+            if strict and not quoted:
+                # shfmt leaves tilde, glob and brace expansions in literal nodes.
+                value = re.sub(r'\\.|^[~]|[*?]|\[.+?\]|\{[^{}]*(?:,|\.\.)[^{}]*\}',
+                               lambda m: m[0] if m[0].startswith('\\') else '\0', value)
             escapes = r'\\([$`"\\])' if quoted else r'\\(.)'
-            result += re.sub(escapes, r'\1', part['Value'])
+            result += re.sub(escapes, r'\1', value)
         elif kind == 'SglQuoted':
             result += part.get('Value', '')
         elif kind == 'DblQuoted':
-            result += word(part.get('Parts', []), True)
+            result += word(part.get('Parts', []), True, strict=strict)
         else:
             result += '\0'
     return result
@@ -185,6 +241,7 @@ def wrapped(program, rest, raw, shell):
 
 
 def check(args, raw, shell):
+    global refuse_step
     if role_check:
         role_check(args)
     if merge:
@@ -193,6 +250,8 @@ def check(args, raw, shell):
     if name == 'rm':
         sys.exit(bare)
     program = os.path.basename(name)
+    if steps and unsafe_step(program, [step_words[w] for w in raw[1:]]):
+        refuse_step = True  # Finish the walk so existing refusals take precedence.
     if program == 'claude':
         raw = check_plugins(rest, raw)
     if program == 'hc' and rest[:1] == ['rm']:
@@ -255,6 +314,8 @@ def parse(text, shell=True):
         if node.get('Type') == 'CallExpr' and node.get('Args'):
             args = node['Args']
             raw = [source[a['Pos']['Offset']:a['End']['Offset']].decode() for a in args]
+            if steps:
+                step_words.update((w, word(a['Parts'], strict=True)) for w, a in zip(raw, args))
             check([word(a['Parts']) for a in args], raw, shell)
         return node
 
@@ -265,6 +326,8 @@ def parse(text, shell=True):
 merge = None
 role_check = None
 plugins = False
+steps = refuse_step = False
+step_words = {}
 try:
     with open(3) as stream:
         payload = json.load(stream)
@@ -278,6 +341,7 @@ try:
         approval = runpy.run_path(str(hook_dir / 'merge-approval.py'))
         merge = approval['checker'](command, payload.get('cwd') or os.getcwd())
     plugins = bool(re.search(r'\bclaude\b', plain) and re.search(r'\bplugins?\b', plain))
+    steps = '--machine' in plain and 'step' in plain and ('docket' in plain or 'ask.py' in plain)
     # Cheap candidate filter only. The walk distinguishes commands from quoted data.
     if 'HC_TERMINAL_ID' in os.environ and (
             'launch.py' in plain or 'closeout.py' in plain or
@@ -288,13 +352,17 @@ try:
         sys.path.insert(0, str(hook_dir))
         import role_commands
         role_check = role_commands.checker(payload.get('cwd') or os.getcwd())
-    if role_check or merge or plugins or re.search(r'\brm\b', plain):
+    if role_check or merge or plugins or steps or re.search(r'\brm\b', plain):
         parse(command, shell=False)
+    if refuse_step:
+        sys.exit(step_refusal)
 except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError, RecursionError):
     if merge:
         approval['refuse']('Cannot parse command. Use gh pr merge with a literal PR URL.')
     if plugins:
         sys.exit(plugin_refusal)
+    if steps:
+        sys.exit(step_refusal)
     sys.exit('could not parse shell command for removal checks.')
 PY
 )"; then
