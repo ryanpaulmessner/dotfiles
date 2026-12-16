@@ -55,7 +55,9 @@ For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup
 
 ## Checks (all verified to run)
 
-- `task ci:run`: dprint format check, shellcheck, yamllint, typos, Lua syntax. Also runs in the commit-msg hook.
+- `task ci:run`: commit-msg checks (format, lint, parallel guard subset, hook registration and Omarchy backup tests).
+- `task ci:hooks`: GitHub's full guard suite. Discovers tests in `agents/claude-hooks` and prints skip reasons.
+  Install shfmt for shell guard coverage. Both tasks disable Python bytecode writes.
   Strip inherited `GIT_*` variables from every scratch Git subprocess. With `GIT_DIR` set by a hook, even
   `git init <tempdir>` can reinitialize the calling repository.
 - `task ci:fmt:check` / `task fmt`: check / apply dprint formatting.

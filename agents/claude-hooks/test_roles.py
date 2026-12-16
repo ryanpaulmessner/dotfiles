@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -113,6 +114,7 @@ LISTED = (
 )
 
 
+@unittest.skipUnless(shutil.which('shfmt'), 'shell guard tests require shfmt')
 class ShellRoles(RoleFixture):
     def check(self, command, blocked=False):
         with self.subTest(command=command):

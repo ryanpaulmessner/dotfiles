@@ -19,6 +19,7 @@ PIN = f'--match-head-commit {HEAD}'
 MERGE = 'gh pr merge 42 --merge --repo example/project'
 
 
+@unittest.skipUnless(shutil.which('shfmt'), 'shell guard tests require shfmt')
 class MergeApproval(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
