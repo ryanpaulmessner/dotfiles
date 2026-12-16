@@ -7,7 +7,7 @@ from coordinator import identity, terminal_info
 
 
 SCRIPTS = {'launch.py': {'prepare', 'fill', 'start', 'round', 'design'},
-           'closeout.py': {'publish', 'retire', 'records', 'install'}}
+           'closeout.py': {'publish', 'retire', 'records', 'install', 'regate'}}
 
 
 def operands(args, values=()):
