@@ -260,8 +260,21 @@ def message_data(command):
             break
         return node
 
-    for stmt in shell_tree(source, request_data).get('Stmts', []):
-        args = stmt.get('Cmd', {}).get('Args', [])
+    # Unlike request_data's bottom-up visitor, follow only statement edges,
+    # never substitutions inside arguments or redirects.
+    pending = [(stmt, True) for stmt in shell_tree(source, request_data).get('Stmts', [])]
+    while pending:
+        stmt, top_level = pending.pop()
+        cmd = stmt.get('Cmd', {})
+        if cmd.get('Type') == 'BinaryCmd' and cmd.get('Op') in ('&&', '||', '|'):
+            pending.extend(((cmd['X'], False), (cmd['Y'], False)))
+            continue
+        if cmd.get('Type') in ('Block', 'Subshell'):
+            pending.extend((child, False) for child in cmd.get('Stmts', []))
+            continue
+        if cmd.get('Type') != 'CallExpr':
+            continue
+        args = cmd.get('Args', [])
         words = list(map(raw, args))
         if words[:1] == ['docket']:
             for i, arg in enumerate(args[1:], 1):
@@ -270,7 +283,7 @@ def message_data(command):
                 separate = note or words[i - 1] in ('--body', '--reason', '--ask', '--title')
                 if attached or (separate and re.fullmatch(r"'(?!-)[^']*'", words[i])):
                     spans.append((arg['Pos']['Offset'], arg['End']['Offset'], b'message'))
-        if words != ['cat']:
+        if not top_level or words != ['cat']:
             continue
         redirs = stmt.get('Redirs', [])
         if len(redirs) != 2 or redirs[0]['Op'] not in ('>', '>>') or redirs[1]['Op'] != '<<':
