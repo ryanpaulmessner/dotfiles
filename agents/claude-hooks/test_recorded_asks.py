@@ -6,6 +6,8 @@ import sys
 import tempfile
 import unittest
 
+from test_roles import session
+
 HOOK = Path(__file__).with_name('recorded-asks.py').resolve()
 ASK = 'Create the link ~/.local/bin/coordinator-start pointing at the merged script?'
 QUESTION = 'demo-q-0123456789abcdef'
@@ -32,13 +34,12 @@ class RecordedAsks(unittest.TestCase):
         config = self.home / '.config/docket/config.toml'
         config.parent.mkdir(parents=True)
         config.write_text('repos = ["~/repo"]\n')
-        for name, body in [('hc', '[ "$*" = "get test" ] && echo "$LABELS"'),
-                           ('docket', '[ "$*" = "question ls --json" ] && cat questions.json')]:
-            tool = self.home / name
-            tool.write_text('#!/bin/sh\n' + body + '\n')
-            tool.chmod(0o755)
+        session(self.home, self.repo, self.env, 'coordinator')
+        tool = self.home / 'docket'
+        tool.write_text('#!/bin/sh\n[ "$*" = "question ls --json" ] && cat questions.json\n')
+        tool.chmod(0o755)
 
-    def stop(self, remind, text=ASK, events=(), cwd=None, **fields):
+    def stop(self, remind, text=ASK, events=(), cwd=None, gap=None, **fields):
         transcript = self.home / 'session.jsonl'
         transcript.write_text(''.join(json.dumps(event) + '\n' for event in [user('Next'), *events]))
         payload = dict(hook_event_name='Stop', cwd=str(cwd or self.repo), stop_hook_active=False,
@@ -46,7 +47,10 @@ class RecordedAsks(unittest.TestCase):
         result = subprocess.run([sys.executable, '-I', HOOK], env=self.env, cwd=self.home,
                                 input=json.dumps(payload | fields), text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stderr, '')
+        if gap:
+            self.assertIn(gap, result.stderr)
+        else:
+            self.assertEqual(result.stderr, '')
         if remind:
             response = json.loads(result.stdout)
             self.assertEqual(response['decision'], 'block')
@@ -76,21 +80,22 @@ class RecordedAsks(unittest.TestCase):
         self.stop(False, events=bash('docket step new'))
 
     def test_scope(self):
-        self.stop(False, cwd=self.home)
+        self.stop(False, cwd=self.home, gap='conflict')
         self.stop(False, agent_id='worker')
         self.stop(False, hook_event_name='SubagentStop')
-        self.env['LABELS'] = json.dumps({'labels': {'role': 'coordinator'}})
-        self.stop(True, cwd=self.home)
+        session(self.home, self.repo, self.env, 'owner-chat')
+        self.stop(True)
         linked = self.home / 'linked'
         for args in (['-c', 'user.name=test', '-c', 'user.email=test@example.org',
                       'commit', '-q', '--allow-empty', '-m', 'init'],
                      ['worktree', 'add', '-q', '--detach', linked]):
             subprocess.run(['git', *args], cwd=self.repo, env=self.env, check=True)
-        self.stop(False, cwd=linked)
-        self.env['LABELS'] = json.dumps({'labels': {'role': 'build'}})
-        self.stop(False)
-        self.env['LABELS'] = json.dumps({'labels': {'role': 'coordinator', 'ticket': 'demo-1'}})
-        self.stop(False)
+        self.stop(False, cwd=linked, gap='conflict')
+        for labels in ({}, {'role': 'build'}, {'role': 'coordinator', 'ticket': 'demo-1'}):
+            session(self.home, self.repo, self.env, **labels)
+            self.stop(False)
+        self.env['SELF'] = 'fail'
+        self.stop(False, gap='unknown')
 
     def test_folder_without_herdr(self):
         del self.env['HC_TERMINAL_ID']

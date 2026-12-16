@@ -1,0 +1,88 @@
+"""Classify executable words from the shell guard's shfmt walk, never message text."""
+from functools import cache
+import os
+import re
+
+from coordinator import identity, terminal_info
+
+
+SCRIPTS = {'launch.py': {'prepare', 'fill', 'start', 'round', 'design'},
+           'closeout.py': {'publish', 'retire', 'records', 'install'}}
+
+
+def operands(args, values=()):
+    i = 0
+    while i < len(args) and args[i].startswith('-'):
+        option = args[i]
+        i += 1
+        if option == '--':
+            break
+        if option in values:
+            i += 1
+    return args[i:]
+
+
+def coordinator_command(args):
+    """False for ordinary commands, True for dispatch, or the hc target to inspect."""
+    name, *rest = args
+    program = os.path.basename(name)
+    if program == 'uv' and rest[:1] == ['run']:
+        rest = operands(rest[1:], ('--python', '--project', '--directory', '--with'))
+        if not rest:
+            return False
+        program, rest = os.path.basename(rest[0]), rest[1:]
+    if re.fullmatch(r'python[\d.]*', program):
+        if rest and rest[0] in ('-c', '-m'):
+            return False
+        script = operands(rest, ('-W', '-X', '--check-hash-based-pycs'))
+        if not script:
+            return False
+        program, rest = os.path.basename(script[0]), script[1:]
+    if program != 'hc' and ('--help' in rest or '-h' in rest):
+        return False
+    if program in SCRIPTS:
+        return bool(rest and rest[0] in SCRIPTS[program])
+    if program == 'git':
+        rest = operands(rest, ('-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env'))
+        return rest[:1] == ['push']
+    if program == 'gh':
+        rest = operands(rest, ('-R', '--repo', '--hostname'))
+        if rest[:1] != ['pr']:
+            return False
+        rest = operands(rest[1:], ('-R', '--repo'))
+        return bool(rest and rest[0] in ('create', 'merge', 'edit'))
+    if program == 'docket':
+        rest = [word for word in rest if word != '--json']
+        if not rest:
+            return False
+        return (rest[0] in ('hold', 'release', 'close') or rest[:2] == ['step', 'create'] or
+                rest[0] == 'update' and any(w.split('=', 1)[0] == '--status' for w in rest[1:]))
+    if program == 'hc':
+        rest = operands(rest)
+        if not rest or rest[0] not in ('run', 'send', 'keys', 'kill', 'rm'):
+            return False
+        tail = operands(rest[1:], ('--if', '--timeout'))
+        if any(flag in ('-h', '--help') for flag in rest[1:len(rest)-len(tail)]):
+            return False
+        if rest[0] == 'run':
+            return True
+        return tail[0] if tail and tail[0] else True
+    return False
+
+
+def checker(cwd):
+    # One snapshot per shell invocation, including nested calls and substitutions.
+    current = cache(identity)
+    target = cache(terminal_info)
+
+    def check(args):
+        action = coordinator_command(args)
+        if not action or current(cwd)[0] not in ('owner-chat', 'conflict', 'unknown'):
+            return
+        if isinstance(action, str):
+            row = target(action)
+            if row and 'ticket' not in row['labels']:
+                return
+        raise SystemExit('coordinator-only: write an instruction note on the ticket instead')
+
+    return check

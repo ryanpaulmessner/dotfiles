@@ -1,0 +1,184 @@
+"""Live role contract with disposable checkouts and a recording hc stand-in."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import coordinator
+from test_docket_owner import HOOK, stub_paths
+
+
+def session(home, repo, env, role=None, terminal='test', **labels):
+    if role:
+        labels['role'] = role
+    row = dict(address=terminal, state='live', cwd=str(repo), labels=labels)
+    env.update(HC_TERMINAL_ID=terminal, SELF=json.dumps(row), ROLE=role or '',
+               HOLDERS=json.dumps(dict(terminals=[dict(row, labels=None)])))
+    hc = home / 'hc'
+    hc.write_text('''#!/bin/sh
+echo "$*" >> "$HOME/calls"
+case "$*" in
+  "get $HC_TERMINAL_ID --json")
+    case "$SELF" in fail) exit 1 ;; slow) exec sleep 10 ;; esac
+    echo "$SELF" ;;
+  "ls --label role=$ROLE --json") echo "$HOLDERS" ;;
+  'get build --json') echo '{"address":"build","labels":{"ticket":"demo-1"}}' ;;
+  'get loop --json') echo '{"address":"loop","labels":{"role":"coordinator"}}' ;;
+  *) exit 1 ;;
+esac
+''')
+    hc.chmod(0o755)
+
+
+class RoleFixture(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name).resolve()
+        self.repo = self.home / 'demo'
+        self.env = dict(HOME=str(self.home), PATH=os.environ['PATH'],
+                        MISE_DATA_DIR=os.getenv('MISE_DATA_DIR', str(Path.home() / '.local/share/mise')),
+                        ASDF_DATA_DIR=os.getenv('ASDF_DATA_DIR', str(Path.home() / '.asdf')))
+        stub_paths(self.home, self.env)
+        subprocess.run(['git', 'init', '-q', self.repo], env=self.env, check=True)
+        config = self.home / '.config/docket/config.toml'
+        config.parent.mkdir(parents=True)
+        config.write_text('repos = ["~/demo"]\n')
+        self.calls = self.home / 'calls'
+        session(self.home, self.repo, self.env, 'owner-chat')
+
+
+class Identity(RoleFixture):
+    def identify(self, cwd=None):
+        with patch.dict(os.environ, self.env, clear=True):
+            return coordinator.identity(cwd or self.repo)
+
+    def test_unique_local_holder(self):
+        for role in ('coordinator', 'owner-chat'):
+            session(self.home, self.repo, self.env, role)
+            rows = json.loads(self.env['HOLDERS'])['terminals']
+            rows.extend([dict(rows[0], address='remote/t2'), dict(rows[0], address='t3', state='finished'),
+                         dict(rows[0], address='t4', cwd=str(self.home))])
+            self.env['HOLDERS'] = json.dumps(dict(terminals=rows))
+            self.assertEqual(self.identify(), (role, self.repo))
+            rows.append(dict(rows[0], address='t5'))
+            self.env['HOLDERS'] = json.dumps(dict(terminals=rows))
+            self.assertEqual(self.identify()[0], 'conflict')
+
+    def test_other_checkout_and_linked_worktree(self):
+        for args in (['init', '-q', self.home / 'other'],
+                     ['-c', 'user.name=test', '-c', 'user.email=test@example.org',
+                      'commit', '-q', '--allow-empty', '-m', 'init'],
+                     ['worktree', 'add', '-q', '--detach', self.home / 'linked']):
+            subprocess.run(['git', *args], cwd=self.repo, env=self.env, check=True)
+        self.assertEqual(self.identify(self.home / 'other')[0], 'conflict')
+        session(self.home, self.home / 'linked', self.env, 'coordinator')
+        self.assertEqual(self.identify(self.home / 'linked')[0], 'conflict')
+
+    def test_outside_herdr_only(self):
+        del self.env['HC_TERMINAL_ID']
+        self.assertEqual(self.identify(), ('coordinator', self.repo))
+        self.assertFalse(self.calls.exists())
+        for labels in ({}, dict(role='build'), dict(role='coordinator', ticket='x'),
+                       dict(role='owner-chat', scratch='1')):
+            session(self.home, self.repo, self.env, **labels)
+            self.assertEqual(self.identify(), ('none', None))
+        self.assertNotIn('ls ', self.calls.read_text())
+
+    def test_unavailable(self):
+        for bad in ('fail', 'slow', '{}', 'null', 'bad', '{"state":"finished"}'):
+            self.env['SELF'] = bad
+            self.assertEqual(self.identify()[0], 'unknown')
+        self.env['SELF'] = json.dumps(dict(address='test', state='live', labels={'role': []}))
+        self.assertEqual(self.identify()[0], 'unknown')
+        session(self.home, self.repo, self.env, 'coordinator')
+        for bad in ('bad', '{"terminals":[]}'):
+            self.env['HOLDERS'] = bad
+            self.assertEqual(self.identify()[0], 'unknown')
+
+
+REFUSAL = 'coordinator-only: write an instruction note on the ticket instead'
+LISTED = (
+    'launch.py prepare', 'python3 /tmp/launch.py fill', 'launch.py start',
+    'launch.py round', 'launch.py design', 'closeout.py publish', 'closeout.py retire',
+    'python3 -B ./closeout.py records', 'closeout.py install', 'hc run --bg true',
+    'hc send --wait build hello', 'hc keys build enter', 'hc kill build', 'hc rm build',
+    'docket hold demo-1', 'docket release demo-1', 'docket step create demo-1',
+    'docket close demo-1', 'docket update demo-1 --status in_progress',
+    'git push origin feat/demo-1:feat/demo-1', 'gh pr create', 'gh pr merge 1', 'gh pr edit 1',
+)
+
+
+class ShellRoles(RoleFixture):
+    def check(self, command, blocked=False):
+        with self.subTest(command=command):
+            payload = dict(cwd=str(self.repo), tool_input=dict(command=command))
+            result = subprocess.run([HOOK], cwd=self.repo, env=self.env, text=True,
+                                    capture_output=True, input=json.dumps(payload))
+            self.assertEqual(result.returncode, 2 if blocked else 0, result.stderr)
+            if blocked:
+                self.assertEqual(result.stderr, f'BLOCKED: {REFUSAL}\nCommand: {command}\n')
+
+    def test_restricted(self):
+        for state in ('owner-chat', 'conflict', 'unknown'):
+            with self.subTest(state=state):
+                if state == 'conflict':
+                    session(self.home, self.home, self.env, 'coordinator')
+                if state == 'unknown':
+                    self.env['SELF'] = 'fail'
+                for command in LISTED:
+                    self.check(command, True)
+                self.check('docket note demo-1 "launch.py start"')
+                self.check('hc send loop "docket close demo-1"')
+
+    def test_unrestricted(self):
+        for role in ('coordinator', None):
+            session(self.home, self.repo, self.env, role)
+            for command in LISTED:
+                self.check(command)
+
+    def test_reads_and_data_need_no_herdr(self):
+        for command in ('docket new example', 'docket note demo-1 "hc run true"',
+                        'docket question new --ask "gh pr edit?"', 'docket show demo-1',
+                        'docket update demo-1 --title "docket hold"', 'gh pr view 1', 'git status',
+                        'hc get build', 'hc ls', 'python3 /tmp/closeout.py approved',
+                        'echo "launch.py prepare"', 'docket step ls', 'docket hold --help',
+                        'docket note demo-1 "git push origin feat/x:feat/x"',
+                        'docket note demo-1 "gh pr merge 2"', 'closeout.py regate demo-1',
+                        'docket step new demo-1', 'gh pr checkout 1', 'hc interrupt build'):
+            self.check(command)
+        self.assertFalse(self.calls.exists())
+
+    def test_targets_and_wrappers(self):
+        for command in ('hc send missing hi', 'hc keys "$target" enter', 'hc kill missing',
+                        'hc rm missing', 'env bash -lc "docket update demo-1 --status=closed"',
+                        'true && gh -R org/project pr edit 2', 'echo $(hc run true)',
+                        'python3 "$dir/launch.py" prepare', 'command docket --json close demo-1',
+                        'uv run python3 ./launch.py prepare', 'uv run ./closeout.py retire',
+                        'git -C . push origin feat/demo-1:feat/demo-1'):
+            self.check(command, True)
+        for command in ('hc send --if idle loop hello', 'hc keys loop enter', 'hc kill loop', 'hc rm loop'):
+            self.check(command)
+
+    def test_existing_checks_still_apply(self):
+        (self.home / '.config/docket/require-merge-approval').touch()
+        (self.home / 'gh').write_text('#!/bin/sh\nexit 1\n')
+        (self.home / 'gh').chmod(0o755)
+        for role in ('coordinator', 'owner-chat', None):
+            session(self.home, self.repo, self.env, role)
+            for command in ('docket go demo-1 --owner', 'rm x', 'git push origin main:main', 'gh pr merge 1'):
+                payload = dict(cwd=str(self.repo), tool_input=dict(command=command))
+                result = subprocess.run([HOOK], cwd=self.repo, env=self.env, text=True,
+                                        capture_output=True, input=json.dumps(payload))
+                self.assertEqual(result.returncode, 2, result.stderr)
+
+    def test_fast_paths(self):
+        del self.env['HC_TERMINAL_ID']
+        self.check('hc send build hi')
+        self.assertFalse(self.calls.exists())
+        session(self.home, self.repo, self.env, ticket='demo-1')
+        self.check('hc send loop hi')
+        self.assertEqual(self.calls.read_text().splitlines(), ['get test --json'])

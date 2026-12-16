@@ -89,6 +89,13 @@ if a script goes missing or times out (15 seconds), repair the installation from
 
 ## Claude shell hook
 
+`role_commands.py` uses the removal check's shell walk. For `role=owner-chat`, conflicting or unknown identity,
+it refuses build launch and close-out actions, `hc run`, ticket holds, releases, step creation, closure and
+status changes, Git pushes and PR creation, editing and merging. `hc send`, `keys`, `kill` and `rm` are refused
+for ticket-labelled or unreadable targets. Notes, questions, reads (including `closeout.py approved`) and
+messages to the repo coordinator remain available. Other commands need no Herdr lookup. All roles still pass
+through the existing guards.
+
 The removal check runs `shfmt --to-json` from the resolved hook directory so mise/asdf finds the repo pin.
 It tries Bash, then zsh. Missing `shfmt` or failure in both dialects blocks removal candidates. Quote message
 text: the guard still refuses an unquoted `rm` argument to catch wrappers it doesn't recognize.
@@ -119,14 +126,18 @@ are refused. This deters mistakes; it isn't proof of identity and doesn't cover 
 
 ## Claude Stop hook
 
-`agents/claude-hooks/recorded-asks.py` reminds coordinators once when they end a turn with a question in prose.
-File the ask with `docket question new` or cite an open question ID from this repo. The hook checks successful
-Bash calls since the last prompt. `DOCKET_ASK_VERBS` takes comma-separated verbs (default `question new`).
+`agents/claude-hooks/coordinator.py` checks the live Herdr role against the main checkout and the local
+holders of that role. A live unlabelled session now gets no reminders, even in a configured checkout. Only
+when `HC_TERMINAL_ID` is unset does a configured main checkout alone qualify as a repo coordinator. Ticket,
+scratch and build labels take precedence. Subagents and `stop_hook_active` continuations are excluded.
+A checkout mismatch, linked worktree with a repo role, duplicate role or unreadable identity prints a diagnostic
+on stderr and lets the turn end. A failed `hc get` never falls back to the folder.
 
-A Herdr `role=coordinator` label or a configured docket main checkout qualifies. Without Herdr only the checkout
-counts. Ticket labels, builds, linked worktrees, subagents and `stop_hook_active` continuations are excluded.
+`recorded-asks.py` reminds `role=owner-chat` and `role=coordinator` once when they end a turn with a question
+in prose. File the ask with `docket question new` or cite an open question ID from this repo. The hook checks
+successful Bash calls since the last prompt. `DOCKET_ASK_VERBS` takes comma-separated verbs (default `question new`).
 
-`stalled-go.py` shares the coordinator check in `coordinator.py`. It blocks repo coordinators once per turn for:
+`stalled-go.py` never blocks chat. It blocks repo coordinators once per turn for:
 
 - `docket stalled --json` tickets marked `stalled`: launch a build, record a hold with a reason, or file the pending question or owner step.
 - `stale_holds` from `$HOME/.claude/skills/dispatch/scripts/go-state.py`: do it yourself, check the fact directly, or file an owner step and re-hold with `--waits-on owner`.

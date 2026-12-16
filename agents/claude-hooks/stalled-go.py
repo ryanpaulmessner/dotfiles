@@ -10,7 +10,7 @@ from time import monotonic
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from coordinator import coordinator_root, docket_config, probe, terminal_labels
+from coordinator import probe, stop_identity
 
 
 def fallback_roots(terminal, cwd):
@@ -87,12 +87,11 @@ def main():
     if (event.get('hook_event_name') != 'Stop' or event.get('agent_id')
             or event.get('stop_hook_active') is not False):
         return
-    labels = terminal_labels()
+    deadline = monotonic() + 13
+    role, root = stop_identity(event['cwd'])
     terminal = os.getenv('HC_TERMINAL_ID')
-    global_session = bool(terminal and (labels.get('role') == 'global-coordinator' or
-                          (not labels.get('role') and docket_config().get('coordinator') == terminal)))
-    root = coordinator_root(event['cwd'], labels, global_session=global_session)
-    if not root:
+    global_session = role == 'global-coordinator'
+    if not root or not (global_session or role == 'coordinator'):
         return
 
     stalled = []
@@ -101,7 +100,7 @@ def main():
     warnings = set()
     findings = set()
     # Leave room for the Git and Herdr probes within the hook's 15 seconds.
-    deadline = monotonic() + 11
+    deadline = min(deadline, monotonic() + 11)
     try:
         roots = list(fallback_roots(terminal, root)) if global_session else [root]
     except (ValueError, KeyError, TypeError, AttributeError):

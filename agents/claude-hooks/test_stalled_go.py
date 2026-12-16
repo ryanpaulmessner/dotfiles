@@ -6,6 +6,8 @@ import sys
 import tempfile
 import unittest
 
+from test_roles import session
+
 HOOK = Path(__file__).with_name('stalled-go.py').resolve()
 
 
@@ -15,12 +17,11 @@ class StalledGo(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name).resolve()
         self.repo = self.home / 'demo'
-        self.env = dict(HOME=str(self.home), PATH=f'{self.home}:/usr/bin:/bin', HC_TERMINAL_ID='test')
+        self.env = dict(HOME=str(self.home), PATH=f'{self.home}:/usr/bin:/bin')
         subprocess.run(['git', 'init', '-q', self.repo], env=self.env, check=True)
         self.config = self.home / '.config/docket/config.toml'
         self.config.parent.mkdir(parents=True)
         self.config.write_text('repos = ["~/demo"]\n')
-        self.tool('hc', 'echo "$LABELS"')
         self.tool('docket', '''case "$*" in
   'stalled --json') cat stalled.json ;;
   'coordinator --json') echo "$ROUTES" ;;
@@ -94,8 +95,8 @@ esac''')
             self.assertIn(text, reason)
 
     def global_session(self, terminal='test'):
-        self.env.update(HC_TERMINAL_ID=terminal, XDG_STATE_HOME=str(self.home / 'state'),
-                        LABELS=json.dumps(dict(labels=dict(role='global-coordinator'))),
+        session(self.home, self.repo, self.env, 'global-coordinator', terminal)
+        self.env.update(XDG_STATE_HOME=str(self.home / 'state'),
                         ROUTES=json.dumps({str(self.repo): dict(source='covered', global_address=terminal)}))
 
     def test_global_blocks_once_per_stalled_set(self):
@@ -190,7 +191,7 @@ esac''')
     def test_global_dispatch(self):
         self.fixture()
         self.state(hold=True, report=True)
-        self.env['LABELS'] = json.dumps(dict(labels=dict(role='global-coordinator')))
+        session(self.home, self.repo, self.env, 'global-coordinator')
         self.env['ROUTES'] = json.dumps({
             str(self.repo): dict(source='covered', global_address='test'),
             str(self.home): dict(source='covered', global_address='other'),
@@ -271,18 +272,28 @@ esac''')
         self.assertEqual(self.stop(stop_hook_active=True), ('', ''))
         self.assertEqual(self.stop(agent_id='child'), ('', ''))
         self.assertEqual(self.stop(cwd=self.home), ('', ''))
-        for labels in ({'role': 'build'}, {'ticket': 'demo-1'}):
-            self.env['LABELS'] = json.dumps(dict(labels=labels))
+        for labels in ({'role': 'build'}, {'ticket': 'demo-1'}, {}, {'role': 'owner-chat'}):
+            session(self.home, self.repo, self.env, **labels)
             self.assertEqual(self.stop(), ('', ''))
 
     def test_labelled_repo_blocks_every_stop(self):
         self.config.unlink()
-        self.env['LABELS'] = json.dumps(dict(labels=dict(role='coordinator')))
+        session(self.home, self.repo, self.env, 'coordinator')
+        self.assertEqual(self.stop(stop_hook_active=True), ('', ''))
         for _ in range(2):
             self.assertIn('demo-1', self.stop()[0])
 
+    def test_identity_gap(self):
+        session(self.home, self.repo, self.env, 'coordinator')
+        for gap in ('conflict', 'unknown'):
+            if gap == 'unknown':
+                self.env['SELF'] = 'fail'
+            out, err = self.stop(cwd=self.home)
+            self.assertEqual(out, '')
+            self.assertIn(gap, err)
+
     def test_global_fallback_only(self):
-        self.env['LABELS'] = json.dumps(dict(labels=dict(role='global-coordinator')))
+        session(self.home, self.repo, self.env, 'global-coordinator')
         self.env['ROUTES'] = json.dumps({
             'global': dict(source='global', address='test'),
             str(self.repo): dict(source='covered', global_address='test'),
@@ -295,10 +306,11 @@ esac''')
         self.assertIn('repo coordinator', out)
 
     def test_configured_global(self):
+        session(self.home, self.repo, self.env)
         self.config.write_text('repos = ["~/demo"]\ncoordinator = "test"\n')
         self.env['ROUTES'] = json.dumps({str(self.repo): dict(source='global', address='test')})
         self.assertIn('demo-1', self.stop(cwd=self.home)[0])
-        self.env['LABELS'] = json.dumps(dict(labels=dict(ticket='demo-1')))
+        session(self.home, self.repo, self.env, ticket='demo-1')
         self.assertEqual(self.stop(cwd=self.home), ('', ''))
 
     def test_untrusted(self):
