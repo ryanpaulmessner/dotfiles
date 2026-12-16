@@ -2,7 +2,7 @@
 id: dot-7zo
 title: "Herdr becomes the agent workspace; foreman factory parked"
 type: epic
-status: deferred
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,24 @@ supersedes: []
 discovered_from: null
 labels: ["wayfinder:map"]
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-14
+close_reason: "Owner decision dot-q-40f29f39da756dd5: close as done. Herdr is the agent workspace and foreman is parked; 17 child tickets closed with their own evidence. The later-added work of bringing the remaining foreman repos onto docket continues as the separate Backlog ticket dot-7zo.17 (no longer a child). README: already describes Herdr as the workspace; nothing new for a reader at this close."
 ---
+
+## For you
+Herdr is the agent workspace on this machine and foreman is parked. That part is finished (17 of 18 tickets closed). The one thing left under this epic is bringing the remaining foreman repos onto docket (dot-7zo.17).
+## Why now
+The epic was moved to Backlog by an automatic sweep while one ticket is still open. Approving it lets that last ticket proceed; closing it instead is offered in question dot-q-40f29f39da756dd5.
+## Touches
+Only what dot-7zo.17 touches: the ticket setup of the WoW addon repos and foreman, and the docket window's list of repos.
+## Leaves alone
+Everything already delivered: Herdr config, hooks, skills, the backup and install work. Foreman stays parked, not uninstalled.
+## How to check
+The moved repos appear in the docket window with their tickets, and `docket check` is valid in each.
+## Risk or cost
+Large old backlogs can swamp the Board unless triaged first.
+## Visual change
+No
 
 ## Destination
 
