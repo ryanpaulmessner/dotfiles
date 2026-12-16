@@ -15,6 +15,7 @@ all = {level = "warn", priority = -1}
 overflow-checks = true
 '''
 MEMBER = '[lints]\nworkspace = true\n'
+GATE_SCRIPTS = ['scripts/gate.sh', 'scripts/lint_floor.py', 'scripts/guard-text.sh', 'scripts/guard_text.py']
 
 
 class Approval(unittest.TestCase):
@@ -100,10 +101,10 @@ else:
         self.assertNotIn('src/lib.rs', ask)
         self.assertIn('[What changes and why]', ask.splitlines()[:-1])
         self.assertRegex(ask.splitlines()[-1], r'^Fingerprint: [0-9a-f]{64}$')
-        self.stage("scripts/owner's check", 'test')
+        self.stage("guard/owner's check", 'test')
         message = self.hook(2)
         command = shlex.split(message[message.index('docket question new'):])
-        self.assertIn("scripts/owner's check", command[command.index('--ask') + 1])
+        self.assertIn("guard/owner's check", command[command.index('--ask') + 1])
 
     def test_approval(self):
         self.stage('Cargo.toml', ROOT.replace('deny', 'allow'))
@@ -220,9 +221,9 @@ else:
         self.hook(0, 'git add . && git commit -m test')
 
     def test_ignored_and_raw_bytes(self):
-        (self.repo / '.gitignore').write_text('scripts/ignored\n')
+        (self.repo / '.gitignore').write_text('scripts/gate.sh\n')
         (self.repo / 'scripts').mkdir()
-        (self.repo / 'scripts/ignored').write_text('ignored')
+        (self.repo / 'scripts/gate.sh').write_text('ignored')
         self.hook(0, 'git add . && git commit')
         self.hook(0, 'git commit -a')
         self.hook(2, 'git add -f . && git commit')
@@ -331,14 +332,63 @@ profile.release.overflow-checks=true # same settings
         self.stage('src/lib.rs', '#[expect(clippy::float_arithmetic, reason = "pixels")]')
         self.hook(0)
 
+    def test_add_mac_script(self):
+        self.stage('scripts/mac/setup.sh', 'setup')
+        self.hook(0)
+
+    def test_modify_ordinary_script(self):
+        script = self.stage('scripts/helper.sh', 'before')
+        self.commit('scripts')
+        script.write_text('after')
+        for cmd in ['git commit -a', 'git commit -- scripts/helper.sh', 'git add . && git commit']:
+            with self.subTest(cmd=cmd):
+                self.hook(0, cmd)
+        self.git('add', 'scripts/helper.sh')
+        self.hook(0)
+
+    def test_unlisted_paths(self):
+        for path in ['scripts/sub/gate.sh', 'scripts/gate.sh.bak', 'scripts/sub/with\nnewline']:
+            self.stage(path, 'key=1')
+        self.hook(0)
+
+    def test_gate_index_selection(self):
+        gate = self.stage('scripts/gate.sh', 'before')
+        self.commit('gate')
+        gate.write_text('after')
+        commands = ['git commit -a', 'git commit -- scripts/gate.sh', 'git add . && git commit']
+        for cmd in commands:
+            self.hook(2, cmd)
+        self.git('add', 'scripts/gate.sh')
+        digest = self.fingerprint()
+        self.stage('scripts/helper.sh', 'helper')
+        self.assertEqual(digest, self.fingerprint())
+        self.answer(digest)
+        for cmd in commands:
+            self.hook(0, cmd)
+
+    def test_script_renames(self):
+        for path in GATE_SCRIPTS:
+            with self.subTest(path=path):
+                self.stage(path, 'before')
+                self.commit('script')
+                self.git('mv', path, 'scripts/other.sh')
+                self.fingerprint()
+                self.commit('move away')
+                self.git('mv', 'scripts/other.sh', path)
+                self.fingerprint()
+                self.commit('move back')
+
     def test_tool_paths(self):
         for path in ['clippy.toml', '.clippy.toml', 'rustfmt.toml', '.rustfmt.toml',
                      'deny.toml', 'rust-toolchain', 'rust-toolchain.toml', 'mise.toml',
-                     '.mise.toml', '.cargo/config.toml', 'guard/lints.floor.toml',
-                     'guard/text-baseline.toml', 'scripts/sub/with\nnewline', '.github/workflows/test.yml']:
+                     '.mise.toml', 'scripts/deny.toml', 'member/.clippy.toml', 'member/rustfmt.toml',
+                     '.cargo/config.toml', 'guard/lints.floor.toml',
+                     'guard/text-baseline.toml', 'guard/sub/with\nnewline', '.github/workflows/test.yml',
+                     *GATE_SCRIPTS]:
             with self.subTest(path=path):
                 self.stage(path, 'key=1')
-                self.fingerprint()
+                self.answer(self.fingerprint())
+                self.hook(0)
                 self.commit('add')
                 self.stage(path, 'key=2')
                 self.fingerprint()
