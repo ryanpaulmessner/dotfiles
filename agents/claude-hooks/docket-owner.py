@@ -205,13 +205,18 @@ def check_ambiguous(command):
                 words.append(word)
         return node
 
+    shell_tree(source, visit)
+
+
+def shell_tree(source, visit=None):
     for dialect in ('bash', 'zsh'):
         try:
             tree = subprocess.check_output(['shfmt', '-ln', dialect, '--to-json'], input=source,
                                            cwd=Path(__file__).resolve().parent, timeout=1, stderr=subprocess.DEVNULL)
-            if json.loads(tree, object_hook=visit).get('Type') != 'File':
+            parsed = json.loads(tree, object_hook=visit)
+            if parsed.get('Type') != 'File':
                 raise QueryFailure
-            return
+            return parsed
         except subprocess.CalledProcessError:
             continue
         except QueryFailure:
@@ -219,6 +224,52 @@ def check_ambiguous(command):
         except (OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError, RecursionError, AttributeError):
             raise QueryFailure
     raise QueryFailure
+
+
+def message_data(command):
+    # Only replace literal data in the owner walk. Other guards see the original
+    # command, including substitutions, redirections and subsequent statements.
+    if not (re.search(r'\bcat\s*>>?[^\n]*<<', command) or
+            ('docket' in command and ('`' in command or '$(' in command)
+             and re.search(r"--(?:body|reason|ask|title)(?:=|\s+)'|\bnote\s+\S+\s+'", command))):
+        return command
+    source = command.encode()
+    spans = []
+
+    def raw(node):
+        return source[node['Pos']['Offset']:node['End']['Offset']].decode()
+
+    for stmt in shell_tree(source).get('Stmts', []):
+        args = stmt.get('Cmd', {}).get('Args', [])
+        words = list(map(raw, args))
+        if words[:1] == ['docket']:
+            for i, arg in enumerate(args[1:], 1):
+                note = words[1:2] == ['note'] and i == 3 and not words[2].startswith('-')
+                attached = re.fullmatch(r"--(?:body|reason|ask|title)='[^']*'", words[i])
+                separate = note or words[i - 1] in ('--body', '--reason', '--ask', '--title')
+                if attached or (separate and re.fullmatch(r"'(?!-)[^']*'", words[i])):
+                    spans.append((arg['Pos']['Offset'], arg['End']['Offset'], b'message'))
+        if words != ['cat']:
+            continue
+        redirs = stmt.get('Redirs', [])
+        if len(redirs) != 2 or redirs[0]['Op'] not in ('>', '>>') or redirs[1]['Op'] != '<<':
+            continue
+        output, doc = redirs
+        if not re.fullmatch(r"'\w+'", raw(doc['Word'])):
+            continue
+        path = raw(output['Word'])
+        if not re.fullmatch(r'''(?:[\w./-]+|'[\w./-]+'|"[\w./-]+")''', path):
+            raise UnknownDestination
+        if 'tickets/' in path or 'docket/config.toml' in path:
+            continue
+        # Preserve the redirect and legacy write hints, even after a cd.
+        hints = re.findall(rb'\b(?:go|global|builds)\b', raw(doc).encode())
+        # A second command can sit between the delimiter word and its body.
+        spans.append((doc['Pos']['Offset'], doc['Word']['End']['Offset'], b' ' + b' '.join(hints)))
+        spans.append((doc['Hdoc']['Pos']['Offset'], doc['End']['Offset'], b''))
+    for start, end, replacement in sorted(spans, reverse=True):
+        source = source[:start] + replacement + source[end:]
+    return source.decode()
 
 
 def invocation(words, cwd, command):
@@ -343,16 +394,108 @@ def targets(call):
             yield from literal_operands(operand)
 
 
-def script_destinations(source):
+READ_PIPES = {'show', 'ls', 'ready', 'stalled', 'check', 'question show', 'question ls',
+              'step list', 'step ls', 'hold --list', 'pull show', 'pull checkout', 'guard paths',
+              'doc path', 'coordinator'}
+
+
+def read_pipe(words):
+    if not words or words[0] != 'docket' or inventory() is None:
+        return False
+    args = [w for w in words[1:] if w != '--json']
+    command = ' '.join(args)
+    if any(command == verb or command.startswith(verb + ' ') for verb in facts()['owner_commands']):
+        return False
+    if args[:1] == ['hold']:
+        return args == ['hold', '--list']
+    return any(' '.join(args[:n]) in READ_PIPES for n in (1, 2))
+
+
+def json_lookups(tree):
+    # Only a direct lookup on a name just loaded from stdin. Don't exempt
+    # arbitrary methods named get, or a path supplied as the default value.
+    load = ast.parse('json.load(sys.stdin)', mode='eval').body
+    for previous, stmt in zip(tree.body, tree.body[1:]):
+        if not (isinstance(previous, ast.Assign) and len(previous.targets) == 1
+                and isinstance(previous.targets[0], ast.Name) and ast.compare(previous.value, load)):
+            continue
+        for call in ast.walk(stmt):
+            match call:
+                case ast.Call(func=ast.Attribute(value=ast.Name(id=name), attr='get'),
+                              args=[ast.Constant(value=key), *rest], keywords=[]):
+                    if (name == previous.targets[0].id and key in ('questions', 'steps', 'hold')
+                            and (not rest or (len(rest) == 1 and isinstance(rest[0], ast.Name)))):
+                        yield call
+
+
+def scratch_root(path):
+    uid = os.getuid()
+    base = Path('/tmp') / f'claude-{uid}' / 's'
+    if not path.is_relative_to(base):
+        return None
+    parts = path.relative_to(base).parts
+    if len(parts) < 2 or not re.fullmatch('[0-9]{12}', parts[0]) or parts[1] != 'scratchpad':
+        return None
+    root = base / parts[0] / parts[1]
+    for folder in (base.parent, base, root.parent, root):
+        if folder.is_symlink() or not folder.is_dir():
+            return None
+        info = folder.stat()
+        if info.st_uid != uid or info.st_mode & 0o022:
+            return None
+    return root
+
+
+def scratch_literal(tree, target):
+    # No control flow, shadowing, computed values or directory changes.
+    if not isinstance(target, ast.Name):
+        return None
+    if any(not isinstance(stmt, (ast.Assign, ast.Expr, ast.AugAssign)) for stmt in tree.body):
+        return None
+    bindings = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == target.id
+                and isinstance(n.ctx, ast.Store)]
+    if len(bindings) != 1:
+        return None
+    for stmt in tree.body:
+        if (isinstance(stmt, ast.Assign) and stmt.targets == bindings
+                and (stmt.end_lineno, stmt.end_col_offset) < (target.lineno, target.col_offset)
+                and isinstance(stmt.value, ast.Constant) and isinstance(stmt.value.value, str)):
+            return stmt.value.value
+
+
+def script_destinations(source, cwd, piped, scratch_cd):
     try:
         tree = ast.parse(source)
     except SyntaxError:
         yield None
         return
-    for call in ast.walk(tree):
-        if isinstance(call, ast.Call):
-            for target in targets(call):
-                yield path_string(target)
+    lookups = set(json_lookups(tree)) if piped else set()
+    calls = [call for call in ast.walk(tree) if isinstance(call, ast.Call) and call not in lookups]
+    root = scratch_root(cwd) if cwd else None
+    paths = []
+    for call in calls:
+        for target in targets(call):
+            path = path_string(target)
+            if path is None:
+                bound = scratch_literal(tree, target)
+                if bound and not root:
+                    root = scratch_root(Path(bound))
+                if root:
+                    path = bound
+            elif not root:
+                root = scratch_root(Path(path))
+            paths.append(path)
+    if root and paths:
+        if any(call_name(call) in ('chdir', 'fchdir', 'exec', 'eval') for call in calls):
+            raise UnknownDestination
+        for path in paths:
+            if not path or (not scratch_cd and not Path(path).is_absolute()):
+                raise UnknownDestination
+            candidate = cwd / path if cwd else Path(path)
+            resolved = Path(os.path.realpath(candidate, strict=os.path.ALLOW_MISSING))
+            if not candidate.is_relative_to(root) or not resolved.is_relative_to(root.resolve(strict=True)):
+                raise UnknownDestination
+    yield from paths
 
 
 def mentions_record(source, cwd):
@@ -473,16 +616,16 @@ def checkout_record(context, *, follow=True):
     return any(Path(relative).is_relative_to(name) for name in names)
 
 
-def outputs(words, cwd):
+def outputs(words, cwd, piped, scratch_cd):
     for name, source in inline_scripts(words):
-        paths = script_destinations(source) if name.startswith('python') else [None]
+        paths = script_destinations(source, cwd, piped, scratch_cd) if name.startswith('python') else [None]
         for target in paths:
             if target is not None:
                 # Even truncation can change the global builds setting.
                 yield target, 'builds ' + source
             elif re.search(r'''\bdocket(?:/|['"]\s*[/,]\s*['"])approvals\b''', source):
                 raise ApprovalWrite
-            elif mentions_record(source, cwd):
+            elif piped or mentions_record(source, cwd):
                 raise UnknownDestination
     for word in destinations(words):
         if word and not word.startswith('-'):
@@ -567,8 +710,8 @@ def file_write(path, cwd):
                 require_scratch_parent(folder)
 
 
-def writes(words, cwd):
-    for word, text in outputs(words, cwd):
+def writes(words, cwd, piped, scratch_cd):
+    for word, text in outputs(words, cwd, piped, scratch_cd):
         context = os.path.normpath(word if word.startswith('/') else f'{cwd}/{word}')
         candidate = Path(expand_home(word))
         if cwd is not None:
@@ -596,6 +739,8 @@ def writes(words, cwd):
 def check(command, cwd, original=None):
     # Nested tokens lose quoting; only the original source distinguishes a
     # command substitution from literal text inside single quotes.
+    if original is None:
+        command = message_data(command)
     command = command.replace('\\\n', '')
     if original is None:
         original = command
@@ -616,6 +761,7 @@ def check(command, cwd, original=None):
     lexer.commenters = ''
     stack = []
     words = []
+    piped = scratch_cd = False
     try:
         tokens = list(lexer)
     except ValueError:
@@ -642,7 +788,11 @@ def check(command, cwd, original=None):
                 words = []
                 continue
             invocation(words, cwd, original)
-            writes(words, cwd)
+            writes(words, cwd, piped, scratch_cd)
+            if words:
+                piped = token == '|' and read_pipe(words)
+                scratch_cd = (token == '&&' and len(words) == 2 and words[0] == 'cd'
+                              and cwd is not None and Path(words[1]) == cwd)
             words = []
             if char == ')' and stack:
                 cwd, words = stack.pop()
