@@ -215,7 +215,7 @@ option_values = {
 }
 
 
-def wrapped(program, rest, raw, shell):
+def wrapped(program, rest, raw, shell, indirect):
     while rest and rest[0].startswith('-'):
         flag = rest.pop(0)
         if flag == '--':
@@ -236,14 +236,14 @@ def wrapped(program, rest, raw, shell):
         # These wrappers normally pass a joined command string to a shell.
         parse(' '.join(rest))
         return raw
-    check(rest, raw[-len(rest):], shell)
+    check(rest, raw[-len(rest):], shell, indirect or program == 'xargs')
     return raw[:-len(rest)]  # The nested command has already checked its own arguments.
 
 
-def check(args, raw, shell):
+def check(args, raw, shell, indirect=False):
     global refuse_step
     if role_check:
-        role_check(args)
+        role_check(args, request_expansions and (indirect or any('\0' in step_words[w] for w in raw[1:])))
     if merge:
         merge(args, shell)
     name, *rest = args
@@ -289,7 +289,7 @@ def check(args, raw, shell):
     elif program == 'eval':
         parse(' '.join(rest))
     elif program in option_values:
-        raw = wrapped(program, rest, raw, shell)
+        raw = wrapped(program, rest, raw, shell, indirect)
 
     # Preserve the old conservative refusal for unquoted arguments, including
     # commands consumed by wrappers we don't recognize. Quoted data is exempt.
@@ -308,13 +308,17 @@ def parse(text, shell=True):
             if dialect == 'zsh':
                 raise
 
+    global request_expansions
+    if request and not shell:
+        request_expansions = role_commands.request_source(source, tree)
+
     # object_hook sees every simple command, including those in substitutions,
     # pipelines and compound statements. shfmt offsets count bytes, not characters.
     def visit(node):
         if node.get('Type') == 'CallExpr' and node.get('Args'):
             args = node['Args']
             raw = [source[a['Pos']['Offset']:a['End']['Offset']].decode() for a in args]
-            if steps:
+            if steps or request_expansions:
                 step_words.update((w, word(a['Parts'], strict=True)) for w, a in zip(raw, args))
             check([word(a['Parts']) for a in args], raw, shell)
         return node
@@ -325,6 +329,7 @@ def parse(text, shell=True):
 
 merge = None
 role_check = None
+request = request_expansions = False
 plugins = False
 steps = refuse_step = False
 step_words = {}
@@ -343,7 +348,8 @@ try:
     plugins = bool(re.search(r'\bclaude\b', plain) and re.search(r'\bplugins?\b', plain))
     steps = '--machine' in plain and 'step' in plain and ('docket' in plain or 'ask.py' in plain)
     # Cheap candidate filter only. The walk distinguishes commands from quoted data.
-    if 'HC_TERMINAL_ID' in os.environ and (
+    request = 'owner-request' in plain
+    if request or 'HC_TERMINAL_ID' in os.environ and (
             'launch.py' in plain or 'closeout.py' in plain or
             ('hc' in plain and re.search(r'\b(run|send|keys|kill|rm)\b', plain)) or
             ('docket' in plain and re.search(r'\b(hold|release|step|close|update)\b', plain)) or
@@ -351,12 +357,14 @@ try:
         sys.dont_write_bytecode = True
         sys.path.insert(0, str(hook_dir))
         import role_commands
-        role_check = role_commands.checker(payload.get('cwd') or os.getcwd())
+        role_check = role_commands.checker(payload.get('cwd') or os.getcwd(), request)
     if role_check or merge or plugins or steps or re.search(r'\brm\b', plain):
         parse(command, shell=False)
     if refuse_step:
         sys.exit(step_refusal)
 except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError, RecursionError):
+    if request:
+        sys.exit(role_commands.REQUEST_REFUSAL)
     if merge:
         approval['refuse']('Cannot parse command. Use gh pr merge with a literal PR URL.')
     if plugins:

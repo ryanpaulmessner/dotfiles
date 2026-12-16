@@ -98,6 +98,9 @@ for ticket-labelled or unreadable targets. Notes, questions, reads (including `c
 messages to the repo coordinator remain available. Other commands need no Herdr lookup. All roles still pass
 through the existing guards.
 
+Only a live `role=owner-chat` session in its own main checkout can pass `--owner-request` to docket.
+Quote the owner's exact request. Otherwise file normally with `docket new`. Other owner flags stay blocked.
+
 The removal check runs `shfmt --to-json` from the resolved hook directory so mise/asdf finds the repo pin.
 It tries Bash, then zsh. Missing `shfmt` or failure in both dialects blocks removal candidates. Quote message
 text: the guard still refuses an unquoted `rm` argument to catch wrappers it doesn't recognize.

@@ -231,7 +231,7 @@ def message_data(command):
     # command, including substitutions, redirections and subsequent statements.
     if not (re.search(r'\bcat\s*>>?[^\n]*<<', command) or
             ('docket' in command and ('`' in command or '$(' in command)
-             and re.search(r"--(?:body|reason|ask|title)(?:=|\s+)'|\bnote\s+\S+\s+'", command))):
+             and re.search(r"--(?:body|reason|ask|title|owner-request)(?:=|\s+)'|\bnote\s+\S+\s+'", command))):
         return command
     source = command.encode()
     spans = []
@@ -239,7 +239,25 @@ def message_data(command):
     def raw(node):
         return source[node['Pos']['Offset']:node['End']['Offset']].decode()
 
-    for stmt in shell_tree(source).get('Stmts', []):
+    def request_data(node):
+        if node.get('Type') != 'CallExpr':
+            return node
+        args = node.get('Args', [])
+        words = list(map(raw, args))
+        # Only redact literal request data, never operands of a writer or a
+        # standalone option (even a single-quoted '--owner' is still a flag).
+        for i, word in enumerate(words):
+            if os.path.basename(word) not in ('docket', 'docket-cli') or docket_operand(words[:i]):
+                continue
+            for j in range(i + 1, len(words)):
+                if (re.fullmatch(r"--owner-request='[^']*'", words[j]) or
+                        words[j - 1] == '--owner-request' and re.fullmatch(r"'(?!-)[^']*'", words[j])):
+                    arg = args[j]
+                    spans.append((arg['Pos']['Offset'], arg['End']['Offset'], b'message'))
+            break
+        return node
+
+    for stmt in shell_tree(source, request_data).get('Stmts', []):
         args = stmt.get('Cmd', {}).get('Args', [])
         words = list(map(raw, args))
         if words[:1] == ['docket']:
