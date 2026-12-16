@@ -34,6 +34,7 @@ echo "$FACTS" | sed "s|DATA_ROOT|${XDG_DATA_HOME:-$HOME/.local/share}/docket|"
     stub.chmod(0o755)
 
 
+@unittest.skipUnless(shutil.which('shfmt'), 'shell guard tests require shfmt')
 class DocketOwner(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

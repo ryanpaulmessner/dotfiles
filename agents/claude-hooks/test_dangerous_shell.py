@@ -4,6 +4,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -14,6 +15,8 @@ HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "block-dangerous
 
 
 def setUpModule():
+    if not shutil.which('shfmt'):
+        raise unittest.SkipTest('shell guard tests require shfmt')
     tmp = tempfile.TemporaryDirectory()
     unittest.addModuleCleanup(tmp.cleanup)
     env = dict(HOME=tmp.name, PATH=os.environ['PATH'], XDG_RUNTIME_DIR=tmp.name,
