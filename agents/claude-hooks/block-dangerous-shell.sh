@@ -79,8 +79,13 @@ step_refusal = 'Use one short tracked command on that machine, or ticket it firs
 
 def unsafe_step(program, args):
     if re.fullmatch(r'python[\d.]*', program):
-        while args and args[0] in ('-B', '-I', '-u', '--'):
-            args = args[1:]
+        while args and args[0].startswith('-'):
+            option = args[0]
+            if option.startswith(('-c', '-m')) or option == '-':
+                return False
+            args = args[2:] if option in ('-W', '-X', '--check-hash-based-pycs') else args[1:]
+            if option == '--':
+                break
         if not args:
             return False
         program, args = os.path.basename(args[0]), args[1:]
@@ -102,7 +107,7 @@ def unsafe_step(program, args):
     for arg in words:
         if arg == '--':
             break
-        if not arg.startswith('--') or arg == '--help':
+        if not arg.startswith('--') or arg in ('--help', '--json'):
             continue
         # Consume notes and other option values even when they look like flags.
         # The machine can follow the last action.

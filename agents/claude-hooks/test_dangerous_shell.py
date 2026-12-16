@@ -91,6 +91,13 @@ class RemoteSteps(unittest.TestCase):
         self.assertRefused(self.blocked.replace('docket step create', self.ask))
         self.assertEqual(run(self.allowed.replace('docket step create', self.ask)), 0)
 
+    def test_ask_options(self):
+        command = self.blocked.replace('docket step create', self.ask)
+        for variant in (command.replace('--machine', '--json --machine'),
+                        command.replace('python3 ~/', 'python3 -E ~/', 1)):
+            with self.subTest(variant=variant):
+                self.assertRefused(variant)
+
     def test_quoted_data(self):
         self.assertRefused(self.blocked)
         for prefix in ('echo', 'docket note demo-1'):
