@@ -242,6 +242,8 @@ def wrapped(program, rest, raw, shell):
 
 def check(args, raw, shell):
     global refuse_step
+    if role_check:
+        role_check(args)
     if merge:
         merge(args, shell)
     name, *rest = args
@@ -322,6 +324,7 @@ def parse(text, shell=True):
 
 
 merge = None
+role_check = None
 plugins = False
 steps = refuse_step = False
 step_words = {}
@@ -339,7 +342,17 @@ try:
         merge = approval['checker'](command, payload.get('cwd') or os.getcwd())
     plugins = bool(re.search(r'\bclaude\b', plain) and re.search(r'\bplugins?\b', plain))
     steps = '--machine' in plain and 'step' in plain and ('docket' in plain or 'ask.py' in plain)
-    if merge or plugins or steps or re.search(r'\brm\b', plain):
+    # Cheap candidate filter only. The walk distinguishes commands from quoted data.
+    if 'HC_TERMINAL_ID' in os.environ and (
+            'launch.py' in plain or 'closeout.py' in plain or
+            ('hc' in plain and re.search(r'\b(run|send|keys|kill|rm)\b', plain)) or
+            ('docket' in plain and re.search(r'\b(hold|release|step|close|update)\b', plain)) or
+            ('git' in plain and 'push' in plain) or ('gh' in plain and 'pr' in plain)):
+        sys.dont_write_bytecode = True
+        sys.path.insert(0, str(hook_dir))
+        import role_commands
+        role_check = role_commands.checker(payload.get('cwd') or os.getcwd())
+    if role_check or merge or plugins or steps or re.search(r'\brm\b', plain):
         parse(command, shell=False)
     if refuse_step:
         sys.exit(step_refusal)

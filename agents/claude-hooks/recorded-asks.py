@@ -9,7 +9,7 @@ import sys
 # Isolated Python (-I) omits the hook directory.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from coordinator import coordinator_root, probe, terminal_labels
+from coordinator import configured, probe, stop_identity
 
 REMINDER = ('File this ask with `docket question new` and cite the returned ID. '
             'Continue working; do not wait in chat.')
@@ -100,7 +100,10 @@ def main():
     if (event.get('hook_event_name') != 'Stop' or event.get('agent_id')
             or event.get('stop_hook_active') is not False or '?' not in text):
         return
-    root = coordinator_root(event['cwd'], terminal_labels())
+    role, root = stop_identity(event['cwd'])
+    if role not in ('owner-chat', 'coordinator') and not (
+            role == 'global-coordinator' and root and configured(root)):
+        return
     commands = turn_commands(event.get('transcript_path')) if root else []
     verbs = [v.split() for v in os.getenv('DOCKET_ASK_VERBS', 'question new').split(',')]
     open_ids = open_questions(root) if root and '-q-' in text else set()
