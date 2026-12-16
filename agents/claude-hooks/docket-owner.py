@@ -450,7 +450,8 @@ def scratch_literal(tree, target):
     # No control flow, shadowing, computed values or directory changes.
     if not isinstance(target, ast.Name):
         return None
-    if any(not isinstance(stmt, (ast.Assign, ast.Expr, ast.AugAssign)) for stmt in tree.body):
+    if (any(not isinstance(stmt, (ast.Assign, ast.Expr, ast.AugAssign)) for stmt in tree.body)
+            or any(isinstance(node, ast.Lambda) for node in ast.walk(tree))):
         return None
     bindings = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == target.id
                 and isinstance(n.ctx, ast.Store)]
@@ -486,7 +487,9 @@ def script_destinations(source, cwd, piped, scratch_cd):
                 root = scratch_root(Path(path))
             paths.append(path)
     if root and paths:
-        if any(call_name(call) in ('chdir', 'fchdir', 'exec', 'eval') for call in calls):
+        if any(call_name(call) in ('chdir', 'fchdir', 'exec', 'eval')
+               or any(kw.arg in ('dir_fd', 'src_dir_fd', 'dst_dir_fd', 'opener', None) for kw in call.keywords)
+               for call in calls):
             raise UnknownDestination
         for path in paths:
             if not path or (not scratch_cd and not Path(path).is_absolute()):
@@ -723,6 +726,9 @@ def writes(words, cwd, piped, scratch_cd):
         check_approval_path(resolved)
         check_data_path(lexical)
         check_data_path(resolved)
+        # A literal cat redirect may name an ordinary-looking link to a record.
+        if words[:1] == ['cat'] and lexical.is_absolute() and lexical != resolved:
+            file_write(candidate, '/')
         record = checkout_record(context)
         legacy = '/tickets/' in context and re.search(r'\bgo\b', text)
         if not (record or legacy or store(context) or context.endswith('/docket/config.toml')):

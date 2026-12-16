@@ -483,6 +483,8 @@ docket update demo --body "$(cat {pad}/role-ticket.md)"''', 0)
             self.check(f'cd {pad} && python3 -c "{absolute}; open(\'{dest}\',\'w\')"', refusal='BLOCKED:')
         self.check(f'cd {pad} || python3 -c "{body}"', refusal=unknown)
         self.check(f'python3 -c "open(\'{pad}/out\',\'w\'); open(dest,\'w\')"', refusal=unknown)
+        shadow = f"p='out'; dest='{self.repo}/steps/x'; (lambda p: open(p,'w'))(dest)"
+        self.check(f'cd {pad} && python3 -c "{shadow}"', refusal='BLOCKED:')
         session.chmod(0o770)
         self.check(f'python3 -c "{absolute}"', refusal=unknown)
 
@@ -501,6 +503,9 @@ docket update demo --body "$(cat {pad}/role-ticket.md)"''', 0)
         doc = f"<<'EOF'\n{text}\nEOF"
         self.check(f'cat > builds/demo/message-r2.md {doc}\nhc send t1 ok', 0)
         self.check(f'cat > steps/s {doc}')
+        alias = self.repo / 'message-alias'
+        alias.symlink_to('steps/s')
+        self.check(f'cat > {alias} {doc}')
         self.check(f'cat > .git/docket/approvals/a {doc}', refusal='Approvals come only')
         self.check(f'cat > .git/docket/hold/x {doc}')
         self.check(f'cat > builds/demo/msg {doc}\ndocket go demo --owner')
