@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 
+sys.dont_write_bytecode = True
 from test_roles import session
 
 HOOK = Path(__file__).with_name('recorded-asks.py').resolve()
