@@ -515,6 +515,34 @@ docket update demo --body "$(cat {pad}/role-ticket.md)"''', 0)
         self.check(f'cat > "$(docket doc path pr demo)" {doc}', refusal='BLOCKED:')
         self.check('cat > out <<EOF\n$(touch steps/s)\nEOF')
 
+    def test_chained_message_data(self):
+        body = '''## For you
+After a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.
+
+`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.
+
+## How to check
+A scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.
+
+## Visual change
+No'''
+        new = "docket new 'Retire removes the scratch sessions a build started' --type chore --body"
+        command = f"{new} '{body}' --json"
+        cd = f'cd {self.repo} && '
+        pipe = ''' | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])"'''
+        for before, after in ((cd, ''), ('', pipe), (cd, pipe), ('true; ', ''), ('false || ', ''),
+                              ('{ ', '; }'), ('( ', ' )')):
+            self.check(before + command + after, 0)
+            self.check(before + command + after + ' && docket go x --owner')
+            self.check(before + command + ' > questions/x' + after)
+            self.check(before + command + ' --owner' + after)
+            self.check(before + f'{new} "{body} $(docket go x --owner)" --json' + after)
+            self.check(before + command + after + ' && touch steps/x')
+        for prefix in ('update demo --body', 'close demo --reason', 'question new --ask',
+                       'question new --title', 'note demo'):
+            self.check(f"{cd}docket {prefix} '{body}'{pipe}", 0)
+        self.check(f'echo $({command})')
+
     def test_piped_script(self):
         self.check("cat <<'EOF' | python3\nopen('questions/q.md','w').write('x')\nEOF")
         self.check("cat <<'EOF' | python3\nopen('out','w').write('questions/q.md')\nEOF", 0)
