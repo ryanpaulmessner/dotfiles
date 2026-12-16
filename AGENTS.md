@@ -93,6 +93,9 @@ The removal check runs `shfmt --to-json` from the resolved hook directory so mis
 It tries Bash, then zsh. Missing `shfmt` or failure in both dialects blocks removal candidates. Quote message
 text: the guard still refuses an unquoted `rm` argument to catch wrappers it doesn't recognize.
 
+For `docket step create` and `ask.py step` with `--machine`, the guard requires literal machine and run values.
+Each `--run` may contain at most 60 characters and no `&&`, `|` or `;`.
+
 The same walk blocks Claude plugin and marketplace changes but allows inspection, help and quoted messages.
 
 Wait for the owner to select **Approve** for the current head on docket's **Pull requests** screen. Never ask for
