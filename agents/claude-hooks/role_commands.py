@@ -70,12 +70,50 @@ def coordinator_command(args):
     return False
 
 
-def checker(cwd):
+REQUEST_REFUSAL = ("Only the owner's chat session can file an owner request. "
+                   'File the ticket normally with docket new.')
+
+
+def request_source(source, tree):
+    """Exclude single-quoted message values only from the expansion fallback."""
+    import json
+    masked = bytearray(source)
+
+    def visit(node):
+        if node.get('Type') != 'CallExpr':
+            return node
+        spans = [slice(a['Pos']['Offset'], a['End']['Offset']) for a in node.get('Args', [])]
+        words = [source[s] for s in spans]
+        for i, word in enumerate(words):
+            if os.path.basename(word) not in (b'docket', b'docket-cli'):
+                continue
+            for j in range(i + 1, len(words)):
+                note = j == i + 3 and words[i + 1] == b'note'
+                separate = note or words[j - 1] in (b'--body', b'--reason', b'--ask', b'--title')
+                if (separate and re.fullmatch(rb"'[^']*'", words[j]) or
+                        re.fullmatch(rb"--(?:body|reason|ask|title)='[^']*'", words[j])):
+                    masked[spans[j]] = b' ' * len(words[j])
+            break
+        return node
+
+    json.loads(tree, object_hook=visit)
+    return b'owner-request' in masked
+
+
+def checker(cwd, request=False):
     # One snapshot per shell invocation, including nested calls and substitutions.
     current = cache(identity)
     target = cache(terminal_info)
 
-    def check(args):
+    def check(args, indirect=False):
+        if request and os.path.basename(args[0]) in ('docket', 'docket-cli'):
+            literal = any(a.split('=', 1)[0] == '--owner-request' for a in args[1:])
+            if literal or indirect:
+                role, root = current(cwd)
+                if role != 'owner-chat' or not root:
+                    raise SystemExit(REQUEST_REFUSAL)
+        if 'HC_TERMINAL_ID' not in os.environ:
+            return
         action = coordinator_command(args)
         if not action or current(cwd)[0] not in ('owner-chat', 'conflict', 'unknown'):
             return

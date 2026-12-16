@@ -2,7 +2,7 @@
 id: dot-a6g
 title: "Make the check run leave no stray files and cover every guard test"
 type: chore
-status: deferred
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-16
-closed: null
-close_reason: null
+closed: 2026-12-16
+close_reason: "Merged as pull request 96 (a44f7ab) at the owner-approved head. The new GitHub job Test: Claude guards passed on the real runner (166 tests, 1 expected skip). task ci:run in the main checkout leaves no bytecode."
 ---
 
 ## For you

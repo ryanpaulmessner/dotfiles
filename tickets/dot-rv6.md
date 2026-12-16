@@ -2,7 +2,7 @@
 id: dot-rv6
 title: "Stop the shell guard refusing read-only pipes, scratch scripts and ticket text"
 type: feature
-status: deferred
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-16
-closed: null
-close_reason: null
+closed: 2026-12-16
+close_reason: "Merged as pull request 97 (b21502f) at the owner-approved head, after 174 guard tests and task ci:run passed on it merged with the new master. Live guard: read-only docket pipe, heredoc naming record folders, note text naming a command and a scratch literal write pass; 17 unsafe twins are refused. Not verified: macOS, pi."
 ---
 
 ## For you

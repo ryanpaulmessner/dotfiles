@@ -51,6 +51,13 @@ class RoleFixture(unittest.TestCase):
         self.calls = self.home / 'calls'
         session(self.home, self.repo, self.env, 'owner-chat')
 
+    def other_checkouts(self):
+        for args in (['init', '-q', self.home / 'other'],
+                     ['-c', 'user.name=test', '-c', 'user.email=test@example.org',
+                      'commit', '-q', '--allow-empty', '-m', 'init'],
+                     ['worktree', 'add', '-q', '--detach', self.home / 'linked']):
+            subprocess.run(['git', *args], cwd=self.repo, env=self.env, check=True)
+
 
 class Identity(RoleFixture):
     def identify(self, cwd=None):
@@ -70,11 +77,7 @@ class Identity(RoleFixture):
             self.assertEqual(self.identify()[0], 'conflict')
 
     def test_other_checkout_and_linked_worktree(self):
-        for args in (['init', '-q', self.home / 'other'],
-                     ['-c', 'user.name=test', '-c', 'user.email=test@example.org',
-                      'commit', '-q', '--allow-empty', '-m', 'init'],
-                     ['worktree', 'add', '-q', '--detach', self.home / 'linked']):
-            subprocess.run(['git', *args], cwd=self.repo, env=self.env, check=True)
+        self.other_checkouts()
         self.assertEqual(self.identify(self.home / 'other')[0], 'conflict')
         session(self.home, self.home / 'linked', self.env, 'coordinator')
         self.assertEqual(self.identify(self.home / 'linked')[0], 'conflict')
@@ -116,14 +119,83 @@ LISTED = (
 
 @unittest.skipUnless(shutil.which('shfmt'), 'shell guard tests require shfmt')
 class ShellRoles(RoleFixture):
-    def check(self, command, blocked=False):
+    def check(self, command, blocked=False, refusal=REFUSAL):
         with self.subTest(command=command):
             payload = dict(cwd=str(self.repo), tool_input=dict(command=command))
             result = subprocess.run([HOOK], cwd=self.repo, env=self.env, text=True,
                                     capture_output=True, input=json.dumps(payload))
             self.assertEqual(result.returncode, 2 if blocked else 0, result.stderr)
-            if blocked:
-                self.assertEqual(result.stderr, f'BLOCKED: {REFUSAL}\nCommand: {command}\n')
+            if blocked and refusal:
+                self.assertEqual(result.stderr, f'BLOCKED: {refusal}\nCommand: {command}\n')
+
+    def request(self, command="docket new title --owner-request 'text'"):
+        self.check(command, True, "Only the owner's chat session can file an owner request. "
+                   'File the ticket normally with docket new.')
+
+    def test_request_requires_live_chat(self):
+        del self.env['HC_TERMINAL_ID']
+        self.request()
+        self.assertFalse(self.calls.exists())
+        for labels in ({}, dict(role='coordinator'), dict(role='global-coordinator'),
+                       dict(ticket='demo-1'), dict(role='owner-chat', scratch='1')):
+            with self.subTest(labels=labels):
+                session(self.home, self.repo, self.env, **labels)
+                self.request()
+        session(self.home, self.repo, self.env, 'owner-chat')
+        rows = json.loads(self.env['HOLDERS'])['terminals']
+        self.env['HOLDERS'] = json.dumps(dict(terminals=[*rows, dict(rows[0], address='other')]))
+        self.request()
+        for state in ('fail', 'slow'):
+            with self.subTest(state=state):
+                self.env['SELF'] = state
+                self.request()
+
+    def test_request_requires_main_checkout(self):
+        self.other_checkouts()
+        for directory in ('other', 'linked'):
+            self.repo = self.home / directory
+            self.request()
+
+    def test_request_forms(self):
+        cmd = "docket new title --owner-request 'text'"
+        for form in (cmd, "docket new --owner-request='text' title", "docket new --owner-request 'text' title",
+                     "docket show demo-1 --owner-request='text'", 'command ' + cmd, 'env A=b ' + cmd,
+                     '/bin/' + cmd, f'bash -c "{cmd}"', f'echo $({cmd})', 'true && ' + cmd, 'true; ' + cmd,
+                     "docket new title --own'er-request' text", "docket new title --body '--owner-request' text"):
+            session(self.home, self.repo, self.env, 'coordinator')
+            self.request(form)
+            session(self.home, self.repo, self.env, 'owner-chat')
+            self.check(form)
+
+    def test_request_ambiguous(self):
+        for command in ('flags=--owner-request; docket new title $flags',
+                        'flags=--owner-request; bash -c "docket new title $flags"',
+                        'docket new title --${flag:-owner-request} text',
+                        'docket new title "$(echo --owner-request)" text',
+                        'set -- --owner-request text; docket new title "$@"',
+                        'echo --owner-request | xargs docket new title'):
+            self.check(command)
+            session(self.home, self.repo, self.env, 'coordinator')
+            self.request(command)
+            session(self.home, self.repo, self.env, 'owner-chat')
+        self.check("docket new --owner-request '", True, None)
+        self.check('docket new title $flags')
+
+    def test_request_data(self):
+        session(self.home, self.repo, self.env, 'coordinator')
+        for command in ("docket note demo-1 'use --owner-request here'", "docket new title --body='--owner-request'",
+                        "docket new title --body 'use --owner-request' $flags", "docket close demo-1 --reason 'use --owner-request'",
+                        "cat <<'END'\ndocket new title --owner-request text\nEND"):
+            self.check(command)
+        session(self.home, self.repo, self.env, 'owner-chat')
+        self.check("docket new title --body \"$proposal\" --owner-request 'mention --owner and .git/docket'")
+        self.check("docket new title --owner-request='$(docket go demo-1 --owner)'")
+        for flag in ('--owner', '--ryan', '--principal'):
+            self.check(f'docket new title --owner-request text {flag}', True,
+                       'Owner action or unclear target: ask the owner through a docket question.')
+
+    def test_request_data_cannot_hide_writes(self):
+        self.check("env touch -- docket --owner-request '.git/docket/approvals/demo'; echo $(true)", True, None)
 
     def test_restricted(self):
         for state in ('owner-chat', 'conflict', 'unknown'):
