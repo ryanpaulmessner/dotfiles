@@ -298,6 +298,8 @@ def check(args, raw, shell, indirect=False):
 
 
 def parse(text, shell=True):
+    # shfmt drops the opaque expansion marker when reparsing a shell string.
+    indirect = request and shell and '\0' in text
     source = text.encode()
     for dialect in ('bash', 'zsh'):
         try:
@@ -320,7 +322,7 @@ def parse(text, shell=True):
             raw = [source[a['Pos']['Offset']:a['End']['Offset']].decode() for a in args]
             if steps or request_expansions:
                 step_words.update((w, word(a['Parts'], strict=True)) for w, a in zip(raw, args))
-            check([word(a['Parts']) for a in args], raw, shell)
+            check([word(a['Parts']) for a in args], raw, shell, indirect)
         return node
 
     if json.loads(tree, object_hook=visit).get('Type') != 'File':

@@ -169,6 +169,7 @@ class ShellRoles(RoleFixture):
 
     def test_request_ambiguous(self):
         for command in ('flags=--owner-request; docket new title $flags',
+                        'flags=--owner-request; bash -c "docket new title $flags"',
                         'docket new title --${flag:-owner-request} text',
                         'docket new title "$(echo --owner-request)" text',
                         'set -- --owner-request text; docket new title "$@"',
@@ -192,6 +193,9 @@ class ShellRoles(RoleFixture):
         for flag in ('--owner', '--ryan', '--principal'):
             self.check(f'docket new title --owner-request text {flag}', True,
                        'Owner action or unclear target: ask the owner through a docket question.')
+
+    def test_request_data_cannot_hide_writes(self):
+        self.check("env touch -- docket --owner-request '.git/docket/approvals/demo'; echo $(true)", True, None)
 
     def test_restricted(self):
         for state in ('owner-chat', 'conflict', 'unknown'):

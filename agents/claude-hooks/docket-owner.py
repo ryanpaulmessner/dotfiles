@@ -247,8 +247,11 @@ def message_data(command):
         # Only redact literal request data, never operands of a writer or a
         # standalone option (even a single-quoted '--owner' is still a flag).
         for i, word in enumerate(words):
-            if os.path.basename(word) not in ('docket', 'docket-cli') or docket_operand(words[:i]):
+            program = os.path.basename(word)
+            if program in ('command', 'env') or word == '--' or re.match(r'^[A-Za-z_]\w*=', word):
                 continue
+            if program not in ('docket', 'docket-cli'):
+                break
             for j in range(i + 1, len(words)):
                 if (re.fullmatch(r"--owner-request='[^']*'", words[j]) or
                         words[j - 1] == '--owner-request' and re.fullmatch(r"'(?!-)[^']*'", words[j])):
