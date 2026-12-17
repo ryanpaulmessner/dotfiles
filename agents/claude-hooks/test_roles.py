@@ -26,12 +26,21 @@ case "$*" in
     case "$SELF" in fail) exit 1 ;; slow) exec sleep 10 ;; esac
     echo "$SELF" ;;
   "ls --label role=$ROLE --json") echo "$HOLDERS" ;;
+  'get peer --json') echo "$PEER" ;;
   'get build --json') echo '{"address":"build","labels":{"ticket":"demo-1"}}' ;;
   'get loop --json') echo '{"address":"loop","labels":{"role":"coordinator"}}' ;;
   *) exit 1 ;;
 esac
 ''')
     hc.chmod(0o755)
+
+
+def pair(home, repo, env, own, peer):
+    session(home, repo, env, 'coordinator', **own)
+    other = dict(json.loads(env['SELF']), address='peer', labels=dict(role='coordinator', **peer))
+    env['PEER'] = json.dumps(other)
+    rows = json.loads(env['HOLDERS'])['terminals']
+    env['HOLDERS'] = json.dumps(dict(terminals=rows + [dict(other, labels=None)]))
 
 
 class RoleFixture(unittest.TestCase):
@@ -71,10 +80,26 @@ class Identity(RoleFixture):
             rows.extend([dict(rows[0], address='remote/t2'), dict(rows[0], address='t3', state='finished'),
                          dict(rows[0], address='t4', cwd=str(self.home))])
             self.env['HOLDERS'] = json.dumps(dict(terminals=rows))
-            self.assertEqual(self.identify(), (role, self.repo))
+            self.assertEqual(self.identify(), coordinator.Identity(role, self.repo))
             rows.append(dict(rows[0], address='t5'))
             self.env['HOLDERS'] = json.dumps(dict(terminals=rows))
             self.assertEqual(self.identify()[0], 'conflict')
+
+    def test_scope_partitions_local_coordinators(self):
+        a, b = dict(scope='A-1.2'), dict(scope='B')
+        for own, peer in (({}, a), (a, {}), (a, b), (b, a), (a, a), ({}, {})):
+            with self.subTest(own=own, peer=peer):
+                pair(self.home, self.repo, self.env, own, peer)
+                expected = 'conflict' if own == peer else 'coordinator'
+                self.assertEqual(self.identify(), coordinator.Identity(expected, self.repo, own.get('scope')))
+
+    def test_invalid_scope_and_build_precedence(self):
+        for scope in ('', 'a b', 'a/b', 'A\n', None, 1, []):
+            with self.subTest(scope=scope):
+                session(self.home, self.repo, self.env, 'coordinator', scope=scope)
+                self.assertEqual(self.identify()[0], 'unknown')
+        session(self.home, self.repo, self.env, 'coordinator', scope='A', ticket='demo-1')
+        self.assertEqual(self.identify()[0], 'none')
 
     def test_other_checkout_and_linked_worktree(self):
         self.other_checkouts()
@@ -84,12 +109,12 @@ class Identity(RoleFixture):
 
     def test_outside_herdr_only(self):
         del self.env['HC_TERMINAL_ID']
-        self.assertEqual(self.identify(), ('coordinator', self.repo))
+        self.assertEqual(self.identify(), coordinator.Identity('coordinator', self.repo))
         self.assertFalse(self.calls.exists())
         for labels in ({}, dict(role='build'), dict(role='coordinator', ticket='x'),
                        dict(role='owner-chat', scratch='1')):
             session(self.home, self.repo, self.env, **labels)
-            self.assertEqual(self.identify(), ('none', None))
+            self.assertEqual(self.identify(), coordinator.Identity('none'))
         self.assertNotIn('ls ', self.calls.read_text())
 
     def test_unavailable(self):
@@ -105,6 +130,7 @@ class Identity(RoleFixture):
 
 
 REFUSAL = 'coordinator-only: write an instruction note on the ticket instead'
+SCOPED = 'Only the repo coordinator merges. Hand the approved pull request to it with a docket note.'
 LISTED = (
     'launch.py prepare', 'python3 /tmp/launch.py fill', 'launch.py start',
     'launch.py round', 'launch.py design', 'closeout.py publish', 'closeout.py retire',
@@ -214,6 +240,12 @@ class ShellRoles(RoleFixture):
             session(self.home, self.repo, self.env, role)
             for command in LISTED:
                 self.check(command)
+
+    def test_coexisting_coordinators(self):
+        for own, peer in (({}, dict(scope='A')), (dict(scope='A'), {})):
+            pair(self.home, self.repo, self.env, own, peer)
+            for command in LISTED:
+                self.check(command, bool(own) and command == 'gh pr merge 1', SCOPED)
 
     def test_reads_and_data_need_no_herdr(self):
         for command in ('docket new example', 'docket note demo-1 "hc run true"',
