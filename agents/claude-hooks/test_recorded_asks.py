@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 sys.dont_write_bytecode = True
-from test_roles import session
+from test_roles import pair, session
 
 HOOK = Path(__file__).with_name('recorded-asks.py').resolve()
 ASK = 'Create the link ~/.local/bin/coordinator-start pointing at the merged script?'
@@ -58,6 +58,13 @@ class RecordedAsks(unittest.TestCase):
             self.assertIn('docket question new', response['reason'])
         else:
             self.assertEqual(result.stdout, '')
+
+    def test_coordinators_share_checkout_questions(self):
+        (self.repo / 'questions.json').write_text(json.dumps([dict(id=QUESTION, status='open')]))
+        for own, peer in [({}, dict(scope='A')), (dict(scope='A'), {})]:
+            pair(self.home, self.repo, self.env, own, peer)
+            self.stop(True)
+            self.stop(False, f'{QUESTION}: {ASK}')
 
     def test_citation_must_be_open_here(self):
         text = f'Filed `{QUESTION}`.\n\n{ASK}'

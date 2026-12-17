@@ -100,7 +100,7 @@ def main():
     if (event.get('hook_event_name') != 'Stop' or event.get('agent_id')
             or event.get('stop_hook_active') is not False or '?' not in text):
         return
-    role, root = stop_identity(event['cwd'])
+    role, root, _ = stop_identity(event['cwd'])
     if role not in ('owner-chat', 'coordinator') and not (
             role == 'global-coordinator' and root and configured(root)):
         return

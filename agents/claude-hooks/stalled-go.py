@@ -88,12 +88,13 @@ def main():
             or event.get('stop_hook_active') is not False):
         return
     deadline = monotonic() + 13
-    role, root = stop_identity(event['cwd'])
+    role, root, scope = stop_identity(event['cwd'], for_stalled=True)
     terminal = os.getenv('HC_TERMINAL_ID')
     global_session = role == 'global-coordinator'
     if not root or not (global_session or role == 'coordinator'):
         return
 
+    flags = ['--scope', scope] if scope and not global_session else []
     stalled = []
     holds = []
     reports = []
@@ -109,7 +110,8 @@ def main():
     for repo in roots:
         prefix = f'{repo.name}: ' if global_session else ''
         try:
-            result = json.loads(probe('docket', 'stalled', '--json', cwd=repo, timeout=remaining(deadline)))
+            result = json.loads(probe('docket', 'stalled', '--json', *flags,
+                                      cwd=repo, timeout=remaining(deadline)))
             if result['skipped']:
                 warnings.add('docket skipped checks; the stalled list could not be trusted.')
             else:

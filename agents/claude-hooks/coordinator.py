@@ -1,4 +1,5 @@
 """Session and checkout scope shared by Stop and shell hooks."""
+from collections import Counter
 import json
 import os
 from pathlib import Path
@@ -82,36 +83,52 @@ def label_scope(labels):
     return scope
 
 
-def holder_role(rows, terminal, role, root, scope):
+def holder_identity(rows, terminal, role, root, scope, *, for_stalled):
+    unknown = Identity('unknown', root, scope)
+    conflict = Identity('conflict', root, scope)
     holders = set()
     if not isinstance(rows, list):
-        return 'unknown'
+        return unknown
     for row in rows:
         address = row['address']
         if not isinstance(address, str) or not address:
-            return 'unknown'
+            return unknown
         if '/' in address or row['state'] == 'finished':
             continue
         cwd = Path(row['cwd'])
         if row['state'] != 'live' or not cwd.is_absolute():
-            return 'unknown'
+            return unknown
         if cwd.resolve() == root:
             holders.add(address)
+    repo_check = for_stalled and role == 'coordinator' and scope is None
+    scopes = Counter()
+    unreadable = False
     for address in holders - {terminal}:
         if role != 'coordinator':
-            return 'conflict'
+            return conflict
         peer = terminal_info(address)
-        if not peer or peer.get('address') != address or peer['labels'].get('role') != role:
-            return 'conflict'
         try:
-            if label_scope(peer['labels']) == scope:
-                return 'conflict'
+            if not peer or peer.get('address') != address or peer['labels'].get('role') != role:
+                raise ValueError('unreadable peer')
+            peer_scope = label_scope(peer['labels'])
         except ValueError:
-            return 'conflict'
-    return role if terminal in holders else 'unknown'
+            # Only the stalled repo query can delegate uncertain coverage to docket.
+            if not repo_check:
+                return conflict
+            unreadable = True
+            continue
+        if peer_scope == scope:
+            return conflict
+        scopes[peer_scope] += 1
+    if terminal not in holders:
+        return unknown
+    # Like dispatch, count only initiatives with a unique coordinator.
+    if repo_check and (unreadable or 1 in scopes.values()):
+        return Identity(role, root, 'repo')
+    return Identity(role, root, scope)
 
 
-def identity(cwd):
+def identity(cwd, *, for_stalled=False):
     """Only outside Herdr can a folder confer a role."""
     terminal = os.getenv('HC_TERMINAL_ID')
     if terminal is None:
@@ -142,13 +159,13 @@ def identity(cwd):
         if not root or launch.resolve() != root:
             return Identity('conflict', scope=scope)
         listing = json.loads(probe('hc', 'ls', '--label', f'role={role}', '--json', timeout=2))
-        return Identity(holder_role(listing['terminals'], terminal, role, root, scope), root, scope)
+        return holder_identity(listing['terminals'], terminal, role, root, scope, for_stalled=for_stalled)
     except (KeyError, ValueError, TypeError, OSError, RuntimeError):
         return Identity('unknown', scope=scope)
 
 
-def stop_identity(cwd):
-    role, root, _ = identity(cwd)
-    if role in ('unknown', 'conflict'):
-        print(f'Herdr identity {role}; skipping Stop check.', file=sys.stderr)
-    return role, root
+def stop_identity(cwd, *, for_stalled=False):
+    session = identity(cwd, for_stalled=for_stalled)
+    if session.role in ('unknown', 'conflict'):
+        print(f'Herdr identity {session.role}; skipping Stop check.', file=sys.stderr)
+    return session
