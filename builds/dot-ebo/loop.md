@@ -1,0 +1,21 @@
+# Loop: dot-ebo
+
+- Build name: dotfiles-email
+- Tickets: dot-ebo
+- Worktree: ~/dev/dotfiles-email
+- Branch: feat/dot-ebo-work-email
+- Base SHA: e5ad71f47e897114e7974b96b92f4237cff55e79
+- Model: gpt-6.3-astra
+- Design: None: nothing a user sees changes
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Coordinator: t2b
+- Brief: ~/dev/dotfiles/builds/dot-ebo/brief-r2.md
+- Report: ~/dev/dotfiles/builds/dot-ebo/report-r2.md
+- Fix rounds: 1
+- Round HEAD: 4bdd8e7ff10e74c9f7ea17ad4b803727dd3ec7d7
+- Previous terminal: t1g
+- Launch: attempted
+- Terminal: t1g
+- Startup: state=live status=working turn=1

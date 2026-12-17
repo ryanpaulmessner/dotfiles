@@ -11,7 +11,7 @@ cwd="$(printf '%s' "$input" | jq -r '.cwd // ""')"
 
 if [[ $command == *git*commit* ]]; then
   if ! reason="$("$python" -I "$(dirname "$0")/lint-approval.py" <<<"$input" 2>&1)"; then
-    printf 'BLOCKED: %s\n' "${reason:-could not check lint approval.}" >&2
+    printf 'BLOCKED: %s\n' "${reason:-could not check work email and lint approval.}" >&2
     exit 2
   fi
 fi
@@ -25,7 +25,7 @@ fi
 # Prints one line per commit: <dir><TAB><1 if -a/--all else 0>.
 targets="$(
   CMD="$command" BASE="$cwd" "$python" -I - <<'PY'
-import os, shlex
+import os, re, shlex
 cmd, base = os.environ["CMD"], os.environ["BASE"]
 def resolve(path, cur):
     path = os.path.expandvars(os.path.expanduser(path))
@@ -50,13 +50,16 @@ for seg in segments:
     if seg[0] in ("cd", "pushd"):
         cur = resolve(seg[1] if len(seg) > 1 else "~", cur)
         continue
-    if seg[0] != "git":
+    i = 0
+    while i < len(seg) and (seg[i] == "env" or re.match(r'[A-Za-z_][A-Za-z_0-9]*=', seg[i])):
+        i += 1
+    if i == len(seg) or seg[i] != "git":
         continue
-    i, target = 1, cur
+    i, target = i + 1, cur
     while i < len(seg) and seg[i].startswith("-"):
         if seg[i] == "-C" and i + 1 < len(seg):
             target = resolve(seg[i + 1], target); i += 2
-        elif seg[i] == "-c" and i + 1 < len(seg):
+        elif seg[i] in ("-c", "--config-env") and i + 1 < len(seg):
             i += 2
         else:
             i += 1
@@ -75,6 +78,8 @@ block() {
 
 # Keep this guard deterministic and explainable. It catches obvious secret material and local machine paths
 # in added lines only; full historical leak scanning belongs to repo-specific tools like gitleaks.
+# Keep inherited Git overrides and their include files out of the staged-content probes.
+unset GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS GIT_CONFIG_GLOBAL GIT_CONFIG_SYSTEM GIT_CONFIG
 while IFS=$'\t' read -r repo all_flag; do
   git -C "$repo" rev-parse --is-inside-work-tree >/dev/null 2>&1 || continue
   if [[ $all_flag == 1 ]]; then

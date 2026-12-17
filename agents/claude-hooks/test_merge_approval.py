@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from test_docket_owner import stub_paths
+from test_roles import REFUSAL, SCOPED, pair, session
 
 HOOK = Path(__file__).resolve().with_name('block-dangerous-shell.sh')
 URL = 'https://github.com/example/project/pull/42'
@@ -40,6 +41,7 @@ class MergeApproval(unittest.TestCase):
         stub_paths(self.home, self.env)
         docket.rename(self.home / 'paths')
         docket.write_text('''#!/bin/sh
+echo "docket $*" >> "$HOME/lookups"
 [ -z "$GIT_TEST_SENTINEL" ] || exit 1
 if [ "$*" = 'guard paths --json' ]; then exec "$HOME/paths" "$@"; fi
 if [ "$*" = "pull checkout $PR_URL --json" ]; then
@@ -62,6 +64,7 @@ esac
         gh = self.home / 'gh'
         self.env['PR_URL'] = URL
         gh.write_text('''#!/bin/sh
+echo "gh $*" >> "$HOME/lookups"
 [ "$*" = "repo view --json url" ] || exit 1
 echo '{"url":"https://github.com/example/local"}'
 ''')
@@ -95,17 +98,73 @@ echo '{"url":"https://github.com/example/local"}'
         self.assertEqual(result.returncode, code, result.stderr)
         self.assertNotIn('docket question', result.stderr)
         self.assertIn(reason, result.stderr)
-        if code == 2:
+        if reason in (SCOPED, REFUSAL):
+            self.assertEqual(result.stderr, f'BLOCKED: {reason}\nCommand: {command}\n')
+        elif code == 2:
             self.assertIn('gh pr view <number> --repo <owner/name> --json headRefOid', result.stderr)
             self.assertIn('--match-head-commit <sha>', result.stderr)
             self.assertIn("Only the owner can approve this PR by selecting Approve on docket's Pull requests screen. "
                           "Do not ask for approval.", result.stderr)
 
+    def test_scoped_merge_precedes_lookup(self):
+        self.approve(self.project)
+        pair(self.home, self.local, self.env, dict(scope='A'), {})
+        commands = (f'{MERGE} {PIN}', f'gh pr merge 42 {PIN}', f'gh pr merge {URL} {PIN}',
+                    f'gh --repo example/project pr merge 42 {PIN}', f'bash -c "{MERGE} {PIN}"',
+                    f'true && {MERGE} {PIN}', f'gh pr edit 42 && {MERGE} {PIN}',
+                    f'{MERGE} {PIN} --subject --help')
+        for command in commands:
+            with self.subTest(command=command):
+                self.check(command, 2, SCOPED)
+        self.assertEqual((self.home / 'calls').read_text().splitlines(),
+                         ['get test --json', 'ls --label role=coordinator --json', 'get peer --json'] * len(commands))
+        session(self.home, self.local, self.env, 'coordinator', scope='A')
+        self.check(f'{MERGE} {PIN}', 2, SCOPED)
+        session(self.home, self.local, self.env, 'coordinator', scope='')
+        self.check(f'{MERGE} {PIN}', 2, REFUSAL)
+        self.assertFalse((self.home / 'lookups').exists())
+
+    def test_merge_authority(self):
+        command = f'{MERGE} {PIN}'
+        self.check(command, 2, 'No approval on record')
+        session(self.home, self.local, self.env, 'global-coordinator')
+        self.check(command, 2, 'No approval on record')
+        pair(self.home, self.local, self.env, {}, dict(scope='A'))
+        self.check(command, 2, 'No approval on record')
+        self.approve(self.project)
+        self.check(command, 0)
+        session(self.home, self.local, self.env, 'global-coordinator')
+        self.check(command, 0)
+        self.env['SELF'] = 'fail'
+        self.check(command, 2, REFUSAL)
+        del self.env['HC_TERMINAL_ID']
+        self.check(command, 0)
+
+    def test_optional_approved_at(self):
+        for fields in ({}, dict(approved_at=None), dict(approved_at='2026-12-17T02:23:59.742972041Z'),
+                       dict(approved_at='2026-12-17T02:23:59+00:00'), dict(approved_at='2026-12-16t21:23:59-05:00')):
+            with self.subTest(fields=fields):
+                record = dict(APPROVED, **fields)
+                self.output.write_text(json.dumps(record))
+                self.check(f'{MERGE} {PIN}', 0)
+                self.output.write_text(json.dumps(dict(record, approved=False, reason='missing')))
+                self.check(f'{MERGE} {PIN}', 2, 'No approval on record')
+                self.output.write_text(json.dumps(dict(record, head=MOVED)))
+                self.check(f'{MERGE} {PIN}', 2, 'Wrong head pin')
+
+    def test_invalid_approved_at(self):
+        for value in (123, True, '', 'yesterday', '2026-12-17', '2026-12-17T02:23:59',
+                      '2026-12-17 02:23:59Z', '2026-12-17T02:23Z', '2026-12-17T02:23:59+0000',
+                      '2026-02-30T02:23:59Z', '2026-12-17T24:23:59Z', '2026-12-17T02:23:59+00:60'):
+            with self.subTest(value=value):
+                self.output.write_text(json.dumps(dict(APPROVED, approved_at=value)))
+                self.check(f'{MERGE} {PIN}', 2, 'Unexpected approval response')
+
     def test_invalid_fields(self):
         for change in (dict(approved=False), dict(approved=1), dict(head=MOVED), dict(head=None),
                        dict(head=HEAD.upper()), dict(pull=URL + '1'), dict(reason='other'),
                        dict(version=True), dict(version=1.0), dict(version=2), dict(version='1'),
-                       dict(extra=True)):
+                       dict(extra=True), dict(approved_at=None, extra=True)):
             with self.subTest(change=change):
                 self.output.write_text(json.dumps(dict(APPROVED, **change)))
                 self.check(f'{MERGE} {PIN}', 2, URL)

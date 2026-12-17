@@ -276,6 +276,109 @@ esac''')
             session(self.home, self.repo, self.env, **labels)
             self.assertEqual(self.stop(), ('', ''))
 
+    def initiatives(self, terminal, live):
+        self.env.update(HC_TERMINAL_ID=terminal, LIVE=live)
+        rows = [dict(address=t, state='live', cwd=str(self.repo)) for t in ['repo', *live]]
+        self.env['HOLDERS'] = json.dumps(dict(terminals=rows))
+        for row in rows:
+            name = row['address']
+            labels = dict(role='coordinator')
+            if name != 'repo':
+                labels['scope'] = name
+            self.env[name] = json.dumps(dict(row, labels=labels))
+        self.tool('hc', '''echo "hc $*" >> "$HOME/calls"
+case "$*" in
+  'ls --label role=coordinator --json') echo "$HOLDERS" ;;
+  'get repo --json') echo "$repo" ;;
+  'get A --json') echo "$A" ;;
+  'get B --json') echo "$B" ;;
+  *) exit 1 ;;
+esac''')
+        self.tool('docket', '''echo "docket $*" >> "$HOME/calls"
+case "$*" in
+  'stalled --json') cat all.json ;;
+  'stalled --json --scope repo')
+    case "$LIVE" in AB) cat empty.json ;; B) cat A.json ;; *) exit 1 ;; esac ;;
+  'stalled --json --scope A') cat A.json ;;
+  'stalled --json --scope B') cat B.json ;;
+  *) exit 1 ;;
+esac''')
+        self.fixture('stalled', 'stalled')
+        data = json.loads((self.repo / 'stalled.json').read_text())
+        a, b = data['tickets']
+        for name, tickets in [('all', [a, b]), ('empty', []), ('A', [a]), ('B', [b])]:
+            (self.repo / f'{name}.json').write_text(json.dumps(dict(data, tickets=tickets)))
+        self.state()
+        self.script.write_text('''import os, sys
+with open(os.environ['HOME'] + '/calls', 'a') as log:
+    print('go-state.py', os.environ['HC_TERMINAL_ID'], sys.argv[1:], file=log)
+''' + self.script.read_text())
+        (self.home / 'calls').write_text('')
+
+    def test_partition_stalled_work(self):
+        for live, terminal, expected in [('AB', 'A', [1]), ('AB', 'B', [2]), ('AB', 'repo', []),
+                                         ('B', 'B', [2]), ('B', 'repo', [1]), ('', 'repo', [1, 2])]:
+            with self.subTest(live=live, terminal=terminal):
+                self.initiatives(terminal, live)
+                out, err = self.stop()
+                self.assertEqual(err, '')
+                if expected:
+                    self.assertEqual(json.loads(out)['decision'], 'block')
+                    self.assertEqual([i for i in (1, 2) if f'demo-{i}' in out], expected)
+                else:
+                    self.assertEqual(out, '')
+                scope = f' --scope {terminal}' if live else ''
+                self.assertCountEqual((self.home / 'calls').read_text().splitlines(), [
+                    'hc ls --label role=coordinator --json', 'hc get repo --json',
+                    *(f'hc get {t} --json' for t in live),
+                    f'docket stalled --json{scope}', f'go-state.py {terminal} []'])
+
+    def test_no_unique_initiative_owner_keeps_unfiltered_query(self):
+        self.initiatives('repo', 'AB')
+        self.env['B'] = json.dumps(dict(json.loads(self.env['A']), address='B'))
+        out, err = self.stop()
+        self.assertEqual(err, '')
+        self.assertIn('demo-1', out)
+        self.assertIn('demo-2', out)
+        self.assertIn('docket stalled --json', (self.home / 'calls').read_text().splitlines())
+
+    def test_unreadable_peer_defers_to_docket_repo_scope(self):
+        self.initiatives('repo', 'B')
+        self.env['B'] = ''
+        out, err = self.stop()
+        self.assertIn('demo-1', out)
+        self.assertNotIn('demo-2', out)
+        self.assertIn('docket stalled --json --scope repo', (self.home / 'calls').read_text())
+
+    def test_scoped_stop_repeats_and_keeps_partial_results(self):
+        self.initiatives('A', 'AB')
+        self.state(hold=True, report=True)
+        for _ in range(2):
+            out, err = self.stop()
+            self.assertEqual(err, '')
+            self.assertIn('demo-1', out)
+            self.assertIn('waiting for logs', out)
+            self.assertIn('report.md', out)
+        self.state(code=1)
+        out, err = self.stop()
+        self.assertIn('go-state.py check unavailable', err)
+        self.assertIn('demo-1', out)
+        self.state(report=True)
+        self.tool('docket', 'exit 1')
+        out, err = self.stop()
+        self.assertIn('docket stalled check unavailable', err)
+        self.assertIn('report.md', out)
+
+    def test_invalid_or_duplicate_scope_skips_stop(self):
+        self.initiatives('A', 'AB')
+        for scope, gap in [('B', 'conflict'), ('', 'unknown')]:
+            row = json.loads(self.env['A'])
+            row['labels']['scope'] = scope
+            self.env['A'] = json.dumps(row)
+            out, err = self.stop()
+            self.assertEqual(out, '')
+            self.assertIn(gap, err)
+
     def test_labelled_repo_blocks_every_stop(self):
         self.config.unlink()
         session(self.home, self.repo, self.env, 'coordinator')
