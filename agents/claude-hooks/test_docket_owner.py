@@ -477,7 +477,11 @@ docket update demo --body "$(cat {pad}/role-ticket.md)"''', 0)
         self.check(f'cd {pad} && python3 -c "{body}"', 0)
         absolute = f"p='{pad}/out'; open(p,'w').write('questions/q')"
         self.check(f'python3 -c "{absolute}"', 0)
+        self.check(f'cd {pad.resolve()} && python3 -c "{absolute}; open(\'local\', \'w\')"', 0)
         unknown = 'could not tell'
+        alias = session / 'alias'
+        alias.symlink_to(pad)
+        self.check(f'cd {alias} && python3 -c "{body}"', refusal=unknown)
         for expr in ("'role-'+'ticket.md'", 'input()', 'dest', "'out'; p=dest"):
             self.check(f'cd {pad} && python3 -c "p={expr}; open(p,\'w\')"', refusal=unknown)
         (pad / 'escape').symlink_to(self.repo)
@@ -505,6 +509,8 @@ docket update demo --body "$(cat {pad}/role-ticket.md)"''', 0)
         self.check('docket new demo --body --owner')
         doc = f"<<'EOF'\n{text}\nEOF"
         self.check(f'cat > builds/demo/message-r2.md {doc}\nhc send t1 ok', 0)
+        self.check(f'cat >> builds/demo/message-r2.md {doc}', 0)
+        self.check(f'cat >> steps/s {doc}')
         self.check(f'cat > steps/s {doc}')
         alias = self.repo / 'message-alias'
         alias.symlink_to('steps/s')

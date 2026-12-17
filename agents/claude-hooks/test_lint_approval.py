@@ -5,6 +5,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -58,6 +59,92 @@ class WorkEmail(unittest.TestCase):
             self.assertIn('user.email', result.stderr)
             self.assertIn('dotfiles', result.stderr)
             self.assertIn('gitconfig', result.stderr)
+
+    def test_identity_environment(self):
+        self.git('config', 'user.email', 'work@example.org')
+        for key in ('GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_EMAIL'):
+            for value in ('personal@example.org', ''):
+                for prefix in (f'{key}={value}', f'export {key}={value} &&', f'env {key}={value}'):
+                    with self.subTest(key=key, value=value, prefix=prefix):
+                        self.check_commit(2, f'{prefix} git commit')
+                with self.subTest(key=key, value=value, source='inherited'):
+                    self.env[key] = value
+                    self.check_commit(2)
+                self.env.pop(key)
+            self.check_commit(0, f'{key}=work@example.org git commit')
+
+    def test_explicit_author(self):
+        self.git('config', 'user.email', 'work@example.org')
+        for separator in (' ', '='):
+            for author in ('Other <personal@example.org>', 'Other <>', 'Other', '$AUTHOR'):
+                with self.subTest(separator=separator, author=author):
+                    self.check_commit(2, f'git commit --author{separator}"{author}"', reason='owner')
+            with self.subTest(separator=separator):
+                self.check_commit(0, 'GIT_AUTHOR_EMAIL=other@example.org git commit '
+                                     f'--author{separator}"Work <work@example.org>"')
+        self.check_commit(0, 'git commit -am "--author=example" -- --author=example')
+
+    def test_reused_author_still_checks_committer(self):
+        self.git('config', 'user.email', 'work@example.org')
+        for option in ('--amend', '-C HEAD', '-cHEAD', '--reuse-message=HEAD', '--reedit-message HEAD'):
+            with self.subTest(option=option):
+                self.check_commit(2, f'GIT_COMMITTER_EMAIL=other@example.org git commit {option}')
+                self.check_commit(0, f'GIT_AUTHOR_EMAIL=other@example.org git commit {option}')
+                self.check_commit(2, f'GIT_AUTHOR_EMAIL=other@example.org git commit {option} --reset-author')
+                self.check_commit(2, f'git commit {option} --author="Other <other@example.org>"')
+
+    def test_role_config_precedence(self):
+        self.git('config', 'user.email', 'work@example.org')
+        self.env['TEST_ADDRESS'] = 'personal@example.org'
+        for role in ('author', 'committer'):
+            key = role + '.email'
+            good = f'-c {key}=work@example.org'
+            bad = f'-c {role.title()}.Email=personal@example.org'
+            for cmd in (f'git {bad} commit', f'git -c {key}= commit',
+                        f'git --config-env={key}=TEST_ADDRESS commit',
+                        f'git {good} --config-env {key}=TEST_ADDRESS commit',
+                        f'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0={key} GIT_CONFIG_VALUE_0=personal@example.org git commit'):
+                with self.subTest(cmd=cmd):
+                    self.check_commit(2, cmd)
+            self.git('config', key, 'personal@example.org')
+            with self.subTest(role=role, source='checkout'):
+                self.check_commit(2)
+            with self.subTest(role=role, source='checkout before user flag'):
+                self.check_commit(2, 'git -c user.email=work@example.org commit')
+            self.check_commit(0, f'git {bad} {good} commit')
+            self.check_commit(0, f'GIT_{role.upper()}_EMAIL=work@example.org git {bad} commit')
+            self.git('config', key, 'work@example.org')
+        self.git('config', 'user.email', 'other@example.org')
+        self.check_commit(0)
+
+    def test_checkout_include_and_numbered_role_precedence(self):
+        self.git('config', 'user.email', 'work@example.org')
+        included = self.home / 'identity'
+        self.git('config', 'include.path', str(included))
+        for role in ('author', 'committer'):
+            with self.subTest(role=role):
+                included.write_text(f'[{role}]\nemail = personal@example.org\n')
+                self.check_commit(2)
+                self.env.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0=role + '.email',
+                                GIT_CONFIG_VALUE_0='work@example.org')
+                self.check_commit(0)
+                self.check_commit(2, f'git -c {role}.email=personal@example.org commit')
+                self.env['GIT_CONFIG_VALUE_0'] = 'personal@example.org'
+                self.check_commit(0, f'MAILBOX=work@example.org git --config-env={role}.email=MAILBOX commit')
+                self.env.pop('GIT_CONFIG_COUNT')
+
+    def test_alternate_config_roots(self):
+        other = self.home / 'other'
+        (other / 'git').mkdir(parents=True)
+        for key, path in [('HOME', '.gitconfig'), ('XDG_CONFIG_HOME', 'git/config')]:
+            normal = Path(self.env[key]) / path
+            normal.parent.mkdir(parents=True, exist_ok=True)
+            normal.symlink_to(self.config)
+            (other / path).write_text('[user]\nemail = personal@example.org\n')
+            with self.subTest(key=key):
+                self.check_commit(2, f'{key}={other} git commit')
+            self.check_commit(0, f'{key}={self.env[key]} git commit')
+            normal.unlink()
 
     def test_missing_work_email(self):
         self.check_commit(2)
@@ -153,7 +240,9 @@ class WorkEmail(unittest.TestCase):
         broken.write_text('[invalid')
         self.env.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='include.path',
                         GIT_CONFIG_VALUE_0=str(broken))
-        self.check_commit(2, 'git -c user.email=work@example.org commit', reason='obvious secret assignment')
+        self.check_commit(2, 'git -c user.email=work@example.org commit')
+        self.check_commit(2, 'GIT_AUTHOR_EMAIL=work@example.org GIT_COMMITTER_EMAIL=work@example.org git commit',
+                          reason='obvious secret assignment')
 
     def test_indirect_config_needs_a_known_final_email(self):
         self.git('config', 'user.email', 'work@example.org')
@@ -170,7 +259,9 @@ class WorkEmail(unittest.TestCase):
                     'git -c "$SETTING" commit'):
             with self.subTest(cmd=cmd):
                 self.check_commit(2, cmd)
-        self.check_commit(0, f'git -c include.path={other} -c user.email=work@example.org commit')
+        self.check_commit(2, f'git -c include.path={other} -c user.email=work@example.org commit')
+        self.check_commit(0, f'git -c include.path={other} -c author.email=work@example.org '
+                             '-c committer.email=work@example.org commit')
         self.env['GIT_CONFIG_PARAMETERS'] = "'user.email'='personal@example.org'"
         self.check_commit(2)
 
@@ -183,6 +274,8 @@ class WorkEmail(unittest.TestCase):
         self.git('init', '-q', personal)
         self.env.update(GIT_CONFIG_KEY_0='user.email', GIT_CONFIG_VALUE_0='personal@example.org')
         self.check_commit(0, 'git -c include.path=other commit', personal)
+        self.check_commit(0, 'GIT_COMMITTER_EMAIL=personal@example.org git commit '
+                             '--author="Other <other@example.org>"', personal)
 
 
 class Approval(unittest.TestCase):
@@ -190,19 +283,13 @@ class Approval(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.base = Path(folder.name).resolve()
-        # Keep the real docket off PATH while exposing Homebrew-only tools.
-        tools = self.base / 'tools'
-        tools.mkdir()
-        for name in ('bash', 'jq', 'python3.14', 'python3'):
-            executable = shutil.which(name)
-            if executable:
-                (tools / name).symlink_to(executable)
-        self.tools_path = f'{tools}:/usr/bin:/bin'
+        # Keep the real docket off PATH without losing the test runner's Python.
+        (self.base / 'python3').symlink_to(sys.executable)
         self.repo = self.base / 'docket'
         self.repo.mkdir()
         self.env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
         self.env.update(HOME=str(self.base), GIT_CONFIG_NOSYSTEM='1',
-                        PATH=self.tools_path)
+                        PATH=f'{self.base}:/usr/bin:/bin')
         self.git('init', '-q')
         self.stage('docket.toml', 'prefix = "docket"')
         self.stage('Cargo.toml', ROOT)
@@ -236,7 +323,7 @@ class Approval(unittest.TestCase):
         question.update(overrides)
         stub = self.base / 'docket-bin' / 'docket'
         stub.parent.mkdir(exist_ok=True)
-        stub.write_text('''#!/usr/bin/python3
+        stub.write_text('''#!/usr/bin/env python3
 import json, os, sys
 assert os.getcwd() == %r
 q = %r
@@ -248,7 +335,7 @@ else:
     print(json.dumps(q))
 ''' % (str(self.repo), question))
         stub.chmod(0o755)
-        self.env['PATH'] = f'{stub.parent}:{self.tools_path}'
+        self.env['PATH'] = f'{stub.parent}:{self.base}:/usr/bin:/bin'
 
     def fingerprint(self):
         message = self.hook(2)
@@ -598,7 +685,7 @@ profile.release.overflow-checks=true # same settings
         program = self.repo / 'docket'
         program.write_text('#!/bin/sh\ntouch ran\n')
         program.chmod(0o755)
-        self.env['PATH'] = f'{self.repo}:{self.tools_path}'
+        self.env['PATH'] = f'{self.repo}:{self.base}:/usr/bin:/bin'
         self.assertIn('installed docket', self.hook(2))
         self.assertFalse((self.repo / 'ran').exists())
         self.stage('clippy.toml', 'invalid')

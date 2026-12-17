@@ -211,6 +211,7 @@ tasks:
         - zshrc
     cmds:
       - bash scripts/config-files.sh link
+      - bash scripts/coordinator-link.sh link
       - for:
           var: FILES
           as: FILE
