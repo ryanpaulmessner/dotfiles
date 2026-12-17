@@ -25,7 +25,7 @@ def probe(*args, cwd=None, timeout=1):
         return ''
 
 
-def docket_config():
+def read_docket_config():
     config = Path(os.getenv('XDG_CONFIG_HOME', ''))
     if not config.is_absolute():
         config = Path.home() / '.config'
@@ -33,7 +33,11 @@ def docket_config():
         with (config / 'docket/config.toml').open('rb') as file:
             return tomllib.load(file)
     except (OSError, ValueError):
-        return {}
+        return None
+
+
+def docket_config():
+    return read_docket_config() or {}
 
 
 def configured(root):
