@@ -108,10 +108,81 @@ class WorkEmail(unittest.TestCase):
         self.check_commit(0, f'git {bad} -C . {good} commit')
         self.check_commit(2, f'git {good} commit && git commit')
 
+    def test_config_env_respects_source_and_order(self):
+        self.git('config', 'user.email', 'work@example.org')
+        self.env['TEST_ADDRESS'] = 'personal@example.org'
+        for separator in ('=', ' '):
+            option = f'--config-env{separator}user.email=TEST_ADDRESS'
+            with self.subTest(separator=separator):
+                self.check_commit(2, f'git {option} commit -m probe')
+                self.check_commit(0, f'git {option} -c user.email=work@example.org commit')
+                self.check_commit(2, f'git -c user.email=work@example.org {option} commit')
+        self.env['TEST_ADDRESS'] = 'work@example.org'
+        self.check_commit(2, 'TEST_ADDRESS=personal@example.org git --config-env=user.email=TEST_ADDRESS commit')
+        self.check_commit(0, 'git -c user.email=other@example.org --config-env=user.email=TEST_ADDRESS commit')
+        del self.env['TEST_ADDRESS']
+        self.check_commit(2, 'git --config-env=user.email=TEST_ADDRESS commit')
+
+    def test_counted_config_precedes_command_options(self):
+        self.git('config', 'user.email', 'work@example.org')
+        settings = dict(GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='user.email',
+                        GIT_CONFIG_VALUE_0='personal@example.org')
+        assignments = ' '.join(f'{key}={value}' for key, value in settings.items())
+        for prefix in (assignments, f'export {assignments} &&', 'env ' + assignments):
+            with self.subTest(prefix=prefix):
+                self.check_commit(2, f'{prefix} git commit')
+        self.env.update(settings)
+        self.check_commit(2)
+        self.check_commit(0, 'git -c user.email=work@example.org commit')
+        self.env.update(GIT_CONFIG_COUNT='2', GIT_CONFIG_KEY_1='User.Email',
+                        GIT_CONFIG_VALUE_1='work@example.org')
+        self.check_commit(0)
+        self.check_commit(2, 'GIT_CONFIG_VALUE_1=other@example.org git commit')
+        self.check_commit(2, 'GIT_CONFIG_COUNT=3 git commit')
+
     def test_matching_email_still_checks_staged_content(self):
         (self.repo / 'example').write_text('api_key = ' + 'x' * 20)
         self.git('add', 'example')
+        self.env['TEST_ADDRESS'] = 'work@example.org'
+        for cmd in ('git -c user.email=work@example.org commit',
+                    'git --config-env user.email=TEST_ADDRESS commit',
+                    'TEST_ADDRESS=work@example.org git --config-env=user.email=TEST_ADDRESS commit'):
+            with self.subTest(cmd=cmd):
+                self.check_commit(2, cmd, reason='obvious secret assignment')
+        broken = self.home / 'invalid'
+        broken.write_text('[invalid')
+        self.env.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='include.path',
+                        GIT_CONFIG_VALUE_0=str(broken))
         self.check_commit(2, 'git -c user.email=work@example.org commit', reason='obvious secret assignment')
+
+    def test_indirect_config_needs_a_known_final_email(self):
+        self.git('config', 'user.email', 'work@example.org')
+        other = self.home / 'git'
+        other.write_text('[user]\nemail = personal@example.org\n')
+        self.env['OTHER_FILE'] = str(other)
+        for cmd in (f'git -c include.path={other} commit',
+                    f'git -c user.email=work@example.org -c Include.Path={other} commit',
+                    'git --config-env=include.path=OTHER_FILE commit',
+                    f'OTHER_FILE={other} git --config-env=include.path=OTHER_FILE commit',
+                    f'git -c "includeIf.gitdir:**/project/.git.path={other}" commit',
+                    f'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=include.path GIT_CONFIG_VALUE_0={other} git commit',
+                    f'GIT_CONFIG_GLOBAL={other} git commit',
+                    'git -c "$SETTING" commit'):
+            with self.subTest(cmd=cmd):
+                self.check_commit(2, cmd)
+        self.check_commit(0, f'git -c include.path={other} -c user.email=work@example.org commit')
+        self.env['GIT_CONFIG_PARAMETERS'] = "'user.email'='personal@example.org'"
+        self.check_commit(2)
+
+    def test_unrelated_config_and_personal_target(self):
+        self.git('config', 'user.email', 'work@example.org')
+        self.env.update(GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='color.ui', GIT_CONFIG_VALUE_0='false',
+                        TEST_NAME='Fixture')
+        self.check_commit(0, 'git -c commit.gpgsign=false --config-env=user.name=TEST_NAME commit')
+        personal = self.home / 'personal'
+        self.git('init', '-q', personal)
+        self.env.update(GIT_CONFIG_KEY_0='user.email', GIT_CONFIG_VALUE_0='personal@example.org')
+        self.check_commit(0, 'git -c include.path=other commit', personal)
 
 
 class Approval(unittest.TestCase):

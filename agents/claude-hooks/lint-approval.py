@@ -15,6 +15,7 @@ TOOLS = {'clippy.toml', '.clippy.toml', 'rustfmt.toml', '.rustfmt.toml', 'deny.t
          'rust-toolchain', 'rust-toolchain.toml', 'mise.toml', '.mise.toml'}
 TREES = ('.cargo/', 'guard/', '.github/workflows/')
 SCRIPTS = {'scripts/gate.sh', 'scripts/lint_floor.py', 'scripts/guard-text.sh', 'scripts/guard_text.py'}
+ASSIGNMENT = re.compile(r'[A-Za-z_][A-Za-z_0-9]*=')
 
 
 def run(cwd, *args):
@@ -210,11 +211,39 @@ def replaces_index(args):
     return replace
 
 
-def check_work_email(main, target, email_override):
+def work_email_override(env, options):
+    # Walk from highest priority. A later explicit email supersedes an earlier
+    # include without requiring the hook to open a command-supplied file.
+    for key, value in reversed(options):
+        if sets_email(key):
+            return value
+    if env.get('GIT_CONFIG_PARAMETERS'):
+        raise ValueError
+    count = int(env.get('GIT_CONFIG_COUNT') or '0')
+    if not 0 <= count <= len(env):
+        raise ValueError
+    for i in reversed(range(count)):
+        key, value = env[f'GIT_CONFIG_KEY_{i}'], env[f'GIT_CONFIG_VALUE_{i}']
+        if sets_email(key):
+            return value
+    if 'GIT_CONFIG_GLOBAL' in env or 'GIT_CONFIG_SYSTEM' in env:
+        raise ValueError
+    return None
+
+
+def sets_email(key):
+    key = key.lower()
+    if not key or '$' in key or '`' in key or key == 'include.path' or key.startswith('includeif.'):
+        raise ValueError
+    return key == 'user.email'
+
+
+def check_work_email(main, target, env, options):
     if not main.is_relative_to((Path.home() / 'dev/work').resolve()):
         return
     config = Path(__file__).resolve().parents[2] / 'gitconfig'
     try:
+        email_override = work_email_override(env, options)
         expected = git(target, 'config', '--file', config, '--no-includes', '--get', 'user.email')
         if email_override is None:
             actual = git(target, 'config', '--get', 'user.email').removesuffix(b'\n')
@@ -222,10 +251,11 @@ def check_work_email(main, target, email_override):
             actual = os.fsencode(email_override)
         if expected.strip() and actual == expected.removesuffix(b'\n'):
             return
-    except (OSError, subprocess.SubprocessError):
+    except (KeyError, ValueError, OSError, subprocess.SubprocessError):
         pass
-    sys.exit('Work email is missing, mismatched or unreadable. Check user.email in the dotfiles '
-             'gitconfig and remove or correct any override in the target checkout or command.')
+    sys.exit('Work email is missing, mismatched or unverifiable. Check user.email in the dotfiles '
+             'gitconfig and remove conflicting checkout settings, environment overrides or command-line '
+             'includes. Retry with plain git commit.')
 
 
 def is_docket(main, cwd):
@@ -271,10 +301,11 @@ def checkout_root(target, override):
 
 def check(command, cwd):
     current = Path(cwd)
-    overrides = {k: v for k, v in os.environ.items() if k.startswith('GIT_')}
+    overrides = os.environ.copy()
     # Never pass caller-controlled Git configuration or index selection to probes.
     for key in overrides:
-        del os.environ[key]
+        if key.startswith('GIT_'):
+            del os.environ[key]
     added = force = changed = False
     config_override = False
     commits = []
@@ -284,17 +315,18 @@ def check(command, cwd):
             continue
         env = overrides.copy()
         for i, token in enumerate(words):
-            if token.startswith('GIT_') and '=' in token:
+            if ASSIGNMENT.match(token):
                 key, value = token.split('=', 1)
                 env[key] = value
-            if Path(token).name == 'git':
+            elif Path(token).name == 'git':
                 break
         else:
-            overrides = env
+            if words[0] == 'export' or all(map(ASSIGNMENT.match, words)):
+                overrides = env
             continue
         target = current
         directory = env.get('GIT_DIR')
-        email_override = None
+        options = []
         args = iter(words[i + 1:])
         for arg in args:
             if arg.startswith('-C'):
@@ -302,12 +334,16 @@ def check(command, cwd):
             elif arg.startswith('-c'):
                 config_override = True
                 key, _, value = (arg[2:] or next(args)).partition('=')
-                if key.lower() == 'user.email':
-                    email_override = value
-            elif arg in ('--work-tree', '--namespace', '--config-env'):
+                options.append((key, value))
+            elif arg == '--config-env' or arg.startswith('--config-env='):
+                config_override = True
+                setting = next(args) if arg == '--config-env' else arg.split('=', 1)[1]
+                key, _, name = setting.rpartition('=')
+                options.append((key, env.get(name, '')))
+            elif arg in ('--work-tree', '--namespace'):
                 config_override = True
                 next(args)
-            elif arg.startswith(('--config-env=', '--work-tree=')):
+            elif arg.startswith('--work-tree='):
                 config_override = True
             elif arg == '--git-dir':
                 directory = next(args)
@@ -349,7 +385,7 @@ def check(command, cwd):
         except (OSError, subprocess.CalledProcessError):
             sys.exit("The commit's target directory could not be determined from the command. "
                      'Run the commit as a separate command with a literal path.')
-        check_work_email(main, target, email_override)
+        check_work_email(main, target, env, options)
         if not is_docket(main, target):
             continue
         if changed or index_override:
