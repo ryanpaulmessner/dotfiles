@@ -198,6 +198,7 @@ files() {
     manage tmux/tmux.conf tmux/omarchy.conf copy
   else
     manage ghostty/config
+    manage ghostty/mac.conf
     manage tmux/tmux.conf
   fi
 }

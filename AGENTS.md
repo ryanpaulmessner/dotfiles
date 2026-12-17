@@ -51,7 +51,7 @@ is unmanaged on both platforms. Leave Omarchy's stock config alone.
 For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup), then `AGENTS.local.md`.
 
 `coord [name|path]` (in `aliases`) starts or focuses a repo's coordinator by calling the skills repo's
-`coordinator-start --focus`; it holds no launch logic. The foreman `coord` and its units are retired.
+`coordinator-start --focus`; it holds no launch logic.
 
 ## Checks (all verified to run)
 
@@ -72,6 +72,12 @@ For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup
 merges `agents/claude-hooks.json` into `~/.claude/settings.json`. It owns only the exact command strings in
 that fragment and retires the three former `python3 -I` commands. `task doctor` checks for drift. Run these from
 the main checkout. Restart Claude Code after changes.
+
+If `~/.claude/hooks` is a real directory, keep the local policies there. To register the shared guards alongside
+them, link `~/.claude/docket-hooks` to the main checkout's `agents/claude-hooks`, then run `task claude:hooks`.
+This mode manages only the commands under the separate link. Check with
+`agents/claude-hooks/hook-python.sh scripts/claude-hooks.py --check`. For pi, point `HOUSE_GUARD_HOOKS_DIR`
+at the separate link only after reviewing how pi will retain local protections.
 
 Guards need Python 3.14 or newer. `hook-python.sh` checks `python3.14` first (Homebrew on macOS), then
 `python3` (Omarchy system Python). If neither works, run `task install` and `task doctor` from a human terminal.
@@ -201,7 +207,6 @@ Never run `bd`. Use `docket` for this repo. Keep the ignores for local Beads sta
 
 ## Tickets
 
-Use `docket` in dotfiles, skills, docket and form-engine. Other repos with `tickets/` keep foreman's ticket verbs until cutover.
-The `tickets` skill has the commands for both.
-Same verbs: `ready`, `show`, `new`, `update`, `note`, `close --reason`, `dep`, `check`, `doc path`.
+Use `docket` in checkouts with `docket.toml`. A `tickets/` directory alone does not enable tracking.
+See the `tickets` skill for `ready`, `show`, `new`, `update`, `note`, `close --reason`, `dep`, `check`, `doc path`.
 Run `task docket:install` to install from `~/dev/utils/docket` (override with `DOCKET_DIR`); run `docket check` after edits.

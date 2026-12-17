@@ -232,8 +232,8 @@ tasks:
           if [ -L "$hooks" ] || [ ! -e "$hooks" ]; then
             mkdir -p "$HOME/.claude"
             ln -s -f -n "$(realpath ./agents/claude-hooks)" "$hooks"
-          else
-            echo "⚠️  Not linking Claude hooks: $hooks is a real directory. Move it away and re-run." >&2
+          elif [ ! "$HOME/.claude/docket-hooks" -ef ./agents/claude-hooks ]; then
+            echo "Keeping local hooks in $hooks. See AGENTS.md for the separate docket-hooks link." >&2
           fi
         silent: true
 
@@ -297,8 +297,7 @@ tasks:
     desc: Installs git hooks via lefthook (the only hook runner; see lefthook.yml)
     internal: true
     cmds:
-      # Tools that set core.hooksPath (foreman adopt's .foreman/hooks, formerly bd) would bypass lefthook;
-      # keep hooks in .git/hooks.
+      # A custom core.hooksPath bypasses lefthook in .git/hooks.
       - cmd: git config --unset core.hooksPath || true
       - cmd: lefthook install
 

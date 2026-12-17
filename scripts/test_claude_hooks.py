@@ -102,6 +102,33 @@ class Registration(unittest.TestCase):
         self.assertEqual(hooks['Stop'], FRAGMENT['hooks']['Stop'])
         self.invoke('--check')
 
+    def test_alongside_local_hooks(self):
+        self.link.unlink()
+        self.link.mkdir()
+        local = self.link / 'block-dangerous-shell.sh'
+        local.write_text('local policy')
+        side = self.link.parent / 'docket-hooks'
+        command = {'type': 'command', 'command': '~/.claude/hooks/block-dangerous-shell.sh'}
+        group = {'matcher': 'Bash', 'hooks': [command]}
+        original = json.dumps({'hooks': {'PreToolUse': [group]}, 'theme': 'dark'})
+        self.path.write_text(original)
+        for target in (None, self.home):
+            if target:
+                side.symlink_to(target)
+            self.invoke(success=False)
+            self.assertEqual(self.path.read_text(), original)
+        side.unlink()
+        side.symlink_to(ROOT / 'agents/claude-hooks')
+        self.invoke()
+        expected = json.loads(json.dumps(FRAGMENT).replace('/.claude/hooks/', '/.claude/docket-hooks/'))
+        expected['hooks']['PreToolUse'].insert(0, group)
+        expected['theme'] = 'dark'
+        self.assertEqual(json.loads(self.path.read_text()), expected)
+        self.invoke('--check')
+        self.invoke()
+        self.assertEqual(json.loads(self.path.read_text()), expected)
+        self.assertEqual(local.read_text(), 'local policy')
+
     def test_owner_settings(self):
         owner = {'tui': {'key': True}, 'theme': 'dark', 'autoMode': {}}
         self.path.write_text(json.dumps(owner))

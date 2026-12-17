@@ -18,13 +18,14 @@ def unique_object(pairs):
     return obj
 
 
-def merge(hooks, fragment):
+def merge(hooks, fragment, directory):
     # Own exact command strings, not whole matcher groups or script basenames.
     commands = {hook['command'] for groups in fragment.values()
                 for group in groups for hook in group['hooks']}
     # Retire the three pre-launcher commands on re-registration.
-    commands.update(f'python3 -I "$HOME/.claude/hooks/{script}.py"'
-                    for script in ('block-file-write', 'recorded-asks', 'stalled-go'))
+    if directory == 'hooks':
+        commands.update(f'python3 -I "$HOME/.claude/hooks/{script}.py"'
+                        for script in ('block-file-write', 'recorded-asks', 'stalled-go'))
     changed = []
     for event in dict.fromkeys([*hooks, *fragment]):
         groups = hooks.get(event, [])
@@ -76,19 +77,27 @@ def main():
     if not isinstance(settings, dict) or not isinstance(settings.setdefault('hooks', {}), dict):
         raise ValueError('settings and hooks must be JSON objects')
     fragment = json.loads((AGENTS / 'claude-hooks.json').read_text())['hooks']
-    changed = merge(settings['hooks'], fragment)
+    # A separate link opts a machine with its own policies into both sets.
+    # Never claim commands from the local directory in this mode.
+    hooks = SETTINGS.parent / 'hooks'
+    if hooks.is_dir() and not hooks.is_symlink():
+        hooks = SETTINGS.parent / 'docket-hooks'
+        for groups in fragment.values():
+            for group in groups:
+                for hook in group['hooks']:
+                    hook['command'] = hook['command'].replace('$HOME/.claude/hooks/', '$HOME/.claude/docket-hooks/')
+    changed = merge(settings['hooks'], fragment, hooks.name)
     if changed and args.check:
         raise ValueError(f"{', '.join(changed)} out of date; run task claude:hooks")
 
     # A broken registration would block shell commands or file edits. Check the link first.
-    hooks = SETTINGS.parent / 'hooks'
-    if hooks.resolve() != (AGENTS / 'claude-hooks').resolve():
-        raise ValueError('link ~/.claude/hooks to this checkout with task dot:symlink first')
+    if not hooks.is_symlink() or hooks.resolve() != (AGENTS / 'claude-hooks').resolve():
+        raise ValueError(f'link ~/.claude/{hooks.name} to this checkout’s agents/claude-hooks first')
     for tool in ('jq', 'shfmt'):
         if not shutil.which(tool):
             raise ValueError(f'install {tool} first')
     for name in ('block-dangerous-shell.sh', 'block-sensitive-commit.sh', 'block-file-write.py',
-                 'recorded-asks.py', 'stalled-go.py', 'coordinator.py', 'docket-owner.py',
+                 'recorded-asks.py', 'stalled-go.py', 'coordinator.py', 'docket-owner.py', 'role_commands.py',
                  'branch-ticket.py', 'merge-approval.py', 'lint-approval.py'):
         script = hooks / name
         mode = os.R_OK | os.X_OK if name.endswith('.sh') else os.R_OK

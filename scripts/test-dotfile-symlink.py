@@ -19,8 +19,9 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copy(root / 'scripts/config-files.sh', repo / 'scripts')
     for tool in ('tmux', 'ghostty', 'herdr-app'):
         shutil.copytree(root / 'config' / tool, repo / 'config' / tool)
-    subprocess.run(['git', 'init', '-q'], cwd=repo, check=True)
-    subprocess.run(['git', 'add', 'config/herdr-app'], cwd=repo, check=True)
+    env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
+    subprocess.run(['git', 'init', '-q'], cwd=repo, env=env, check=True)
+    subprocess.run(['git', 'add', 'config/herdr-app'], cwd=repo, env=env, check=True)
     (home / '.config').mkdir()
 
     # No repo aliases file: even a dangling replacement link loses user data.
@@ -41,4 +42,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for name in ('gitignore', 'gitmessage', 'ignore'):
         target = home / f'.{name}'
         assert target.is_symlink() and target.samefile(repo / name), target
+    if not Path('/usr/share/omarchy').is_dir():
+        mac = home / '.config/ghostty/mac.conf'
+        assert mac.is_symlink() and mac.samefile(repo / 'config/ghostty/mac.conf')
     print('PASS: missing sources, real home file, correct link, wrong link')

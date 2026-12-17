@@ -13,7 +13,7 @@ config-file = house.conf
 
 # This Mac: fonts, colours, macOS options and leader extras. Loaded after
 # house.conf, so its lines win.
-config-file = mac.conf
+config-file = ?mac.conf
 
 # Machine-specific overrides (untracked).
 config-file = ?config.local
