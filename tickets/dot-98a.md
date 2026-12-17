@@ -2,7 +2,7 @@
 id: dot-98a
 title: "Scoped coordinators cannot merge, and do not lock out the repo coordinator"
 type: feature
-status: in_progress
+status: closed
 priority: 1
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-16
-closed: null
-close_reason: null
+closed: 2026-12-16
+close_reason: "Merged as pull request 100 (01a64c2) at the owner-approved head; base had not moved since the publish gate (186 guard tests, task ci:run). Live: this coordinator resolves as an unscoped coordinator and still runs coordinator-only commands; earlier owner-request refusals unchanged. Not verified: a real scoped coordinator (none can start yet), a real merge through the new path (next approved pull request), macOS."
 ---
 
 ## For you
