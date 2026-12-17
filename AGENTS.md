@@ -189,6 +189,9 @@ lefthook is the only hook runner (`lefthook.yml`; installed by `task install`/`t
 
 ## Claude commit hook
 
+In work repos, the hook checks new author and committer addresses against `user.email` in the dotfiles `gitconfig`.
+Amend and message reuse preserve existing authors. Only the owner makes commits with `--author` for a colleague.
+
 `agents/claude-hooks/block-sensitive-commit.sh` calls `lint-approval.py` for literal Git commits. In docket,
 stage lint changes separately. The hook compares the index to HEAD. It protects:
 

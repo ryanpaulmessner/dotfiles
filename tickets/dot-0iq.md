@@ -2,7 +2,7 @@
 id: dot-0iq
 title: "Put coordinator-start on PATH so coord works on the Mac"
 type: bug
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-17
-closed: null
-close_reason: null
+closed: 2026-12-17
+close_reason: "Merged in pull request 6 with all 11 checks passing. task dot:symlink links coordinator-start and task doctor checks it. The owner still has to run task dot:symlink once on this Mac. Not tested on Omarchy."
 ---
 
 ## For you
@@ -39,3 +39,4 @@ No
 ## Notes
 - 2026-12-17 user: Link target: ~/.local/bin/coordinator-start must point at the house link ~/.claude/skills/dispatch/scripts/coordinator-start, not the skills main checkout copy. On 2026-12-17 the chat suggested ~/dev/skills/skills/dispatch/scripts/coordinator-start; that copy is older, has no tab renaming, and started t2b in an unnamed tab. Related: skills sk-g3x (owner drives this machine's skills adoption himself).
 - 2026-12-17 coordinator: The coordinator is making this change itself in the dotfiles-coord-path worktree.
+- 2026-12-17 user: Correction: the link check already passes on this Mac, so the owner does not need to run task dot:symlink for it.

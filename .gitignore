@@ -42,3 +42,6 @@ config/ghostty/config.local
 *.db
 .beads-credential-key
 .beads/proxieddb/
+
+# Pi model router state
+/.pi/bifrost-*

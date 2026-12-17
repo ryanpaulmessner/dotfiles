@@ -211,51 +211,98 @@ def replaces_index(args):
     return replace
 
 
-def work_email_override(env, options):
-    # Walk from highest priority. A later explicit email supersedes an earlier
-    # include without requiring the hook to open a command-supplied file.
-    for key, value in reversed(options):
-        if sets_email(key):
-            return value
+def email_settings(env, options):
+    # Highest priority first. Stop before opaque sources if the role is settled.
+    yield from reversed(options)
     if env.get('GIT_CONFIG_PARAMETERS'):
         raise ValueError
     count = int(env.get('GIT_CONFIG_COUNT') or '0')
     if not 0 <= count <= len(env):
         raise ValueError
     for i in reversed(range(count)):
-        key, value = env[f'GIT_CONFIG_KEY_{i}'], env[f'GIT_CONFIG_VALUE_{i}']
-        if sets_email(key):
-            return value
-    if 'GIT_CONFIG_GLOBAL' in env or 'GIT_CONFIG_SYSTEM' in env:
+        yield env[f'GIT_CONFIG_KEY_{i}'], env[f'GIT_CONFIG_VALUE_{i}']
+    if ('GIT_CONFIG_GLOBAL' in env or 'GIT_CONFIG_SYSTEM' in env
+            or any(env.get(key) != os.environ.get(key) for key in ('HOME', 'XDG_CONFIG_HOME'))):
         raise ValueError
-    return None
 
 
-def sets_email(key):
-    key = key.lower()
-    if not key or '$' in key or '`' in key or key == 'include.path' or key.startswith('includeif.'):
-        raise ValueError
-    return key == 'user.email'
+def role_email(target, env, options, role):
+    variable = f'GIT_{role.upper()}_EMAIL'
+    if variable in env:
+        return os.fsencode(env[variable])
+    # Even a checkout role setting beats a command-line user.email.
+    fallback = None
+    for key, value in email_settings(env, options):
+        key = key.lower()
+        if not key or '$' in key or '`' in key or key == 'include.path' or key.startswith('includeif.'):
+            raise ValueError
+        if key == role + '.email':
+            return os.fsencode(value)
+        if key == 'user.email' and fallback is None:
+            fallback = os.fsencode(value)
+    try:
+        return git(target, 'config', '--get', role + '.email').removesuffix(b'\n')
+    except subprocess.CalledProcessError as error:
+        if error.returncode != 1:
+            raise
+    if fallback is not None:
+        return fallback
+    return git(target, 'config', '--get', 'user.email').removesuffix(b'\n')
 
 
-def check_work_email(main, target, env, options):
+def commit_author(target, env, options, args):
+    # Git accepts options after paths, but not after -- or inside messages.
+    author = None
+    amend = reuse = reset = False
+    tokens = iter(args)
+    for arg in tokens:
+        if arg == '--':
+            break
+        if arg.startswith('--'):
+            name, equal, value = arg.partition('=')
+            if '--author'.startswith(name):
+                author = value if equal else next(tokens, '')
+            elif name in ('--amend', '--no-amend'):
+                amend = name == '--amend'
+            elif '--reset-author'.startswith(name) or name == '--no-reset-author':
+                reset = name != '--no-reset-author'
+            elif name in ('--reuse-message', '--reedit-message', '--message', '--file',
+                          '--template', '--date', '--trailer', '--fixup', '--squash', '--cleanup'):
+                reuse |= name in ('--reuse-message', '--reedit-message')
+                if not equal:
+                    next(tokens, None)
+        elif arg.startswith('-'):
+            for i, option in enumerate(arg[1:], 1):
+                if option in 'mFCctS':
+                    reuse |= option in 'Cc'
+                    if i == len(arg) - 1 and option != 'S':
+                        next(tokens, None)
+                    break
+    if author is not None:
+        match = re.fullmatch(r'[^<>$`\n]+<([^<>]+)>', author)
+        if not match:
+            raise ValueError
+        return os.fsencode(match[1])
+    if (amend or reuse) and not reset:
+        return None
+    return role_email(target, env, options, 'author')
+
+
+def check_work_email(main, target, env, options, args):
     if not main.is_relative_to((Path.home() / 'dev/work').resolve()):
         return
     config = Path(__file__).resolve().parents[2] / 'gitconfig'
     try:
-        email_override = work_email_override(env, options)
-        expected = git(target, 'config', '--file', config, '--no-includes', '--get', 'user.email')
-        if email_override is None:
-            actual = git(target, 'config', '--get', 'user.email').removesuffix(b'\n')
-        else:
-            actual = os.fsencode(email_override)
-        if expected.strip() and actual == expected.removesuffix(b'\n'):
+        expected = git(target, 'config', '--file', config, '--no-includes', '--get', 'user.email').removesuffix(b'\n')
+        if not expected.strip() or role_email(target, env, options, 'committer') != expected:
+            raise ValueError
+        if commit_author(target, env, options, args) in (None, expected):
             return
     except (KeyError, ValueError, OSError, subprocess.SubprocessError):
         pass
     sys.exit('Work email is missing, mismatched or unverifiable. Check user.email in the dotfiles '
              'gitconfig and remove conflicting checkout settings, environment overrides or command-line '
-             'includes. Retry with plain git commit.')
+             'includes. Retry with plain git commit. Only the owner should use --author for a colleague.')
 
 
 def is_docket(main, cwd):
@@ -385,7 +432,8 @@ def check(command, cwd):
         except (OSError, subprocess.CalledProcessError):
             sys.exit("The commit's target directory could not be determined from the command. "
                      'Run the commit as a separate command with a literal path.')
-        check_work_email(main, target, env, options)
+        args = list(args)
+        check_work_email(main, target, env, options, args)
         if not is_docket(main, target):
             continue
         if changed or index_override:
