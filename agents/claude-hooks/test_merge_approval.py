@@ -140,11 +140,31 @@ echo '{"url":"https://github.com/example/local"}'
         del self.env['HC_TERMINAL_ID']
         self.check(command, 0)
 
+    def test_optional_approved_at(self):
+        for fields in ({}, dict(approved_at=None), dict(approved_at='2026-12-17T02:23:59.742972041Z'),
+                       dict(approved_at='2026-12-17T02:23:59+00:00'), dict(approved_at='2026-12-16t21:23:59-05:00')):
+            with self.subTest(fields=fields):
+                record = dict(APPROVED, **fields)
+                self.output.write_text(json.dumps(record))
+                self.check(f'{MERGE} {PIN}', 0)
+                self.output.write_text(json.dumps(dict(record, approved=False, reason='missing')))
+                self.check(f'{MERGE} {PIN}', 2, 'No approval on record')
+                self.output.write_text(json.dumps(dict(record, head=MOVED)))
+                self.check(f'{MERGE} {PIN}', 2, 'Wrong head pin')
+
+    def test_invalid_approved_at(self):
+        for value in (123, True, '', 'yesterday', '2026-12-17', '2026-12-17T02:23:59',
+                      '2026-12-17 02:23:59Z', '2026-12-17T02:23Z', '2026-12-17T02:23:59+0000',
+                      '2026-02-30T02:23:59Z', '2026-12-17T24:23:59Z', '2026-12-17T02:23:59+00:60'):
+            with self.subTest(value=value):
+                self.output.write_text(json.dumps(dict(APPROVED, approved_at=value)))
+                self.check(f'{MERGE} {PIN}', 2, 'Unexpected approval response')
+
     def test_invalid_fields(self):
         for change in (dict(approved=False), dict(approved=1), dict(head=MOVED), dict(head=None),
                        dict(head=HEAD.upper()), dict(pull=URL + '1'), dict(reason='other'),
                        dict(version=True), dict(version=1.0), dict(version=2), dict(version='1'),
-                       dict(extra=True)):
+                       dict(extra=True), dict(approved_at=None, extra=True)):
             with self.subTest(change=change):
                 self.output.write_text(json.dumps(dict(APPROVED, **change)))
                 self.check(f'{MERGE} {PIN}', 2, URL)
