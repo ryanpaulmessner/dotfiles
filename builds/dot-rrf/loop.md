@@ -1,0 +1,22 @@
+# Loop: dot-rrf
+
+- Build name: dotfiles-local-checks
+- Tickets: dot-rrf
+- Worktree: ~/dev/dotfiles-local-checks
+- Branch: chore/dot-rrf-local-checks
+- Base SHA: 2d7072f048925198c53799c88f15bb9717f4be4d
+- Coordinator: t2b
+- Model: openai-codex/gpt-6.3-astra
+- Brief: ~/dev/dotfiles/builds/dot-rrf/brief.md
+- Report: ~/dev/dotfiles/builds/dot-rrf/report.md
+- Fix rounds: 0
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t87
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Answer 2026-12-17: CI's EditorConfig job only installs the tool (verified in action source and PR 5 log). Standalone lint task only, not in pre-push; 439 existing errors reported as a gap.
+- Update 2026-12-17: build reports CI's ShellCheck job passed without checking (run 50128635491, unquoted zsh glob); yamllint, StyLua and codespell did run. Verify in review.
+- Scope 2026-12-17: .gitignore gains /.pi/bifrost-* (Pi router state broke dprint in ci:run); same lines in dot-19j and dot-rrf.
+- Answer 2026-12-17: lint fingerprint rule applies only to the docket repo; ci.yml goes to the owner in the pull request. Commit needs Homebrew first on PATH (system Python 3.9). Lefthook auto-synced shared hooks; checked harmless.

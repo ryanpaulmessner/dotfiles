@@ -247,6 +247,12 @@ tasks:
           fi
           echo ""
 
+          echo "Coordinator launcher"
+          if ! bash scripts/coordinator-link.sh check; then
+            FAILURES=$((FAILURES + 1))
+          fi
+          echo ""
+
           echo "Claude Code hooks"
           if ! agents/claude-hooks/hook-python.sh scripts/claude-hooks.py --check; then
             FAILURES=$((FAILURES + 1))
@@ -261,15 +267,19 @@ tasks:
             echo "  ❌ docket: NOT FOUND (run 'task docket:install')"
             FAILURES=$((FAILURES + 1))
           fi
-          HOOK="$(git rev-parse --git-path hooks/pre-commit)"
           if [[ -n "$(git config --get core.hooksPath)" ]]; then
             echo "  ❌ core.hooksPath is set to $(git config --get core.hooksPath); unset it and run 'lefthook install'"
             FAILURES=$((FAILURES + 1))
-          elif [[ -f "$HOOK" ]] && grep -q lefthook "$HOOK"; then
-            echo "  ✅ pre-commit hook is lefthook's ($HOOK)"
           else
-            echo "  ❌ active pre-commit hook ($HOOK) is not lefthook's; run 'lefthook install'"
-            FAILURES=$((FAILURES + 1))
+            for name in pre-commit commit-msg pre-push; do
+              HOOK="$(git rev-parse --git-path hooks/$name)"
+              if [[ -x "$HOOK" ]] && grep -q lefthook "$HOOK"; then
+                echo "  ✅ $name hook is lefthook's ($HOOK)"
+              else
+                echo "  ❌ missing or inactive lefthook $name hook ($HOOK); run 'lefthook install'"
+                FAILURES=$((FAILURES + 1))
+              fi
+            done
           fi
           echo ""
 

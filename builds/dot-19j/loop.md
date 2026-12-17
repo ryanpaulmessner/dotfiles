@@ -1,0 +1,21 @@
+# Loop: dot-19j
+
+- Build name: dotfiles-author
+- Tickets: dot-19j
+- Worktree: ~/dev/dotfiles-author
+- Branch: fix/dot-19j-author-email
+- Base SHA: 2d7072f048925198c53799c88f15bb9717f4be4d
+- Coordinator: t2b
+- Model: openai-codex/gpt-6.3-astra
+- Brief: ~/dev/dotfiles/builds/dot-19j/brief.md
+- Report: ~/dev/dotfiles/builds/dot-19j/report.md
+- Fix rounds: 0
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t7z
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Note 2026-12-17: launched on openai-codex/gpt-6.3-astra; Bifrost routed the first turns to gpt-6-astra and gpt-6.1-sol. Switched back and pinned 2026-12-17 (footer confirmed).
+- Answer 2026-12-17: command-supplied includes refused unless both role addresses explicitly match; old dot-ebo allow cases tightened.
+- Scope 2026-12-17: .gitignore gains /.pi/bifrost-* (Pi router state broke dprint in ci:run); same lines in dot-19j and dot-rrf.
