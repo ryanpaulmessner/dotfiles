@@ -1,0 +1,520 @@
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='rust-toolchain.toml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='mise.toml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='.mise.toml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='scripts/deny.toml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='member/.clippy.toml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='member/rustfmt.toml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='.cargo/config.toml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='guard/lints.floor.toml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='guard/text-baseline.toml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='guard/sub/with\nnewline')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='.github/workflows/test.yml')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='scripts/gate.sh')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='scripts/lint_floor.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='scripts/guard-text.sh')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_tool_paths (test_lint_approval.Approval.test_tool_paths) (path='scripts/guard_text.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 390, in test_tool_paths
+    self.answer(self.fingerprint())
+                ~~~~~~~~~~~~~~~~^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 80, in fingerprint
+    self.assertIn('docket question new --ticket', message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'docket question new --ticket' not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_unlisted_paths (test_lint_approval.Approval.test_unlisted_paths)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 352, in test_unlisted_paths
+    self.hook(0)
+    ~~~~~~~~~^^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 55, in hook
+    self.assertEqual(result.returncode, code, (cmd, result.stderr))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : ('git commit -m test', 'Guards need Python 3.14 or newer; run task install, then task doctor.\n')
+
+======================================================================
+FAIL: test_unresolved_commit_directory (test_lint_approval.Approval.test_unresolved_commit_directory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 152, in test_unresolved_commit_directory
+    self.assertIn("commit's target directory could not be determined from the command", message)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "commit's target directory could not be determined from the command" not found in 'Guards need Python 3.14 or newer; run task install, then task doctor.\n'
+
+======================================================================
+FAIL: test_unsafe_index_selection (test_lint_approval.Approval.test_unsafe_index_selection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 267, in test_unsafe_index_selection
+    self.hook(0, 'git commit --amend --no-edit')
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 55, in hook
+    self.assertEqual(result.returncode, code, (cmd, result.stderr))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : ('git commit --amend --no-edit', 'Guards need Python 3.14 or newer; run task install, then task doctor.\n')
+
+======================================================================
+FAIL: test_worktree_safety (test_lint_approval.Approval.test_worktree_safety)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 249, in test_worktree_safety
+    self.hook(0, cmd)
+    ~~~~~~~~~^^^^^^^^
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_lint_approval.py", line 55, in hook
+    self.assertEqual(result.returncode, code, (cmd, result.stderr))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : ('git add . && git commit', 'Guards need Python 3.14 or newer; run task install, then task doctor.\n')
+
+----------------------------------------------------------------------
+Ran 28 tests in 17.351s
+
+FAILED (failures=64, errors=3)
+..FFF.F..F.FF.FF...............................
+----------------------------------------------------------------------
+Ran 24 tests in 43.929s
+
+OK
+.................
+----------------------------------------------------------------------
+Ran 30 tests in 54.348s
+
+OK
+..F..........FFFFFF..
+======================================================================
+FAIL: test_chained_message_data (test_docket_owner.DocketOwner.test_chained_message_data) (command="cd /var/folders/_q/mcykkk1146s9133bltpgm8lm0000gr/T/tmp00d569fp/configured && docket new 'Retire removes the scratch sessions a build started' --type chore --body '## For you\nAfter a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.\n\n`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.\n\n## How to check\nA scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.\n\n## Visual change\nNo' --json", cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: Owner action or unclear target: ask the owner through a docket question.
+Command: cd /var/folders/_q/mcykkk1146s9133bltpgm8lm0000gr/T/tmp00d569fp/configured && docket new 'Retire removes the scratch sessions a build started' --type chore --body '## For you
+After a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.
+
+`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.
+
+## How to check
+A scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.
+
+## Visual change
+No' --json
+
+
+======================================================================
+FAIL: test_chained_message_data (test_docket_owner.DocketOwner.test_chained_message_data) (command='docket new \'Retire removes the scratch sessions a build started\' --type chore --body \'## For you\nAfter a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.\n\n`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.\n\n## How to check\nA scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.\n\n## Visual change\nNo\' --json | python3 -c "import json,sys; print(json.load(sys.stdin)[\'id\'])"', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: Owner action or unclear target: ask the owner through a docket question.
+Command: docket new 'Retire removes the scratch sessions a build started' --type chore --body '## For you
+After a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.
+
+`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.
+
+## How to check
+A scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.
+
+## Visual change
+No' --json | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])"
+
+
+======================================================================
+FAIL: test_chained_message_data (test_docket_owner.DocketOwner.test_chained_message_data) (command='cd /var/folders/_q/mcykkk1146s9133bltpgm8lm0000gr/T/tmp00d569fp/configured && docket new \'Retire removes the scratch sessions a build started\' --type chore --body \'## For you\nAfter a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.\n\n`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.\n\n## How to check\nA scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.\n\n## Visual change\nNo\' --json | python3 -c "import json,sys; print(json.load(sys.stdin)[\'id\'])"', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: Owner action or unclear target: ask the owner through a docket question.
+Command: cd /var/folders/_q/mcykkk1146s9133bltpgm8lm0000gr/T/tmp00d569fp/configured && docket new 'Retire removes the scratch sessions a build started' --type chore --body '## For you
+After a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.
+
+`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.
+
+## How to check
+A scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.
+
+## Visual change
+No' --json | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])"
+
+
+======================================================================
+FAIL: test_chained_message_data (test_docket_owner.DocketOwner.test_chained_message_data) (command="false || docket new 'Retire removes the scratch sessions a build started' --type chore --body '## For you\nAfter a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.\n\n`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.\n\n## How to check\nA scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.\n\n## Visual change\nNo' --json", cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: Owner action or unclear target: ask the owner through a docket question.
+Command: false || docket new 'Retire removes the scratch sessions a build started' --type chore --body '## For you
+After a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.
+
+`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.
+
+## How to check
+A scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.
+
+## Visual change
+No' --json
+
+
+======================================================================
+FAIL: test_chained_message_data (test_docket_owner.DocketOwner.test_chained_message_data) (command='cd /var/folders/_q/mcykkk1146s9133bltpgm8lm0000gr/T/tmp00d569fp/configured && docket update demo --body \'## For you\nAfter a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.\n\n`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.\n\n## How to check\nA scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.\n\n## Visual change\nNo\' | python3 -c "import json,sys; print(json.load(sys.stdin)[\'id\'])"', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: Owner action or unclear target: ask the owner through a docket question.
+Command: cd /var/folders/_q/mcykkk1146s9133bltpgm8lm0000gr/T/tmp00d569fp/configured && docket update demo --body '## For you
+After a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.
+
+`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.
+
+## How to check
+A scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.
+
+## Visual change
+No' | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])"
+
+
+======================================================================
+FAIL: test_chained_message_data (test_docket_owner.DocketOwner.test_chained_message_data) (command='cd /var/folders/_q/mcykkk1146s9133bltpgm8lm0000gr/T/tmp00d569fp/configured && docket close demo --reason \'## For you\nAfter a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.\n\n`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.\n\n## How to check\nA scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.\n\n## Visual change\nNo\' | python3 -c "import json,sys; print(json.load(sys.stdin)[\'id\'])"', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: Owner action or unclear target: ask the owner through a docket question.
+Command: cd /var/folders/_q/mcykkk1146s9133bltpgm8lm0000gr/T/tmp00d569fp/configured && docket close demo --reason '## For you
+After a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.
+
+`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.
+
+## How to check
+A scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.
+
+## Visual change
+No' | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])"
+
+
+======================================================================
+FAIL: test_chained_message_data (test_docket_owner.DocketOwner.test_chained_message_data) (command='cd /var/folders/_q/mcykkk1146s9133bltpgm8lm0000gr/T/tmp00d569fp/configured && docket question new --ask \'## For you\nAfter a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.\n\n`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.\n\n## How to check\nA scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.\n\n## Visual change\nNo\' | python3 -c "import json,sys; print(json.load(sys.stdin)[\'id\'])"', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: Owner action or unclear target: ask the owner through a docket question.
+Command: cd /var/folders/_q/mcykkk1146s9133bltpgm8lm0000gr/T/tmp00d569fp/configured && docket question new --ask '## For you
+After a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.
+
+`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.
+
+## How to check
+A scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.
+
+## Visual change
+No' | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])"
+
+
+======================================================================
+FAIL: test_chained_message_data (test_docket_owner.DocketOwner.test_chained_message_data) (command='cd /var/folders/_q/mcykkk1146s9133bltpgm8lm0000gr/T/tmp00d569fp/configured && docket question new --title \'## For you\nAfter a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.\n\n`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.\n\n## How to check\nA scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.\n\n## Visual change\nNo\' | python3 -c "import json,sys; print(json.load(sys.stdin)[\'id\'])"', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: Owner action or unclear target: ask the owner through a docket question.
+Command: cd /var/folders/_q/mcykkk1146s9133bltpgm8lm0000gr/T/tmp00d569fp/configured && docket question new --title '## For you
+After a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.
+
+`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.
+
+## How to check
+A scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.
+
+## Visual change
+No' | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])"
+
+
+======================================================================
+FAIL: test_chained_message_data (test_docket_owner.DocketOwner.test_chained_message_data) (command='cd /var/folders/_q/mcykkk1146s9133bltpgm8lm0000gr/T/tmp00d569fp/configured && docket note demo \'## For you\nAfter a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.\n\n`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.\n\n## How to check\nA scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.\n\n## Visual change\nNo\' | python3 -c "import json,sys; print(json.load(sys.stdin)[\'id\'])"', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: Owner action or unclear target: ask the owner through a docket question.
+Command: cd /var/folders/_q/mcykkk1146s9133bltpgm8lm0000gr/T/tmp00d569fp/configured && docket note demo '## For you
+After a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.
+
+`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.
+
+## How to check
+A scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.
+
+## Visual change
+No' | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])"
+
+
+======================================================================
+FAIL: test_message_data (test_docket_owner.DocketOwner.test_message_data) (command="cat > builds/demo/message-r2.md <<'EOF'\n`touch .git/docket/hold/x`; `docket go demo --owner`; gh pr merge; questions/q\nEOF\nhc send t1 ok", cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: Owner action or unclear target: ask the owner through a docket question.
+Command: cat > builds/demo/message-r2.md <<'EOF'
+`touch .git/docket/hold/x`; `docket go demo --owner`; gh pr merge; questions/q
+EOF
+hc send t1 ok
+
+
+======================================================================
+FAIL: test_scratch_script (test_docket_owner.DocketOwner.test_scratch_script) (command='cd /tmp/claude-504/s/826697407527/scratchpad && python3 - <<\'EOF\'\np=\'role-ticket.md\'\ns=open(p).read()\ns=s.replace(\'before\',\'steps and questions\')\nopen(p,\'w\').write(s)\nopen(\'role-note.md\',\'w\').write(\'docket hold; git push; gh pr merge\')\nEOF\ndocket update demo --body "$(cat /tmp/claude-504/s/826697407527/scratchpad/role-ticket.md)"', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: The guard could not tell where this script writes. Write the file with the file tool or split the command so the destination is a literal path.
+Command: cd /tmp/claude-504/s/826697407527/scratchpad && python3 - <<'EOF'
+p='role-ticket.md'
+s=open(p).read()
+s=s.replace('before','steps and questions')
+open(p,'w').write(s)
+open('role-note.md','w').write('docket hold; git push; gh pr merge')
+EOF
+docket update demo --body "$(cat /tmp/claude-504/s/826697407527/scratchpad/role-ticket.md)"
+
+
+======================================================================
+FAIL: test_scratch_script (test_docket_owner.DocketOwner.test_scratch_script) (command='cd /tmp/claude-504/s/826697407527/scratchpad && python3 -c "p=\'role-ticket.md\'\ns=open(p).read()\ns=s.replace(\'before\',\'steps and questions\')\nopen(p,\'w\').write(s)\nopen(\'role-note.md\',\'w\').write(\'docket hold; git push; gh pr merge\')"', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: The guard could not tell where this script writes. Write the file with the file tool or split the command so the destination is a literal path.
+Command: cd /tmp/claude-504/s/826697407527/scratchpad && python3 -c "p='role-ticket.md'
+s=open(p).read()
+s=s.replace('before','steps and questions')
+open(p,'w').write(s)
+open('role-note.md','w').write('docket hold; git push; gh pr merge')"
+
+
+======================================================================
+FAIL: test_scratch_script (test_docket_owner.DocketOwner.test_scratch_script) (command='cd /tmp/claude-504/s/826697407527/scratchpad && python3 -c "p=\'role-\'+\'ticket.md\'; open(p,\'w\')"', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2 :
+
+======================================================================
+FAIL: test_scratch_script (test_docket_owner.DocketOwner.test_scratch_script) (command='cd /tmp/claude-504/s/826697407527/scratchpad && python3 -c "p=input(); open(p,\'w\')"', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2 :
+
+======================================================================
+FAIL: test_scratch_script (test_docket_owner.DocketOwner.test_scratch_script) (command='cd /tmp/claude-504/s/826697407527/scratchpad && python3 -c "p=dest; open(p,\'w\')"', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2 :
+
+======================================================================
+FAIL: test_scratch_script (test_docket_owner.DocketOwner.test_scratch_script) (command='cd /tmp/claude-504/s/826697407527/scratchpad && python3 -c "p=\'out\'; p=dest; open(p,\'w\')"', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-worktrees/adopt-upstream-1217/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2 :
+
+----------------------------------------------------------------------
+Ran 36 tests in 87.019s
+
+FAILED (failures=16)
+task: Failed to run task "ci:run": task: Failed to run task "ci:hook-file": exit status 1
+
+exit status 201
+  ────────────────────────────────────
+summary: (done in 87.30 seconds)
+✔️ conventional commits (0.04 seconds)
+🥊 ci (87.26 seconds)
+exit=1

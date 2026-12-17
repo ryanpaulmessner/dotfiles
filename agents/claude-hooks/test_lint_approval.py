@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -22,7 +23,9 @@ class Approval(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.base = Path(folder.name)
+        self.base = Path(folder.name).resolve()
+        # Keep the real docket off PATH without losing the test runner's Python.
+        (self.base / 'python3').symlink_to(sys.executable)
         self.repo = self.base / 'docket'
         self.repo.mkdir()
         self.env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
@@ -61,7 +64,7 @@ class Approval(unittest.TestCase):
         question.update(overrides)
         stub = self.base / 'docket-bin' / 'docket'
         stub.parent.mkdir(exist_ok=True)
-        stub.write_text('''#!/usr/bin/python3
+        stub.write_text('''#!/usr/bin/env python3
 import json, os, sys
 assert os.getcwd() == %r
 q = %r
@@ -73,7 +76,7 @@ else:
     print(json.dumps(q))
 ''' % (str(self.repo), question))
         stub.chmod(0o755)
-        self.env['PATH'] = f'{stub.parent}:/usr/bin:/bin'
+        self.env['PATH'] = f'{stub.parent}:{self.base}:/usr/bin:/bin'
 
     def fingerprint(self):
         message = self.hook(2)
@@ -423,7 +426,7 @@ profile.release.overflow-checks=true # same settings
         program = self.repo / 'docket'
         program.write_text('#!/bin/sh\ntouch ran\n')
         program.chmod(0o755)
-        self.env['PATH'] = f'{self.repo}:/usr/bin:/bin'
+        self.env['PATH'] = f'{self.repo}:{self.base}:/usr/bin:/bin'
         self.assertIn('installed docket', self.hook(2))
         self.assertFalse((self.repo / 'ran').exists())
         self.stage('clippy.toml', 'invalid')
