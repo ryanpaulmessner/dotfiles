@@ -5,9 +5,9 @@ These dotfiles are live: ~/.zshrc, ~/.gitconfig, ~/.aliases and ~/.config/<tool>
 ## Context: a retro found these problems (all decided by the user; apply, don't re-ask)
 1. The guardrail exists on paper only: lefthook.yml declares gitleaks (pre-commit), cog (commit-msg) and `task ci:run` (pre-push), but lefthook, gitleaks and cog are not installed and no hooks are active.
 2. Nothing catches secret-file paths: default gitleaks rules detect secret values, not references to a key file under the ssh directory.
-3. Machine-specific lines are committed: gitconfig `[safe] directory = /mnt/c/Users/...` (~line 137); zshrc `/home/rpmessner/.local/bin` (~line 131), which duplicates `path_prepend "$HOME/.local/bin"` (~line 52); aliases ~line 153 names a private key file under the ssh directory; the gh credential helper uses the absolute `/usr/bin/gh` (gitconfig ~139-140). Also uncommitted `[beads] role = maintainer` in gitconfig, written by a tool.
+3. Machine-specific lines are committed: gitconfig lists a local safe directory (~line 137); zshrc hardcodes the local bin directory (~line 131), which duplicates `path_prepend "$HOME/.local/bin"` (~line 52); aliases ~line 153 names a private key file under the ssh directory; the gh credential helper uses the absolute `/usr/bin/gh` (gitconfig ~139-140). Also uncommitted `[beads] role = maintainer` in gitconfig, written by a tool.
 4. Beads is half set up: CLAUDE.md has an uncommitted beads block, .codex/hooks.json and .agents/skills/beads exist, but there is no .beads workspace.
-5. CLAUDE.md is ~400 lines and partly stale (wrong tmux.conf line refs, nonexistent `task shell:lint`, cocogitto vs `committed` contradiction, macOS-primary claims vs WSL reality, "CI runs on pre-push" false, ~120 lines of Nov-2025 status logs). AGENTS.md (untracked) holds only a beads/codex block.
+5. CLAUDE.md is ~400 lines and partly stale (wrong tmux.conf line refs, nonexistent `task shell:lint`, cocogitto vs `committed` contradiction, outdated platform claims, "CI runs on pre-push" false, ~120 lines of Nov-2025 status logs). AGENTS.md (untracked) holds only a beads/codex block.
 6. CI (.github/workflows/ci.yml) has no secret scan.
 7. config/go/telemetry/ lands in the repo via the ~/.config/go symlink.
 

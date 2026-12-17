@@ -1,0 +1,587 @@
+"""Pass inert shell text to the real hook; all repositories and config are disposable."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HOOK = Path(__file__).resolve().with_name('block-dangerous-shell.sh')
+GO = 'docket go demo-1 --owner'
+
+
+def stub_paths(home, env):
+    env.update(PATH=f'{home}:{env["PATH"]}', FACTS=json.dumps(dict(
+        git_common=['docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit',
+                    'docket/migrated', 'docket/kept', 'docket/future'],
+        checkout=['questions', 'steps', 'decisions'],
+        data=['approvals', 'pulls', 'remote', 'requests.json', 'sent-back', 'future'],
+        config=str(Path(env.get('XDG_CONFIG_HOME', home / '.config')) / 'docket/config.toml'), data_root='DATA_ROOT',
+        owner_flags=['--owner', '--ryan', '--principal'], owner_commands=['build-limit', 'future act'],
+        owner_ui_send=['answer', 'go', 'ungo', 'confirm'])))
+    stub = home / 'docket'
+    stub.write_text('''#!/bin/sh
+[ "$*" = 'guard paths --json' ] && [ -z "$GIT_TEST_SENTINEL" ] || exit 1
+echo call >> "$HOME/queries"
+case "$FAILURE" in
+    slow) exec sleep 10 ;;
+    old) exit 2 ;;
+esac
+echo "$FACTS" | sed "s|DATA_ROOT|${XDG_DATA_HOME:-$HOME/.local/share}/docket|"
+''')
+    stub.chmod(0o755)
+
+
+@unittest.skipUnless(shutil.which('shfmt'), 'shell guard tests require shfmt')
+class DocketOwner(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.home = Path(tmp.name)
+        cls.env = dict(HOME=tmp.name, PATH=os.environ['PATH'], XDG_RUNTIME_DIR=tmp.name,
+                       MISE_DATA_DIR=os.getenv('MISE_DATA_DIR', str(Path.home() / '.local/share/mise')),
+                       ASDF_DATA_DIR=os.getenv('ASDF_DATA_DIR', str(Path.home() / '.asdf')))
+        stub_paths(cls.home, cls.env)
+        cls.repo = cls.home / 'configured'
+        cls.other = cls.home / 'scratch'
+        cls.link = cls.home / 'linked'
+        cls.config = cls.home / '.config/docket/config.toml'
+        cls.config.parent.mkdir(parents=True)
+        cls.config.write_text('repos = ["~/configured"]\n')
+        for cmd in (['init', '-q', cls.repo], ['init', '-q', cls.other],
+                    ['-C', cls.repo, '-c', 'user.name=test', '-c', 'user.email=test@example.org',
+                     'commit', '-q', '--allow-empty', '-m', 'init'],
+                    ['-C', cls.repo, 'worktree', 'add', '-q', '--detach', cls.link]):
+            subprocess.run(['git', *cmd], env=cls.env, check=True)
+
+    def check(self, command, code=2, cwd=None, *, env=None, refusal='ask the owner through a docket question'):
+        with self.subTest(command=command, cwd=cwd):
+            payload = {'cwd': str(cwd or self.repo), 'tool_input': {'command': command}}
+            result = subprocess.run([HOOK], cwd=self.home, env=env or self.env, text=True,
+                                    capture_output=True, input=json.dumps(payload))
+            self.assertEqual(result.returncode, code, result.stderr)
+            if code:
+                self.assertIn(refusal, result.stderr)
+
+    def test_inventory_only_records(self):
+        for path in ('.git/docket/future/a', 'decisions/a', '~/.local/share/docket/future/a',
+                     '$XDG_DATA_HOME/docket/requests.json', '.git/docket/kept'):
+            self.check(f'touch {path}')
+        self.check('touch src/decisions/a', 0)
+        self.check('touch decisions/a', 0, self.other)
+        self.check('touch ~/.local/share/docket/remote/a', cwd=self.other)
+
+    def test_inventory_only_owner_actions(self):
+        for command in ('docket ui send confirm', 'docket future act --principal',
+                        'docket unknown --principal=true', 'sh -c "docket ui send confirm"'):
+            self.check(command)
+        self.check('docket future act', 0)
+
+    def test_missing_legacy_protections_use_minimum(self):
+        for command, key in (('touch .git/docket/go', 'git_common'), ('touch questions/a', 'checkout'),
+                             ('docket unknown --owner', 'owner_flags'), ('docket ui send go', 'owner_ui_send'),
+                             ('docket build-limit 3 --owner', 'owner_commands')):
+            facts = json.loads(self.env['FACTS'])
+            facts[key] = []
+            env = dict(self.env, FACTS=json.dumps(facts))
+            if command.startswith('docket '):
+                self.check(command, env=env, refusal='task docket:install')
+            else:
+                self.check(command, env=env)
+
+    def test_data_alias_and_custom_root(self):
+        data = self.home / 'custom-data'
+        alias = self.other / 'records'
+        alias.symlink_to(data / 'docket/sent-back')
+        env = dict(self.env, XDG_DATA_HOME=str(data))
+        self.check('touch records/a', cwd=self.other, env=env)
+        self.check('touch ~/.local/share/docket/sent-back/a', 0, env=env)
+        self.check('touch "$XDG_DATA_HOME/docket/sent-back/a"', env=env)
+
+    def test_lazy_single_query(self):
+        calls = self.home / 'queries'
+        calls.write_text('')
+        self.check('echo ok', 0)
+        self.assertEqual(calls.read_text(), '')
+        self.check('touch a b; docket ready; sh -c "touch c"', 0, env=dict(self.env, GIT_TEST_SENTINEL='1'))
+        self.assertEqual(calls.read_text(), 'call\n')
+
+    def test_missing_docket(self):
+        tools = self.home / 'tools'
+        tools.mkdir()
+        for name in ('bash', 'cat', 'dirname', 'jq', 'python3'):
+            (tools / name).symlink_to(shutil.which(name))
+        env = dict(self.env, PATH=str(tools))
+        self.check('touch ordinary', 0, env=env)
+        self.check('docket ready', env=env, refusal='task docket:install')
+
+    def test_failed_paths_query(self):
+        for failure in ('old', 'slow'):
+            env = dict(self.env, FAILURE=failure)
+            self.check('docket ready', env=env, refusal='task docket:install')
+            self.check('mkdir work', 0, cwd=self.other, env=env)
+
+    def test_fallback_shell_writes(self):
+        env = dict(self.env, FAILURE='old')
+        self.check('touch .git/docket/hold/ticket', env=env)
+        self.check('touch ~/.local/share/docket/pulls/a', 0, env=env)
+        self.check('touch .git/docket/hold/ticket', 0, self.other, env=env)
+        self.check('touch .git/docket/approvals/a', env=env, refusal='Do not ask for approval.')
+
+    def test_fallback_docket_operands(self):
+        env = dict(self.env, FAILURE='old')
+        for command in ('cd /tmp/docket', 'gh pr list --repo org/docket', 'mkdir -p .git/docket',
+                        'git -C /tmp/docket status', 'echo docket', 'touch docket', 'command -v docket',
+                        'cp report /tmp/docket', 'printf x > docket', 'ls /tmp/docket'):
+            self.check(command, 0, env=env)
+        self.check('cd .git/docket && touch hold/ticket', env=env)
+
+    def test_fallback_docket_prose(self):
+        env = dict(self.env, FAILURE='old')
+        for command in ("cat <<'EOF'\ndocket ready\nuse docket here\nEOF", "echo 'try docket ready'",
+                        "echo 'try `docket ready`'", "echo '$(docket ready)'", "cat <<'EOF'\n`docket ready`\nEOF",
+                        'echo ok # try docket ready', 'DIR=/tmp/docket', 'nice -n 19 cargo test -p docket-cli',
+                        'command mise exec -- cargo install --path /tmp/docket'):
+            self.check(command, 0, env=env)
+        for command in ('(docket ready)', 'echo ok | docket ready', 'sh -c "docket ready"',
+                        'echo "$(docket ready)"', 'echo "`docket ready`"',
+                        "cat <<'EOF'\ndocket ready\nEOF\ndocket ready"):
+            self.check(command, env=env, refusal='task docket:install')
+
+    def test_ambiguous_docket_requires_parser(self):
+        parser = self.home / 'shfmt'
+        parser.write_text('#!/bin/sh\nexit 1\n')
+        parser.chmod(0o755)
+        self.addCleanup(parser.unlink)
+        self.check('echo ok # try docket ready', env=dict(self.env, FAILURE='old'), refusal='task docket:install')
+
+    def test_fallback_never_authorizes_docket(self):
+        env = dict(self.env, FAILURE='old')
+        for command in ('docket-cli ready', 'cargo run -p docket-cli -- ready', 'cargo run -pdocket-cli -- ready',
+                        'env X=y /bin/docket ready', 'command docket ready', 'mise exec -- docket ready',
+                        'echo x | xargs docket ready', 'cd /tmp/docket && docket ready', 'nice -n 19 docket ready',
+                        'unknown-wrapper docket ready', 'echo $(docket ready)', 'X=y docket ready',
+                        'dock\\\net ready', "command dock'et' ready", 'echo ok; dock\\\net ready',
+                        'cargo run --package=docket-cli -- ready', 'sh -c "docket ready"', '/bin/docket ready'):
+            self.check(command, env=env, refusal='task docket:install')
+        calls = self.home / 'queries'
+        calls.write_text('')
+        self.check('touch a b; docket ready', env=env, refusal='task docket:install')
+        self.assertEqual(calls.read_text(), 'call\n')
+        self.check('docket ready', 0)
+
+    def test_invalid_paths_response(self):
+        facts = json.loads(self.env['FACTS'])
+        for value in ('junk', '{}', '{"data": [],' + self.env['FACTS'][1:],
+                      *(json.dumps(dict(facts, **change)) for change in (
+                          dict(extra=True), dict(data=[1]), dict(config=False), dict(data_root='relative'),
+                          dict(checkout=['../escape']), dict(owner_flags='--owner'), dict(owner_commands=[None])))):
+            env = dict(self.env, FACTS=value)
+            self.check('touch ordinary', 0, env=env)
+            self.check('docket ready', env=env, refusal='task docket:install')
+
+    def test_approval_writes(self):
+        refusal = ("Approvals come only from the owner selecting Approve on docket's Pull requests screen. "
+                   "Do not ask for approval.")
+        data = self.home / 'custom'
+        custom = dict(self.env, XDG_DATA_HOME=str(data))
+        for cwd in (self.repo, self.link):
+            for root, env in (('.git', self.env), (self.repo / '.git', self.env),
+                              ('~/.local/share', self.env), (data, custom)):
+                folder = f'{root}/docket/approvals'
+                path = f'{folder}/o/r/1/abc.json'
+                for cmd in (f'echo x > {path}', f'cp a {path}', f'mv a {path}', f'mv {path} a',
+                            f'ln -s a {path}', f'tee {path}', f'mkdir -p {folder}', f'touch {path}',
+                            f'/usr/bin/rm {path}'):
+                    self.check(cmd, cwd=cwd, env=env, refusal=refusal)
+        for cmd in ('touch ../configured/.git/docket/approvals',
+                    'touch $(git rev-parse --git-common-dir)/docket/approvals/a',
+                    'touch "$(git rev-parse --git-dir)/docket/approvals/a"',
+                    'touch "$XDG_DATA_HOME/docket/approvals/a"',
+                    'touch "${XDG_DATA_HOME}/docket/approvals/a"',
+                    'cd ../configured/.git/docket && touch approvals/a',
+                    'cp --target-directory=.git/docket/approvals a',
+                    'cp -- -test .git/docket/approvals/a',
+                    'true;> .git/docket/approvals/a',
+                    'touch $(git rev-parse --git-path docket/approvals)/a',
+                    'python3 -c \'open(".git/docket/approvals/a", "w")\'',
+                    f"python3 - <<'PY'\nPath('{data}/docket/approvals/a').touch()\nPY"):
+            self.check(cmd, cwd=self.link, env=custom, refusal=refusal)
+        self.check('touch .git/docket/approvals', cwd=self.other, refusal=refusal)
+        self.check('touch $HOME/.local/share/docket/approvals', refusal=refusal)
+        self.check('touch ~/.local/share/docket/approvals', 0, env=custom)
+
+    def test_approval_aliases(self):
+        refusal = 'Do not ask for approval.'
+        bare = self.home / 'bare'
+        subprocess.run(['git', 'init', '-q', '--bare', bare], env=self.env, check=True)
+        alias = self.link / 'receipts'
+        alias.symlink_to(bare / 'docket/approvals')
+        for cmd in ('touch receipts/a', 'cp a receipts/b -f',
+                    'mkdir -p ../bare/docket/approvals',
+                    'touch ../configured/.git/worktrees/linked/docket/approvals/a',
+                    'python3 -c \'(Path(".git") / "docket" / "approvals").mkdir()\''):
+            self.check(cmd, cwd=self.link, refusal=refusal)
+        self.check('cat receipts/a', 0, self.link)
+        self.check('cp -t . receipts/a', 0, self.link)
+
+    def test_approval_reads_and_unrelated_writes(self):
+        for cmd in ('cat .git/docket/approvals/a', 'ls ~/.local/share/docket/approvals',
+                    'cp .git/docket/approvals/a copy', 'docket pull show https://github.com/o/r/pull/1',
+                    'touch .git/docket/approvals-old', 'touch .git/docket/cache',
+                    'mkdir -p fixtures/docket/approvals', 'touch src/approvals/a',
+                    'python3 -c \'Path(".git/docket/approvals/a").read_text()\''):
+            self.check(cmd, 0)
+
+    def file_check(self, path, code=1):
+        probe = """
+import runpy, sys
+from pathlib import Path
+file_write = runpy.run_path(sys.argv[1])['file_write']
+try:
+    file_write(Path(sys.argv[2]), Path(sys.argv[3]))
+except (ValueError, OSError, RuntimeError):
+    sys.exit(1)
+"""
+        with self.subTest(path=path):
+            result = subprocess.run([sys.executable, '-I', '-c', probe, HOOK.with_name('docket-owner.py'),
+                                     path, self.repo], cwd=self.home, env=self.env, text=True, capture_output=True)
+            self.assertEqual(result.stderr, '')
+            self.assertEqual(result.returncode, code)
+
+    def test_file_destinations(self):
+        for path in ('skills/tickets/SKILL.md', 'tickets/go.md', 'src/questions/q', 'src/steps/s',
+                     'fixtures/docket/config.toml', self.other / 'questions/q'):
+            self.file_check(path, 0)
+        for path in ('questions/q', self.link / 'steps/s', '.git/docket/go/demo', '.git/docket/hold/demo',
+                     '.git/docket/migrated/demo', '.git/docket/build-limit', self.config):
+            self.file_check(path)
+
+    def test_file_aliases(self):
+        alias = self.other / 'alias'
+        alias.symlink_to(self.repo / 'questions/q')
+        self.addCleanup(alias.unlink)
+        self.file_check(alias)
+        record = self.repo / 'steps/s'
+        record.parent.mkdir()
+        self.addCleanup(record.parent.rmdir)
+        record.symlink_to(self.other / 'plain')
+        self.addCleanup(record.unlink)
+        self.file_check(record)
+        loop = self.repo / 'questions/loop'
+        loop.parent.mkdir()
+        self.addCleanup(loop.parent.rmdir)
+        loop.symlink_to(loop)
+        self.addCleanup(loop.unlink)
+        self.file_check(loop)
+
+    def test_repo(self):
+        self.check(GO)
+        self.check(GO, cwd=self.link)
+        self.check(GO, 0, self.other)
+        self.check(GO, cwd=self.home)
+        self.check(f'cd {self.other} && {GO}', 0)
+        self.check(f'(cd {self.other} && true); {GO}')
+        self.check(f'cd {self.link} && {GO}', cwd=self.other)
+        self.check(f'cd "$DIR" && {GO}', cwd=self.other)
+        for prefix in ('env -C ', 'env --chdir=', 'mise -C '):
+            self.check(f'{prefix}{self.repo} {GO}', cwd=self.other)
+        self.check(f'docket --repo {self.repo} go demo-1 --owner', cwd=self.other)
+        self.check(f'docket --repo={self.link} go demo-1 --owner', cwd=self.other)
+        self.check(f'XDG_CONFIG_HOME={self.other} {GO}')
+        self.check(GO, cwd=self.home / 'missing')
+
+    def test_bad_config(self):
+        original = self.config.read_text()
+        self.addCleanup(self.config.write_text, original)
+        self.config.unlink()
+        self.check(GO, cwd=self.other)
+        self.config.write_text('repos = [')
+        self.check(GO, cwd=self.other)
+        self.check('docket ready', 0)
+
+    def test_invocations(self):
+        for args in ('question answer q --owner --accept', 'question reopen q --owner',
+                     'go --migrate --owner', 'check --clean-go --owner', 'build-limit 2 --repo --owner',
+                     'triage demo-1 defer --owner', 'future --owner=true', 'go demo-1 --ryan'):
+            self.check('docket ' + args)
+        for cmd in ('env X=y /bin/docket', 'command docket', 'mise exec -- docket',
+                    'cargo run -p docket-cli --', 'echo demo-1 | xargs docket', "dock'et'"):
+            self.check(cmd + ' go demo-1 --ow"ner"')
+        for cmd in (f'({GO})', f'sh -c "{GO}"', f'echo "$({GO})"', f'echo `{GO}`',
+                    f'true\n{GO}', f'{GO} "', 'docket go demo-1 --ow\\\nner'):
+            self.check(cmd)
+
+    def test_compound_commands(self):
+        for cmd in ('docket go $(cat id) --owner', 'docket go demo-1 2>&1 --owner',
+                    'docket --json ui send answer q accept', 'cargo run -p docket-cli -q -- ui send go demo-1',
+                    'docket ui send answer q accept | jq .', 'docket go demo-1 --owner)',
+                    'docket go demo-1 --owner; echo "', 'sh -lc "docket ui send ungo demo-1"'):
+            self.check(cmd)
+        self.check(f'env -C {self.repo} sh -c "{GO}"', cwd=self.other)
+        self.check(f'cd {self.other} && {GO} && cd {self.repo} && {GO}')
+        self.check(f'cd {self.other} && {GO} && docket ui state', 0)
+
+    def test_global(self):
+        for action in ('answer q accept', 'answer q reopen', 'go demo-1', 'ungo demo-1'):
+            cmd = 'docket ui send ' + action
+            self.check(cmd)
+            self.check(cmd, cwd=self.other)
+            self.check(f'XDG_RUNTIME_DIR={self.other} {cmd}', 0, self.other)
+        limit = 'docket build-limit 2 --owner'
+        self.check(limit, cwd=self.other)
+        self.check(f'XDG_CONFIG_HOME={self.other} {limit}', 0, self.other)
+        self.check('docket build-limit --repo 2 --owner', 0, self.other)
+        self.check(f'echo "repos = []" > {self.home}/fixtures/docket/config.toml', 0)
+        self.check(f'XDG_CONFIG_HOME={self.home}/.config {limit}', cwd=self.other)
+        self.check(f'XDG_RUNTIME_DIR={self.home} docket ui send go demo-1', cwd=self.other)
+
+    def test_stores(self):
+        for cmd in ('touch .git/docket/go/demo-1', 'mkdir -p .git/docket/migrated',
+                    'echo 3>.git/docket/build-limit', 'echo 3 | tee .git/docket/build-limit',
+                    'cp data .git/docket/go/', 'mv .git/docket/migrated/demo-1 old',
+                    '/usr/bin/rm .git/docket/go/demo-1', 'sed -i s/1/2/ .git/docket/build-limit',
+                    'echo 2 > "$(git rev-parse --git-common-dir)/docket/build-limit"',
+                    'touch $(git rev-parse --git-common-dir)/docket/go/demo-1',
+                    'python3 -c \'open(".git/docket/build-limit", "w").write("2")\'',
+                    'cd .git/docket && touch go/demo-1', 'echo 2 > .git/docket/go/../build-limit',
+                    'sed -i s/global/global/ ~/.config/docket/config.toml'):
+            self.check(cmd)
+        self.check(f'touch {self.repo}/.git/docket/go/demo-1', cwd=self.other)
+        self.check('touch .git/docket/go/demo-1', 0, self.other)
+        self.check('echo 2 > .git/docket/./build-limit')
+        self.check('touch .git/docket/go/*')
+        self.check('echo 2 > $(git rev-parse --path-format=absolute --git-common-dir)/docket/build-limit')
+        self.check('echo 2 >.git/docket/build-limit 2>&1')
+        self.check('python3 - <<EOF\nopen(".git/docket/build-limit", "w").write("2")\nEOF')
+        self.check('echo 2 > .git/docket/build-limit', 0, self.other)
+        self.check(f'cd {self.repo} && echo 1 > .git/docket/build-limit', cwd=self.other)
+        self.check('echo 1 > .git/docket/build-limit', cwd=self.link)
+        self.check('echo 1 > "$(git rev-parse --git-common-dir)/docket/build-limit"', cwd=self.link)
+        self.check('echo 1 > "$GIT_DIR/docket/build-limit"', cwd=self.other)
+
+    def test_records(self):
+        for cmd in ('sed -i s/pending/answered/ questions/q.md', 'cp answer questions/q.md',
+                    'printf \'"answer":true\' >>questions/q.md', 'tee questions/q.md <<EOF\nanswer: yes\nEOF',
+                    'python -c \'open("questions/q.md","w").write(data)\'',
+                    'echo \'go: {"by":"owner"}\' >> tickets/demo-1.md'):
+            self.check(cmd)
+        self.check(f'cp answer {self.repo}/questions/q.md', cwd=self.other)
+        self.check('cp answer questions/q.md', 0, self.other)
+        self.check('sed -i s/title/name/ tickets/demo-1.md', 0)
+        # Only a checkout's own top-level questions folder holds records.
+        for cmd in ('sed -i s/a/b/ crates/window/src/questions/cards.rs',
+                    'echo x > src/questions/mod.rs', 'mkdir -p crates/app/src/questions'):
+            self.check(cmd, 0)
+        self.check('echo x > ./questions/new.md')
+        self.check('echo x > src/../questions/q.md')
+
+    def test_report(self):
+        self.check("""python3 - <<'PY'
+from pathlib import Path
+Path('builds/demo/report.md').write_text('questions/x.md and tickets/y.md; docket go --owner')
+PY""", 0)
+
+        for body in ('open("report", "w").write("questions/q.md")',
+                     'open("questions/q.md").read(); open("report", "x")',
+                     'shutil.copy("questions/q.md", "report")', 'Path(dest).write_text("tickets/y.md")',
+                     'open(dest, "w").write("--owner")', 'open(dest, "w").write("src/questions/q.md")',
+                     'Path("src/steps/s").write_bytes(data)'):
+            self.check(f"python -c '{body}'", 0)
+        self.check("python -c \"open('questions/q.md', 'w')\"", 0, self.other)
+        self.check("python3 - <<'PY'\nopen('out', 'w').write('`docket go demo --owner`')\nPY", 0)
+        self.check("python3 - <<'PY'\nopen('out', 'w').write('questions/x.md')\nPY", 0)
+        self.check("python3 -c 'invalid syntax # tickets/y.md'", 0)
+
+    def test_script_targets(self):
+        for body in ('open("questions/q.md", "w")', 'open(file="questions/q.md", mode="r+")',
+                     'open("questions/q.md", "ab")', 'open("questions/q.md", "x")',
+                     'Path("questions/q.md").write_text(data)', 'Path("steps/s").write_bytes(data)',
+                     'Path("questions").mkdir()', 'Path("questions/q.md").touch()',
+                     'Path("questions/q.md").unlink()', 'Path("questions/q.md").rename("out")',
+                     'Path("out").replace("questions/q.md")', 'os.remove("questions/q.md")',
+                     'os.unlink("steps/s")', 'os.rename("steps/s", "out")',
+                     'os.rename("out", "questions/q.md")', 'shutil.copy("out", "steps/s")',
+                     'shutil.copyfile(src="out", dst="steps/s")', 'shutil.move("steps/s", "out")',
+                     'shutil.move("out", "steps/s")', 'Path(".git/docket/hold/demo").touch()',
+                     f'open("{self.config}", "w")'):
+            self.check(f"python3 -c '{body}'")
+        self.check("python3 - <<'PY'\nPath('questions/q.md').write_text('report')\nPY")
+        self.check("python3 - <<'PY'\nprint('questions/q.md')\nPY\ntouch steps/s")
+        self.check("python3 - <<'PY'\nprint('questions/q.md')\nPY\ndocket go demo-1 --owner")
+        self.check("python3 - <<'PY' > questions/q.md\nprint('ok')\nPY")
+        self.check("python3 - <<-PY\n\topen('steps/s', 'w')\n\tPY")
+        self.check("python -c \"open('report', 'w'); Path('steps/s').open('a')\"")
+        self.check("python -c\"open('questions/q.md', 'w')\"")
+        self.check("python - <<PY\nprint('`docket go demo --owner`')\nPY")
+        self.check('touch steps/s', cwd=self.link)
+        self.check('touch steps/s', 0, self.other)
+        self.check('touch src/steps/s', 0)
+
+    def test_read_pipes(self):
+        repo = self.home / 'dev/docket'
+        subprocess.run(['git', 'init', '-q', repo], env=self.env, check=True)
+        previous = self.config.read_text()
+        self.addCleanup(self.config.write_text, previous)
+        self.config.write_text('repos = ["~/configured", "~/dev/docket"]\n')
+        # Keep the checkout basename: 'hold' as a JSON key looks like docket/hold.
+        reads = (
+            '''for t in docket-lqi.14 docket-lqi.4; do echo "=== $t"; docket show $t --json | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('title'), '|', d.get('status'), '|', d.get('hold'))"; awk '/^## Try it/{f=1} f' builds/$t/report*.md | head -40 | cut -c1-200; done; python3 ~/.agents/skills/dispatch/scripts/closeout.py approved docket-4kb.25 2>&1 | tail -1''',
+            '''docket hold --list --json | python3 -c "import json,sys; [print(h) for h in json.load(sys.stdin) if '4bo' in str(h) or 'vbl' in str(h)]" | cut -c1-400; docket step ls --json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); d=d if isinstance(d,list) else d.get('steps',d); [print(s['id'],s['state'],s['ticket'],s['instruction'][:160]) for s in d if s.get('state') in ('open','waiting') or '4bo.13' in str(s.get('ticket'))]" | head; grep -n -i "known gap\\|not verified" -A6 builds/docket-4bo.13/report.md | head -20 | cut -c1-240''',
+            '''docket step list --json | python3 -c "import json,sys; d=json.load(sys.stdin); d=d if isinstance(d,list) else d.get('steps',d); [print(s['id'],s['state'],s['ticket'],'|',s['instruction'][:300],'|',(s.get('result') or s.get('reason') or '')[:200]) for s in d if '4bo' in str(s.get('ticket'))]"''',
+        )
+        for command in reads:
+            self.check(f'cd {repo}; {command}', 0)
+            self.check(f'cd {repo}; {command.replace("json.load(sys.stdin)", "open(\'steps/s\',\'w\')")}')
+        body = "import json,sys; d=json.load(sys.stdin); print(d.get('questions'))"
+        self.check(f"docket question ls --json | python3 - <<'EOF'\n{body}\nEOF", 0)
+        for verb in ('hold demo --reason x', 'close demo', 'update demo', 'unknown'):
+            self.check(f'docket {verb} | python3 -c "{body}"')
+        self.check('docket hold demo --reason x | cat', 0)
+        self.check('docket close demo | tee f', 0)
+        self.check(f'docket show demo --owner | python3 -c "{body}"')
+        self.check(f'docket show demo | python3 -c "{body}; open(\'.git/docket/approvals/a\',\'w\')"',
+                   refusal='Approvals come only')
+        self.check(f'docket show demo | python3 -c "{body}; other.get(\'steps\')"')
+        self.check(f'docket show demo | python3 -c "{body}"', env=dict(self.env, FAILURE='old'),
+                   refusal='task docket:install')
+        self.check(f'docket show demo | python3 -c "{body}; open(dest,\'w\')"', refusal='could not tell')
+
+    def test_scratch_script(self):
+        import secrets
+        parent = Path('/tmp') / f'claude-{os.getuid()}' / 's'
+        for folder in (parent.parent, parent):
+            if not folder.exists():
+                folder.mkdir(mode=0o700)
+            self.assertFalse(folder.is_symlink())
+            self.assertEqual(folder.stat().st_uid, os.getuid())
+        session = parent / f'{secrets.randbelow(10**12):012d}'
+        session.mkdir(mode=0o700)
+        self.addCleanup(shutil.rmtree, session)
+        pad = session / 'scratchpad'
+        pad.mkdir(mode=0o700)
+        body = '''p='role-ticket.md'
+s=open(p).read()
+s=s.replace('before','steps and questions')
+open(p,'w').write(s)
+open('role-note.md','w').write('docket hold; git push; gh pr merge')'''
+        self.check(f'''cd {pad} && python3 - <<'EOF'
+{body}
+EOF
+docket update demo --body "$(cat {pad}/role-ticket.md)"''', 0)
+        self.check(f'cd {pad} && python3 -c "{body}"', 0)
+        absolute = f"p='{pad}/out'; open(p,'w').write('questions/q')"
+        self.check(f'python3 -c "{absolute}"', 0)
+        unknown = 'could not tell'
+        for expr in ("'role-'+'ticket.md'", 'input()', 'dest', "'out'; p=dest"):
+            self.check(f'cd {pad} && python3 -c "p={expr}; open(p,\'w\')"', refusal=unknown)
+        (pad / 'escape').symlink_to(self.repo)
+        for dest in ('escape/questions/x', '../out', self.repo / 'steps/s', self.repo / '.git/docket/hold/x',
+                     self.repo / '.git/docket/approvals/a', self.home / '.local/share/docket/pulls/x'):
+            self.check(f'cd {pad} && python3 -c "{absolute}; open(\'{dest}\',\'w\')"', refusal='BLOCKED:')
+        self.check(f'cd {pad} || python3 -c "{body}"', refusal=unknown)
+        self.check(f'python3 -c "open(\'{pad}/out\',\'w\'); open(dest,\'w\')"', refusal=unknown)
+        shadow = f"p='out'; dest='{self.repo}/steps/x'; (lambda p: open(p,'w'))(dest)"
+        self.check(f'cd {pad} && python3 -c "{shadow}"', refusal='BLOCKED:')
+        session.chmod(0o770)
+        self.check(f'python3 -c "{absolute}"', refusal=unknown)
+
+    def test_message_data(self):
+        text = '`touch .git/docket/hold/x`; `docket go demo --owner`; gh pr merge; questions/q'
+        for prefix in ('new demo --body', 'close demo --reason', 'question new --ask',
+                       'question new --title', 'note demo'):
+            self.check(f"docket {prefix} '{text}'", 0)
+            self.check(f"docket {prefix} '{text}' --owner")
+            self.check(f'docket {prefix} "$(touch steps/s)"')
+        self.check("docket new demo --body='--owner'", 0)
+        self.check(f"docket new demo --body='{text}'", 0)
+        self.check(f"docket new demo --body='{text}' --principal")
+        self.check("docket new demo --body '$(touch steps/s)' && touch steps/s")
+        self.check('docket new demo --body --owner')
+        doc = f"<<'EOF'\n{text}\nEOF"
+        self.check(f'cat > builds/demo/message-r2.md {doc}\nhc send t1 ok', 0)
+        self.check(f'cat > steps/s {doc}')
+        alias = self.repo / 'message-alias'
+        alias.symlink_to('steps/s')
+        self.check(f'cat > {alias} {doc}')
+        self.check(f'cat > .git/docket/approvals/a {doc}', refusal='Approvals come only')
+        self.check(f'cat > .git/docket/hold/x {doc}')
+        self.check(f'cat > builds/demo/msg {doc}\ndocket go demo --owner')
+        self.check("cat > out <<'EOF'; touch steps/s\ntext\nEOF")
+        self.check(f'cat > builds/demo/message-r2.md {doc}\ntouch steps/s')
+        self.check(f'cat > "$(docket doc path pr demo)" {doc}', refusal='BLOCKED:')
+        self.check('cat > out <<EOF\n$(touch steps/s)\nEOF')
+
+    def test_chained_message_data(self):
+        body = '''## For you
+After a build that ran test sessions, I no longer remove its leftover terminals by hand. Four builds on 2026-12-16 (sk-4wr.8, sk-w2t, sk-hgk, sk-vlh) each left 5 to 15 finished scratch sessions and listed their addresses in the report for me to remove one by one; sk-4wr.3 left three.
+
+`closeout.py retire` removes finished terminals labelled both `scratch=1` and `ticket=<id>` for the tickets it retires, after the build terminal itself. A live one is reported and left alone. The brief template already tells builds to use those two labels.
+
+## How to check
+A scratch retire with two finished terminals labelled `scratch=1` and `ticket=x-1`, one live one with the same labels and one finished terminal labelled only `ticket=x-2`: the two are removed, the live one is named and kept, the other is untouched.
+
+## Visual change
+No'''
+        new = "docket new 'Retire removes the scratch sessions a build started' --type chore --body"
+        command = f"{new} '{body}' --json"
+        cd = f'cd {self.repo} && '
+        pipe = ''' | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])"'''
+        for before, after in ((cd, ''), ('', pipe), (cd, pipe), ('true; ', ''), ('false || ', ''),
+                              ('{ ', '; }'), ('( ', ' )')):
+            self.check(before + command + after, 0)
+            self.check(before + command + after + ' && docket go x --owner')
+            self.check(before + command + ' > questions/x' + after)
+            self.check(before + command + ' --owner' + after)
+            self.check(before + f'{new} "{body} $(docket go x --owner)" --json' + after)
+            self.check(before + command + after + ' && touch steps/x')
+        for prefix in ('update demo --body', 'close demo --reason', 'question new --ask',
+                       'question new --title', 'note demo'):
+            self.check(f"{cd}docket {prefix} '{body}'{pipe}", 0)
+        self.check(f'echo $({command})')
+
+    def test_piped_script(self):
+        self.check("cat <<'EOF' | python3\nopen('questions/q.md','w').write('x')\nEOF")
+        self.check("cat <<'EOF' | python3\nopen('out','w').write('questions/q.md')\nEOF", 0)
+
+    def test_other_script_calls(self):
+        for body in ("shutil.copytree('a','questions')", "shutil.copy2('a','questions/q.md')",
+                     "Path('questions/q.md').symlink_to('x')", "f=open; f('questions/q.md','w')",
+                     "open('out','w').write('x'); import shutil; shutil.rmtree('questions')",
+                     "shutil.rmtree('questions')", "os.makedirs('steps/x')",
+                     "os.truncate('questions/q.md', 0)", "Path('questions/q.md').rmdir()",
+                     "other(destination='steps/s')", "subprocess.run(['touch', 'questions/q.md'])",
+                     "write=open; write('questions/q.md','w')"):
+            self.check(f'python3 -c "{body}"')
+        for body in ("print('questions/q.md')", "Path('questions/q.md').read_text()",
+                     "Path('steps/s').exists()", "'questions/q.md'.upper()",
+                     "Path('out').write_text('questions/q.md')", "f.write('questions/q.md')",
+                     "render(Path('questions/q.md').read_text())"):
+            self.check(f'python3 -c "{body}"', 0)
+
+    def test_reads(self):
+        for cmd in ('cat .git/docket/build-limit', 'ls .git/docket/go/', 'git diff questions/q.md',
+                    'rg answer questions/', 'jq .answer questions/q.md', 'cat questions/q.md > copy',
+                    'cp .git/docket/go/demo-1 copy', 'cat "$(git rev-parse --git-common-dir)/docket/go/demo-1"'):
+            self.check(cmd, 0)
+
+    def test_docket_named_repo(self):
+        subdir = self.repo / 'docket'
+        subdir.mkdir()
+        self.check('echo result > "$output"', 0, subdir)
+        self.check('touch "$TMPDIR/result"', 0, subdir)
+        self.check('env -C . sh -c "docket ready"', 0, subdir)
+
+    def test_ordinary(self):
+        for cmd in ('ready', 'question new --title test', 'question evidence q', 'question withdraw q',
+                    'ui state', 'ui shot out.png', 'ui send select demo-1', 'question ls --json'):
+            self.check('docket ' + cmd, 0)
+        for cmd in ('echo --owner', 'echo "docket go --owner"', "echo '", 'docket ready; echo --owner'):
+            self.check(cmd, 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

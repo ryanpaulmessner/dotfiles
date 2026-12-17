@@ -2,6 +2,28 @@
 version: 3
 
 tasks:
+  restore:
+    desc: Install Neovim plugins at the tracked lazy-lock.json commits
+    cmd: |
+      if ! [ "${XDG_CONFIG_HOME:-$HOME/.config}/${NVIM_APPNAME:-nvim}" -ef config/nvim ]; then
+        echo "Skipping Neovim: this checkout is not the active config." >&2
+        exit 0
+      fi
+      lock=config/nvim/lazy-lock.json
+      git diff --exit-code --quiet HEAD -- "$lock" || {
+        echo "Refusing to restore with uncommitted changes to $lock" >&2
+        exit 1
+      }
+      tmp=$(mktemp)
+      trap 'unlink "$tmp"' EXIT
+      export DOTFILES_NVIM_LOCKFILE="$tmp"
+      # Lazy rewrites the lock before LazyVim has exposed all its dependencies.
+      cp "$lock" "$tmp"
+      nvim --headless +qa
+      cp "$lock" "$tmp"
+      nvim --headless '+Lazy! restore' +qa
+      nvim -l scripts/nvim-check-lock.lua
+
   commit:
     desc: Commits the lazy-lock.json file if changed
     silent: true

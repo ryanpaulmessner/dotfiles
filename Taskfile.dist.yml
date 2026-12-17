@@ -48,29 +48,14 @@ includes:
     aliases: [github]
     taskfile: ./taskfiles/github.yml
 
-  go:
-    taskfile: ./taskfiles/go.yml
-
-  lint:
-    taskfile: ./taskfiles/lint.yml
-
   darwin:
     taskfile: ./taskfiles/darwin.yml
 
   nvim:
     taskfile: ./taskfiles/nvim.yml
 
-  node:
-    taskfile: ./taskfiles/node.yml
-
-  python:
-    taskfile: ./taskfiles/python.yml
-
   rust:
     taskfile: ./taskfiles/rust.yml
-
-  zig:
-    taskfile: ./taskfiles/zig.yml
 
   shell:
     aliases: [sh]
@@ -80,8 +65,11 @@ includes:
     aliases: [t]
     taskfile: ./taskfiles/tmux.yml
 
-  apt:
-    taskfile: ./taskfiles/apt.yml
+  pacman:
+    taskfile: ./taskfiles/pacman.yml
+
+  mise:
+    taskfile: ./taskfiles/mise.yml
 
   zinit:
     taskfile: ./taskfiles/zinit.yml
@@ -102,6 +90,32 @@ tasks:
     cmds:
       - task: banner
       - task: dot:sync
+
+  claude:hooks:
+    desc: Merge the tracked Claude Code hooks into user settings
+    cmd: agents/claude-hooks/hook-python.sh scripts/claude-hooks.py
+
+  docket:install:
+    desc: Install docket from DOCKET_DIR (defaults to ~/dev/utils/docket)
+    env:
+      DOCKET_DIR: '{{.DOCKET_DIR | default (joinPath .HOME "dev/utils/docket")}}'
+    cmds:
+      - cmd: |
+          if [ ! -d "$DOCKET_DIR" ]; then
+            echo "Skipping docket install: checkout not found at $DOCKET_DIR (set DOCKET_DIR to override)"
+            exit 0
+          fi
+          # Use the Rust toolchain pinned in docket's mise.toml.
+          mise -C "$DOCKET_DIR" exec -- cargo install --path crates/docket-cli --locked
+        silent: true
+
+  install:postgres-role:
+    desc: Create the local Postgres role with CREATEDB (Omarchy, run in your terminal for sudo)
+    status:
+      - '! test -d /usr/share/omarchy'
+    silent: true
+    cmds:
+      - bash scripts/postgres-role.sh install
 
   install:sudo-touch-id:
     desc: Sets up touch id as sufficient sudo permission
@@ -127,9 +141,9 @@ tasks:
       Checks system prerequisites and dotfiles installation status.
 
       Verifies:
-      - Platform support (macOS or Ubuntu)
+      - Platform support (macOS or Omarchy)
       - Required system tools (git, curl, etc.)
-      - ASDF installation and tools
+      - Version manager (asdf, or mise on Omarchy) and tools
       - SSH key configuration
       - Symlink status
       - Git hooks are owned by lefthook
@@ -150,9 +164,9 @@ tasks:
           if [[ "$OS" == "darwin" ]]; then
             echo "  ✅ macOS detected"
             PLATFORM="darwin"
-          elif [[ -f /etc/lsb-release ]] && grep -q "Ubuntu" /etc/lsb-release; then
-            echo "  ✅ Ubuntu detected"
-            PLATFORM="ubuntu"
+          elif [[ -d /usr/share/omarchy ]]; then
+            echo "  ✅ Omarchy detected"
+            PLATFORM="omarchy"
           else
             echo "  ❌ Unsupported platform: $OS"
             FAILURES=$((FAILURES + 1))
@@ -172,7 +186,28 @@ tasks:
           done
           echo ""
 
-          # Check ASDF
+          # Check the version manager: mise on Omarchy, asdf elsewhere
+          if [[ "$PLATFORM" == "omarchy" ]]; then
+            echo "📦 mise Version Manager"
+            if command -v mise &>/dev/null; then
+              echo "  ✅ mise: $(mise --version | head -1)"
+              # Only this repo's .tool-versions; Omarchy's own lazy tools are not ours to check
+              MISSING=""
+              while read -r tool version; do
+                [[ -n "$tool" ]] || continue
+                mise where "$tool@$version" &>/dev/null || MISSING="$MISSING $tool@$version"
+              done < .tool-versions
+              if [[ -n "$MISSING" ]]; then
+                echo "  ❌ Tools from .tool-versions are missing (run 'task mise:sync'):$MISSING"
+                FAILURES=$((FAILURES + 1))
+              else
+                echo "  ✅ All tools from .tool-versions are installed"
+              fi
+            else
+              echo "  ❌ mise: NOT FOUND (Omarchy ships it)"
+              FAILURES=$((FAILURES + 1))
+            fi
+          else
           echo "📦 ASDF Version Manager"
           if command -v asdf &>/dev/null; then
             echo "  ✅ asdf: $(asdf version)"
@@ -184,6 +219,7 @@ tasks:
             fi
           else
             echo "  ⚠️  asdf: NOT INSTALLED (will be installed by setup.sh)"
+          fi
           fi
           echo ""
 
@@ -211,8 +247,20 @@ tasks:
           fi
           echo ""
 
+          echo "Claude Code hooks"
+          if ! agents/claude-hooks/hook-python.sh scripts/claude-hooks.py --check; then
+            FAILURES=$((FAILURES + 1))
+          fi
+          echo ""
+
           # Git hooks: lefthook must own the active hooks (core.hooksPath unset)
           echo "🪝 Git Hooks"
+          if command -v docket &>/dev/null; then
+            echo "  ✅ docket: $(command -v docket)"
+          else
+            echo "  ❌ docket: NOT FOUND (run 'task docket:install')"
+            FAILURES=$((FAILURES + 1))
+          fi
           HOOK="$(git rev-parse --git-path hooks/pre-commit)"
           if [[ -n "$(git config --get core.hooksPath)" ]]; then
             echo "  ❌ core.hooksPath is set to $(git config --get core.hooksPath); unset it and run 'lefthook install'"
@@ -236,10 +284,23 @@ tasks:
             echo ""
           fi
 
-          # Ubuntu specific checks
-          if [[ -f /etc/lsb-release ]] && grep -q "Ubuntu" /etc/lsb-release; then
-            echo "🐧 Ubuntu Specific"
-            echo "  ✅ apt: $(apt --version | head -1)"
+          if bash scripts/config-files.sh check; then
+            echo "  ✅ Herdr app, Ghostty and tmux config files match"
+          else
+            echo "  ❌ Check docs/config-links.md before relinking"
+            FAILURES=$((FAILURES + 1))
+          fi
+
+          # Omarchy specific checks
+          if [[ "$PLATFORM" == "omarchy" ]]; then
+            echo "🏹 Omarchy Specific"
+            bash scripts/postgres-role.sh doctor
+            if [[ -L ~/.config/nvim ]]; then
+              echo "  ✅ ~/.config/nvim is linked to the dotfiles"
+            else
+              echo "  ❌ ~/.config/nvim is not linked (run 'task dot:symlink')"
+              FAILURES=$((FAILURES + 1))
+            fi
             echo ""
           fi
 

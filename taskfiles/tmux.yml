@@ -3,7 +3,7 @@
 version: 3
 
 vars:
-  TPM_DIR: ~/.local/share/tmux/plugins/tpm
+  TPM_DIR: ~/.tmux/plugins/tpm
 
 tasks:
   reload:
@@ -45,7 +45,7 @@ tasks:
       - '[ -z "$TMUX" ]'
     cmds:
       - task: reload
-      - cmd: '{{.TPM_DIR}}/bin/update_plugins app'
+      - cmd: '{{.TPM_DIR}}/bin/update_plugins all'
         silent: true
 
   plugins:clean:

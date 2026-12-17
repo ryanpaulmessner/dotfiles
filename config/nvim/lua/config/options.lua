@@ -162,7 +162,9 @@ vim.diagnostic.config({
     },
   },
   jump = {
-    float = true,
+    on_jump = function(_, buf)
+      vim.diagnostic.open_float({ bufnr = buf, scope = "cursor", focus = false })
+    end,
   },
   underline = true,
   update_in_insert = false,

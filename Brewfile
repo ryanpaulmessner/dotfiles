@@ -3,7 +3,7 @@
 # Dual Panel File Browser
 cask 'marta'
 
-# Fast GPU rendered terminal emulator (main terminal; config in config/ghostty)
+# Terminal emulator
 cask 'ghostty'
 
 # best screenshot tool on mac
@@ -49,6 +49,9 @@ brew 'go-task'
 
 # image manipulation
 brew 'imagemagick'
+
+# Agent hooks
+brew 'python@3.14'
 
 # json querying + pretty printing
 brew 'jq'
@@ -124,6 +127,9 @@ brew 'lazygit'
 brew 'make'
 
 # terminal multiplexer
+# Shell prompt (zshrc)
+brew 'starship'
+
 brew 'tmux'
 
 # vimium like jumps in tmux

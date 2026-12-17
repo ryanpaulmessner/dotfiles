@@ -1,6 +1,6 @@
 # Keybindings Cheat Sheet
 
-Quick reference for all keybindings across Zsh, Neovim, tmux, and Ghostty.
+Quick reference for all keybindings across Zsh, Neovim, and tmux.
 
 ---
 
@@ -8,15 +8,15 @@ Quick reference for all keybindings across Zsh, Neovim, tmux, and Ghostty.
 
 Same muscle memory works across all tools:
 
-| Operation    | Vim              | tmux             |
-|--------------|------------------|------------------|
-| Navigate     | `Ctrl+W hjkl`    | `Ctrl+S hjkl`    |
-| Swap/Move    | `Ctrl+W HJKL`    | `Ctrl+S HJKL`    |
+| Operation    | Vim                | tmux               |
+|--------------|--------------------|--------------------|
+| Navigate     | `Ctrl+W hjkl`      | `Ctrl+S hjkl`      |
+| Swap/Move    | `Ctrl+W HJKL`      | `Ctrl+S HJKL`      |
 | Resize       | `Ctrl+W Ctrl+hjkl` | `Ctrl+S Ctrl+hjkl` |
-| Zoom         | `Ctrl+W z`       | `Ctrl+S z`       |
-| Equalize     | `Ctrl+W =`       | `Ctrl+S =`       |
-| Rotate       | `Ctrl+W r/R`     | `Ctrl+S R`       |
-| Last Active  | `Ctrl+W ;`       | `Ctrl+S ;`       |
+| Zoom         | `Ctrl+W z`         | `Ctrl+S z`         |
+| Equalize     | `Ctrl+W =`         | `Ctrl+S =`         |
+| Rotate       | `Ctrl+W r/R`       | `Ctrl+S R`         |
+| Last Active  | `Ctrl+W ;`         | `Ctrl+S ;`         |
 
 **Pattern**: More modifiers = more permanent changes
 - `hjkl` → navigate (temporary)
@@ -63,7 +63,8 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 
 ## tmux
 
-**Prefix**: `Ctrl+S` (primary) or `Ctrl+Z` (secondary)
+**Prefix**: `Ctrl+S` (primary) or `Ctrl+Z` (secondary). Press the same prefix twice to send it through.
+Left and right moves land at the top of the nearest column. Splits and new windows inherit the current directory.
 
 ### Panes
 
@@ -79,7 +80,7 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 | `Prefix R`      | Rotate panes              |
 | `Prefix ;`      | Last active pane          |
 | `Prefix b`      | Break pane to new window  |
-| `Prefix x`      | Close pane (via plugin)   |
+| `Prefix x`      | Confirm and close pane    |
 
 ### Windows (Tabs)
 
@@ -88,71 +89,32 @@ Standard vim bindings: `hjkl`, `w/b/e`, `0/$`, `x`, `dd`, `dw`, `cw`, `ciw`, `u`
 | `Prefix c`      | Create new window         |
 | `Prefix Tab`    | Toggle last window        |
 | `Prefix w`      | Choose window/session tree |
-| `Prefix S`      | Fuzzy find sessions       |
-| `Ctrl+Shift+←/→` | Reorder windows          |
+| `Prefix r`      | Reload tmux config        |
 
 ### Copy Mode
 
 | Binding         | Action                    |
 |-----------------|---------------------------|
 | `Prefix [`      | Enter copy mode           |
-| `v`             | Begin selection           |
+| `v` / `[`       | Begin selection           |
 | `V`             | Line selection            |
 | `Ctrl+V`        | Rectangle selection       |
-| `y` / `Enter`   | Copy to clipboard (WSL: clip.exe) |
-| `q` / `Escape`  | Exit copy mode            |
+| `]`             | Copy to the tmux buffer   |
+| `y` / `Enter`   | Copy and exit             |
+| Mouse drag      | Copy on release           |
+| `q`             | Exit copy mode            |
 
-### Other
+`y`, `Enter` and mouse release also copy to the system clipboard with `pbcopy` on macOS or `wl-copy` on Wayland. Without either, paste from the tmux buffer with `Prefix ]`.
+
+### Optional plugins
+
+Run `task tmux:plugins:install` inside tmux from the dotfiles directory.
 
 | Binding         | Action                    |
 |-----------------|---------------------------|
-| `Prefix r`      | Reload tmux config        |
-| `Prefix M`      | Edit tmux config (split)  |
-| `Prefix Ctrl+L` | Send Ctrl+L (clear)       |
-| `Prefix F`      | Thumbs (vimperator copy)  |
-| `Prefix P`      | Fuzzy find panes          |
-| `Prefix TAB`    | Extrakto (copy text)      |
-
----
-
-## Ghostty
-
-Ghostty only draws the window; tmux does panes and tabs. Config: `config/ghostty/config.ghostty`
-(machine-only lines in `~/.config/ghostty/config.local`). Left Option is Alt/Meta; right Option types
-special characters. `Alt+Enter` goes through to programs; `Ctrl+Space` is the Ghostty leader
-(press it twice to send `Ctrl+Space` to the program, e.g. nvim completion).
-
-| Binding               | Action                  |
-|-----------------------|-------------------------|
-| `Cmd+C` / `Cmd+Shift+C` | Copy                  |
-| `Cmd+V` / `Cmd+Shift+V` / `Shift+Insert` | Paste |
-| `Shift+drag`          | Select in Ghostty (bypasses tmux mouse); copies to clipboard |
-| `Cmd+click`           | Open URL                |
-| `Cmd+ =/-/0`          | Font size +/-/reset     |
-| `Cmd+Enter`           | Toggle fullscreen       |
-| `Cmd+Shift+,`         | Reload config           |
-
-Ghostty splits and tabs, leader `Ctrl+Space` (same letters as tmux; the leader waits with no timeout):
-
-| Binding               | Action                  |
-|-----------------------|-------------------------|
-| `Leader h/j/k/l`      | Go to split left/down/up/right |
-| `Leader Ctrl+h/j/k/l` | Resize split            |
-| `Leader s` / `"`      | Split down              |
-| `Leader v` / `%`      | Split right             |
-| `Leader z`            | Zoom split              |
-| `Leader =`            | Equalize splits         |
-| `Leader x`            | Close split             |
-| `Leader c`            | New tab                 |
-| `Leader Tab`          | Last tab                |
-| `Leader n` / `p`      | Next / previous tab     |
-| `Leader 1-9`          | Go to tab 1-9           |
-| `Leader Ctrl+Space`   | Send `Ctrl+Space`       |
-
-No Ghostty equivalent for the old WezTerm swap (`Leader Shift+hjkl`), rotate (`Leader R`) and pane
-picker (`Leader ;`).
-
-Copy mode and quick select: use tmux (`Prefix [`, `Prefix F` thumbs, `Prefix TAB` extrakto).
+| `Prefix P`      | Fuzzy find windows        |
+| `Prefix Alt+P`  | Fuzzy find panes (uppercase P) |
+| `Prefix F`      | Extract output with Extrakto (`Tab` inserts, `Enter` copies) |
 
 ---
 
@@ -209,7 +171,8 @@ Copy mode and quick select: use tmux (`Prefix [`, `Prefix F` thumbs, `Prefix TAB
 | `<leader>ff`    | Find files (hidden)       |
 | `<leader>fg`    | Find with grep            |
 | `<leader>lg`    | Live grep                 |
-| `<leader>fw`    | Find word under cursor    |
+| `<leader>fw`    | Find word or selection    |
+| `<leader>rg`    | Grep word or selection (Snacks, includes hidden files; Ctrl+Q for quickfix) |
 | `<leader>fh`    | Find help                 |
 | `<leader>fk`    | Find keymaps              |
 | `<leader>fd`    | Find dotfiles             |
@@ -266,15 +229,6 @@ Copy mode and quick select: use tmux (`Prefix [`, `Prefix F` thumbs, `Prefix TAB
 | `<leader>ya`    | Yank entire file          |
 | `<leader>yA`    | Yank file to clipboard    |
 
-### Testing (vim-test)
-
-| Binding         | Action                    |
-|-----------------|---------------------------|
-| `<leader>tn`    | Test nearest              |
-| `<leader>tf`    | Test file                 |
-| `<leader>ts`    | Test suite                |
-| `<leader>tl`    | Test last                 |
-
 ### Motion (Flash)
 
 | Binding           | Action                  |
@@ -304,8 +258,6 @@ Copy mode and quick select: use tmux (`Prefix [`, `Prefix F` thumbs, `Prefix TAB
 | `<leader>am`    | Select model              |
 | `<leader>ab`    | Add current buffer        |
 | `<leader>as`    | Send selection (visual)   |
-| `<leader>ah`    | Claude history (session)  |
-| `<leader>aH`    | Claude history (all)      |
 
 ### Visual Mode
 
@@ -328,8 +280,6 @@ Copy mode and quick select: use tmux (`Prefix [`, `Prefix F` thumbs, `Prefix TAB
 | `<leader>rl`    | Reload current lua file   |
 | `<leader>ps`    | Plugin sync (Lazy)        |
 | `<leader>pc`    | Plugin clean              |
-| `<leader>th`    | Toggle Hardtime           |
-| `<leader>vg`    | Vim Be Good (practice)    |
 | `[j / ]j`       | Portal jumplist           |
 
 ### Terminal

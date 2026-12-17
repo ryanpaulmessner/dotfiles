@@ -9,6 +9,8 @@ extend-ignore-re = [
   "\\[[A-Za-z]\\][a-z]+",
   # ignore vim leader keymaps like <leader>fo
   "<leader>[a-z]+",
+  # ignore docket question ids (random hex), e.g. dot-q-2581957cd3ba5d86
+  "[a-z]+-q-[0-9a-f]{16}",
   # ignore LESS_TERMCAP variables
   "LESS_TERMCAP_[a-z]+",
 ]
@@ -19,6 +21,12 @@ ZVM_VI_OPPEND_CURSOR = "ZVM_VI_OPPEND_CURSOR"
 
 [files]
 extend-exclude = [
+  # ticket records and research reports quote real names (databases, sockets, folders) verbatim
+  "tickets/**",
+  "builds/**",
+  # docket questions and steps contain random hex ids and verbatim owner answers
+  "questions/**",
+  "steps/**",
   "Brewfile.lock.json",
   "iterm/xterm-256color-italic.terminfo",
   "iterm/xterm-256color-italic.ti",

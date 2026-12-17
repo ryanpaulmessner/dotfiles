@@ -156,8 +156,6 @@ alias gcob='gco $(git branch --format="%(refname:short)" | fzf --prompt="Select 
 alias fz="fzf --bind 'f1:execute(less -f {}),ctrl-y:execute-silent(echo {} | pbcopy)+abort' --preview '[[ \$(file --mime {}) =~ binary ]] && echo {} is a binary file || (highlight -O ansi -l {} || coderay {} || rougify {} || cat {}) 2> /dev/null | head -500'"
 alias vfz='vim $(fz)'
 alias preview="fzf --preview 'bat --color \"always\" --line-range 0:30 {}'"
-alias fta='tmux attach -t $(tl | fzf | tr ":" "\n" | head -n1)'
-alias ftk='tmux kill-session -t $(tl | fzf | tr ":" "\n" | head -n1)'
 alias fcd='cd $(fd --type d --exclude node_modules --exclude vendor --exclude build --exclude _build --exclude bundle --exclude Godeps | fzf)'
 
 # network utils
@@ -214,6 +212,8 @@ alias ss='imgur-screenshot.sh'
 # debian
 # creates a pbcopy command using xclip
 command -v xclip >/dev/null && alias pbcopy='xclip -sel c'
+# wayland (Omarchy)
+[ -n "$WAYLAND_DISPLAY" ] && command -v wl-copy >/dev/null && alias pbcopy='wl-copy'
 # bat is called batcat on Ubuntu/Debian
 command -v batcat >/dev/null && alias bat='batcat'
 
@@ -221,17 +221,40 @@ command -v batcat >/dev/null && alias bat='batcat'
 alias help='tldr'
 
 # quick config
-alias muxconfig='vim ~/.tmux.conf && tmux source-file ~/.tmux.conf'
 alias sshconfig='vim ~/.ssh/config'
 alias aliasconfig='vim ~/.aliases && source ~/.aliases'
 alias hostsconfig='sudo nvim /etc/hosts'
 alias zshconfig="vim -o ~/.zshrc && source ~/.zshrc"
 alias gitconfig="vim ~/.gitconfig"
 
-# tmux
+# tmux (foreman's setup on this Mac keeps running beside Herdr)
+alias fta='tmux attach -t $(tl | fzf | tr ":" "\n" | head -n1)'
+alias ftk='tmux kill-session -t $(tl | fzf | tr ":" "\n" | head -n1)'
+alias muxconfig='vim ~/.tmux.conf && tmux source-file ~/.tmux.conf'
 alias mux='airmux'
-# The coordinator Claude session on foreman's tmux server: attach, or create it in ~/dev/music.
-alias coord='tmux -L foreman new-session -A -s coordinator -c ~/dev/music'
+# tcoord: attach to (or create) the foreman coordinator session on its tmux server.
+alias tcoord='tmux -L foreman new-session -A -s coordinator -c ~/dev/music'
+
+# coord [name|path]: start or focus the Herdr coordinator for a repo.
+# No argument: the repo of the current folder. A name is a repo in the docket config (coord docket).
+coord() {
+  if ! command -v coordinator-start >/dev/null; then
+    echo "coord: coordinator-start is not on PATH (it comes from the skills repo)" >&2
+    return 1
+  fi
+  local target="${1:-$PWD}"
+  if [[ -n "$1" && ! -d "$1" ]]; then
+    local repos
+    repos="$(docket coordinator --json 2>/dev/null | jq -r 'keys[]' 2>/dev/null)"
+    target="$(print -r -- "$repos" | awk -F/ -v n="$1" '$NF == n { print; exit }')"
+    if [[ -z "$target" ]]; then
+      echo "coord: no folder or docket repo named $1" >&2
+      [[ -n "$repos" ]] && print -r -- "$repos" | awk -F/ '{ print "  " $NF }' >&2
+      return 1
+    fi
+  fi
+  coordinator-start --focus "$target"
+}
 
 # ripgrep - rg is taken by rails generate alias from the oh-my-zsh rails plugin
 alias rgrep='command rg'

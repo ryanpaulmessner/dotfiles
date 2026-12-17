@@ -1,0 +1,19 @@
+# Ghostty entry point. This file only lists includes.
+#
+# Ghostty loads included files AFTER the file that names them, in order, so
+# later files win. Settings written directly in this file would be overridden
+# by all of them, which is why there are none.
+
+# Omarchy's stock config (Hyprland fixes, CSI-u keys, live theme colors).
+# Absent on other platforms.
+config-file = ?"/usr/share/omarchy/config/ghostty/config"
+
+# House look and keybindings, shared by every platform.
+config-file = house.conf
+
+# This Mac: fonts, colours, macOS options and leader extras. Loaded after
+# house.conf, so its lines win.
+config-file = mac.conf
+
+# Machine-specific overrides (untracked).
+config-file = ?config.local

@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/evilmartians/lefthook/refs/heads/master/schema.json
 #
 # lefthook is the only git hook runner here: `lefthook install` (run by `task dot:install` / `task dot:sync`)
-# writes .git/hooks/*, and core.hooksPath must stay unset. Tickets live in tickets/ (foreman ticket files);
-# pre-commit validates them with `foreman check`; `task doctor` checks the wiring.
+# writes .git/hooks/*, and core.hooksPath must stay unset. Pre-commit runs `docket check` on tickets/
+# and new document paths; `task doctor` checks the wiring.
 pre-commit:
   piped: true # sequential, stop on first failure
   jobs:
@@ -12,8 +12,8 @@ pre-commit:
     - name: Check formatting
       run: dprint check --allow-no-files {staged_files}
 
-    - name: tickets (foreman check)
-      run: foreman check
+    - name: tickets (docket check)
+      run: docket check
 
 commit-msg:
   jobs:

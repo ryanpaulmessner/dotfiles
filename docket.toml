@@ -1,0 +1,5 @@
+prefix = "dot"
+
+[docs]
+allow = ["config/herdr-app/AGENTS.local.md", "docs/sessions/archive/*.md"]
+legacy = []

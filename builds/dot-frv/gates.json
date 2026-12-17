@@ -1,0 +1,16 @@
+{
+  "base": "d898e2f52ceab562ed5d64cbea243fceb7fe40af",
+  "tip": "e6e1f6c096534aba2fb2b8e75872adb13b2157ac",
+  "gates": [
+    {
+      "command": "python3 -B -m unittest discover -s agents/claude-hooks",
+      "exit": 0,
+      "time": "2026-12-16T15:43:33.111777+00:00"
+    },
+    {
+      "command": "task ci:run",
+      "exit": 0,
+      "time": "2026-12-16T15:43:50.827838+00:00"
+    }
+  ]
+}

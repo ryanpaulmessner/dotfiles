@@ -45,18 +45,11 @@
 
 [delta]
   navigate = true
-  light = false
   side-by-side = true
   line-numbers = true
-  features = tokyonight
   hyperlinks = true
-
-[delta "tokyonight"]
-  dark = true
-  line-numbers = true
-  side-by-side = false
   keep-plus-minus-markers = false
-  syntax-theme = Monokai Extended Origin
+  syntax-theme = ansi
   file-style = bold
   file-decoration-style = ul
   file-added-label = [+]
@@ -64,17 +57,15 @@
   file-modified-label = [*]
   file-removed-label = [-]
   file-renamed-label = [->]
-  minus-style                   = syntax "#3a273a"
-  minus-non-emph-style          = syntax "#3a273a"
-  minus-emph-style              = syntax "#6b2e43"
-  minus-empty-line-marker-style = syntax "#3a273a"
-  line-numbers-minus-style      = "#b55a67"
-  plus-style                    = syntax "#273849"
-  plus-non-emph-style           = syntax "#273849"
-  plus-emph-style               = syntax "#305f6f"
-  plus-empty-line-marker-style  = syntax "#273849"
-  line-numbers-plus-style       = "#627259"
-  line-numbers-zero-style       = "#3b4261"
+  minus-style = red
+  minus-emph-style = bold reverse red
+  plus-style = green
+  plus-emph-style = bold reverse green
+  minus-empty-line-marker-style = normal red
+  plus-empty-line-marker-style = normal green
+  line-numbers-minus-style = red
+  line-numbers-plus-style = green
+  line-numbers-zero-style = normal
 
 [merge]
   ; ff = only

@@ -1,0 +1,863 @@
+#!/usr/bin/env python3
+"""Read a shell hook payload. Never evaluate submitted shell text. Nonzero means refuse."""
+import ast
+from functools import cache
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+
+
+def config_home():
+    path = Path(os.getenv('XDG_CONFIG_HOME', ''))
+    return path if path.is_absolute() else Path.home() / '.config'
+
+
+class QueryFailure(ValueError):
+    def __init__(self):
+        super().__init__('Check docket guard paths --json and run task docket:install if outdated.')
+
+
+def unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise QueryFailure
+    return result
+
+
+# Minimum protections predating the query. A shorter inventory cannot grant access.
+MINIMUM = {
+    'git_common': {'docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit', 'docket/migrated'},
+    'checkout': {'questions', 'steps'}, 'data': {'approvals'},
+    'owner_flags': {'--owner', '--ryan'}, 'owner_commands': {'build-limit'},
+    'owner_ui_send': {'answer', 'go', 'ungo'},
+}
+
+
+@cache
+def inventory():
+    # Cache the outcome, not an exception: nested commands must not retry a timeout.
+    try:
+        return read_inventory()
+    except QueryFailure:
+        return None
+
+
+@cache
+def facts():
+    result = inventory()
+    if result is not None:
+        return result
+    print('Docket: guard paths unavailable; using built-in protections.', file=sys.stderr)
+    return dict(MINIMUM, config=config_home() / 'docket/config.toml', data_root=data_home() / 'docket')
+
+
+def read_inventory():
+    env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+    env.update(XDG_CONFIG_HOME=str(config_home()), XDG_DATA_HOME=str(data_home()))
+    try:
+        raw = subprocess.check_output(['docket', 'guard', 'paths', '--json'], env=env,
+                                      stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+        result = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_object)
+    except (OSError, subprocess.SubprocessError, ValueError, RecursionError) as error:
+        raise QueryFailure from error
+    if not isinstance(result, dict) or set(result) != {*MINIMUM, 'config', 'data_root'}:
+        raise QueryFailure
+    for key, expected in (('config', config_home() / 'docket/config.toml'), ('data_root', data_home() / 'docket')):
+        if result[key] != str(expected):
+            raise QueryFailure
+        result[key] = expected
+    for key, minimum in MINIMUM.items():
+        values = result[key]
+        pattern = {'owner_commands': r'[\w-]+(?: [\w-]+)*', 'owner_flags': r'--[\w-]+',
+                   'owner_ui_send': r'[\w-]+'}.get(key, r'[\w.-]+(?:/[\w.-]+)*')
+        if not isinstance(values, list) or any(
+                not isinstance(v, str) or not re.fullmatch(pattern, v) or {'.', '..'} & set(v.split('/'))
+                for v in values):
+            raise QueryFailure
+        if not minimum.issubset(values):
+            raise QueryFailure
+        result[key] = set(values)
+    return result
+
+
+def alternatives(names):
+    return '(?:' + '|'.join(map(re.escape, names)) + ')'
+
+
+@cache
+def store_name():
+    # Approval paths have a stricter, root-aware rule, even in scratch repos.
+    return alternatives(facts()['git_common'] - {'docket/approvals'})
+
+
+def store(context):
+    return re.search(rf'/{store_name()}(?:/|$)', context)
+
+
+def owner_text(text):
+    return any(flag in text for flag in facts()['owner_flags'])
+
+
+@cache
+def common(directory):
+    # Don't let a calling commit hook redirect git to its own checkout.
+    result = subprocess.check_output(
+        ['git', '-C', directory, 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+        env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')},
+        stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3, text=True)
+    return Path(result.rstrip('\n')).resolve(strict=True)
+
+
+@cache
+def configured():
+    import tomllib
+    with facts()['config'].open('rb') as file:
+        repos = tomllib.load(file)['repos']
+    if not isinstance(repos, list) or not repos:
+        raise ValueError
+    paths = [Path(p).expanduser() for p in repos]
+    if not all(p.is_absolute() for p in paths):
+        raise ValueError
+    return {common(p) for p in paths}
+
+
+def literal(word, cwd):
+    if word.startswith('$HOME/'):
+        word = '~' + word[5:]
+    if not word or any(c in word for c in '$`*?{}'):
+        raise ValueError
+    path = Path(word).expanduser()
+    if not path.is_absolute():
+        if cwd is None:
+            raise ValueError
+        path = cwd / path
+    return path.resolve()
+
+
+def require_scratch(directory):
+    if directory is None or common(directory) in configured():
+        raise ValueError
+
+
+def isolated(words, key, original, cwd):
+    # Only a literal, per-command override selects another global store or socket.
+    values = [w.split('=', 1)[1] for w in words if w.startswith(key + '=')]
+    if len(values) != 1 or not values[0].startswith('/'):
+        return False
+    path = literal(values[0], cwd)
+    return path.is_dir() and original and path != Path(original).resolve()
+
+
+def check_targets(words, cwd, limit=False):
+    require_scratch(cwd)
+    for j, arg in enumerate(words):
+        if arg in ('-C', '--repo', '--chdir'):
+            if arg == '--repo' and limit:
+                continue  # Boolean switch, not a path.
+            require_scratch(literal(words[j + 1] if j + 1 < len(words) else '', cwd))
+        elif arg.startswith(('--repo=', '--chdir=', '-C')):
+            path = arg[2:] if arg.startswith('-C') else arg.split('=', 1)[1]
+            require_scratch(literal(path, cwd))
+
+
+DOCKET = {'docket', 'docket-cli', '--package=docket-cli', '-pdocket-cli'}
+
+
+def docket_operand(prefix):
+    """Only exempt clear operands. An unknown wrapper may execute its argument."""
+    if not prefix:
+        return False
+    program = os.path.basename(prefix[0])
+    if program == 'command' and len(prefix) > 1 and prefix[1] in ('-v', '-V'):
+        return True
+    if program == 'hc' and prefix[-1] == '--cwd':
+        return True
+    if program == 'timeout' and len(prefix) > 2 and not prefix[1].startswith('-'):
+        program = os.path.basename(prefix[2])
+    if 'cargo' in prefix:
+        cargo = prefix[prefix.index('cargo') + 1:]
+        return bool(cargo and cargo[0] in ('build', 'check', 'test', 'clippy', 'fmt', 'install', 'mutants', 'tree'))
+    if program in ('find', 'fd', 'rg'):
+        return not set(prefix).intersection({'-exec', '-execdir', '-x', '-X', '--exec', '--pre'})
+    return program in ('cd', 'pushd', 'ls', 'cat', 'echo', 'printf', 'test', '[', 'which', 'type',
+                       'grep', 'git', 'gh', 'cp', 'mv', 'mkdir', 'touch', 'ln', 'rm', 'tee', 'stat',
+                       'readlink', 'realpath', 'pgrep', 'coredumpctl', 'chmod')
+
+
+@cache
+def check_ambiguous(command):
+    # On outage only, separate executable words from comments, heredoc prose and
+    # redirects. Keep the normal token walk for owner flags and destinations.
+    source = command.encode()
+
+    def visit(node):
+        if node.get('Type') == 'CallExpr':
+            words = []
+            for arg in node.get('Args', []):
+                raw = source[arg['Pos']['Offset']:arg['End']['Offset']].decode()
+                word = ''.join(shlex.split(raw))
+                if os.path.basename(word) in DOCKET and not docket_operand(words):
+                    raise QueryFailure
+                words.append(word)
+        return node
+
+    shell_tree(source, visit)
+
+
+def shell_tree(source, visit=None):
+    for dialect in ('bash', 'zsh'):
+        try:
+            tree = subprocess.check_output(['shfmt', '-ln', dialect, '--to-json'], input=source,
+                                           cwd=Path(__file__).resolve().parent, timeout=1, stderr=subprocess.DEVNULL)
+            parsed = json.loads(tree, object_hook=visit)
+            if parsed.get('Type') != 'File':
+                raise QueryFailure
+            return parsed
+        except subprocess.CalledProcessError:
+            continue
+        except QueryFailure:
+            raise
+        except (OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError, RecursionError, AttributeError):
+            raise QueryFailure
+    raise QueryFailure
+
+
+def message_data(command):
+    # Only replace literal data in the owner walk. Other guards see the original
+    # command, including substitutions, redirections and subsequent statements.
+    if not (re.search(r'\bcat\s*>>?[^\n]*<<', command) or
+            ('docket' in command and ('`' in command or '$(' in command)
+             and re.search(r"--(?:body|reason|ask|title|owner-request)(?:=|\s+)'|\bnote\s+\S+\s+'", command))):
+        return command
+    source = command.encode()
+    spans = []
+
+    def raw(node):
+        return source[node['Pos']['Offset']:node['End']['Offset']].decode()
+
+    def request_data(node):
+        if node.get('Type') != 'CallExpr':
+            return node
+        args = node.get('Args', [])
+        words = list(map(raw, args))
+        # Only redact literal request data, never operands of a writer or a
+        # standalone option (even a single-quoted '--owner' is still a flag).
+        for i, word in enumerate(words):
+            program = os.path.basename(word)
+            if program in ('command', 'env') or word == '--' or re.match(r'^[A-Za-z_]\w*=', word):
+                continue
+            if program not in ('docket', 'docket-cli'):
+                break
+            for j in range(i + 1, len(words)):
+                if (re.fullmatch(r"--owner-request='[^']*'", words[j]) or
+                        words[j - 1] == '--owner-request' and re.fullmatch(r"'(?!-)[^']*'", words[j])):
+                    arg = args[j]
+                    spans.append((arg['Pos']['Offset'], arg['End']['Offset'], b'message'))
+            break
+        return node
+
+    # Unlike request_data's bottom-up visitor, follow only statement edges,
+    # never substitutions inside arguments or redirects.
+    pending = [(stmt, True) for stmt in shell_tree(source, request_data).get('Stmts', [])]
+    while pending:
+        stmt, top_level = pending.pop()
+        cmd = stmt.get('Cmd', {})
+        if cmd.get('Type') == 'BinaryCmd' and cmd.get('Op') in ('&&', '||', '|'):
+            pending.extend(((cmd['X'], False), (cmd['Y'], False)))
+            continue
+        if cmd.get('Type') in ('Block', 'Subshell'):
+            pending.extend((child, False) for child in cmd.get('Stmts', []))
+            continue
+        if cmd.get('Type') != 'CallExpr':
+            continue
+        args = cmd.get('Args', [])
+        words = list(map(raw, args))
+        if words[:1] == ['docket']:
+            for i, arg in enumerate(args[1:], 1):
+                note = words[1:2] == ['note'] and i == 3 and not words[2].startswith('-')
+                attached = re.fullmatch(r"--(?:body|reason|ask|title)='[^']*'", words[i])
+                separate = note or words[i - 1] in ('--body', '--reason', '--ask', '--title')
+                if attached or (separate and re.fullmatch(r"'(?!-)[^']*'", words[i])):
+                    spans.append((arg['Pos']['Offset'], arg['End']['Offset'], b'message'))
+        if not top_level or words != ['cat']:
+            continue
+        redirs = stmt.get('Redirs', [])
+        if len(redirs) != 2 or redirs[0]['Op'] not in ('>', '>>') or redirs[1]['Op'] != '<<':
+            continue
+        output, doc = redirs
+        if not re.fullmatch(r"'\w+'", raw(doc['Word'])):
+            continue
+        path = raw(output['Word'])
+        if not re.fullmatch(r'''(?:[\w./-]+|'[\w./-]+'|"[\w./-]+")''', path):
+            raise UnknownDestination
+        if 'tickets/' in path or 'docket/config.toml' in path:
+            continue
+        # Preserve the redirect and legacy write hints, even after a cd.
+        hints = re.findall(rb'\b(?:go|global|builds)\b', raw(doc).encode())
+        # A second command can sit between the delimiter word and its body.
+        spans.append((doc['Pos']['Offset'], doc['Word']['End']['Offset'], b' ' + b' '.join(hints)))
+        spans.append((doc['Hdoc']['Pos']['Offset'], doc['End']['Offset'], b''))
+    for start, end, replacement in sorted(spans, reverse=True):
+        source = source[:start] + replacement + source[end:]
+    return source.decode()
+
+
+def invocation(words, cwd, command):
+    for i, word in enumerate(words):
+        name = os.path.basename(word)
+        if name in ('sh', 'bash', 'dash', 'zsh', 'ksh'):
+            for j in range(i + 1, len(words) - 1):
+                if re.fullmatch('-[a-zA-Z]*c[a-zA-Z]*', words[j]):
+                    body = words[j + 1]
+                    if any(a.startswith(('-C', '--chdir')) for a in words[:i]) and (
+                            owner_text(body) or re.search(r'ui\s+send\s+' + alternatives(facts()['owner_ui_send']), body)):
+                        check_targets(words[:i], cwd)
+                    check(body, cwd)
+                    break
+        if name not in DOCKET:
+            continue
+        args = [w for w in words[i + 1:] if w != '--json']
+        if name != 'docket' and '--' in args:
+            args = args[args.index('--') + 1:]
+        if inventory() is None:
+            if not i and '=' not in word and command.lstrip().startswith(word):
+                raise QueryFailure
+            check_ambiguous(command)
+        rules = facts()
+        window = len(args) >= 3 and args[:2] == ['ui', 'send'] and args[2] in rules['owner_ui_send']
+        # Listed commands also have non-owner forms. Flags count even on unknown verbs.
+        flags = alternatives(rules['owner_flags'])
+        if not window and not any(re.match(rf'{flags}(?:=|$)', a) for a in args):
+            continue
+        limit = args[:1] == ['build-limit']
+        check_targets(words, cwd, limit)
+        if window and not isolated(words[:i], 'XDG_RUNTIME_DIR', os.getenv('XDG_RUNTIME_DIR'), cwd):
+            raise ValueError
+        if limit and '--repo' not in args:
+            if not isolated(words[:i], 'XDG_CONFIG_HOME', config_home(), cwd):
+                raise ValueError
+
+
+WRITERS = set('touch mkdir tee mv rm rmdir unlink truncate install ln dd patch ed ex vim nvim '
+              'rsync sponge shred chmod chown git find apply_patch'.split())
+SCRIPT = r'python[\d.]*|ruby|perl|node'
+
+
+class UnknownDestination(ValueError):
+    pass
+
+
+def argument(call, index, name):
+    if index < len(call.args):
+        return call.args[index]
+    return next((kw.value for kw in call.keywords if kw.arg == name), None)
+
+
+def call_name(call):
+    if isinstance(call.func, ast.Attribute):
+        return call.func.attr
+    if isinstance(call.func, ast.Name):
+        return call.func.id
+
+
+def path_string(node):
+    if isinstance(node, ast.Call) and call_name(node) == 'Path' and len(node.args) == 1:
+        node = node.args[0]
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+
+
+def literal_operands(node):
+    # Include argv lists, but don't mistake inputs of nested calls for their
+    # return values. The AST walk checks those calls independently.
+    if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+        for item in node.elts:
+            yield from literal_operands(item)
+    elif isinstance(node, ast.Call) and call_name(node) == 'Path':
+        yield node
+    elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+        yield node
+
+
+def targets(call):
+    """Yield mutated operands, including the source of a move but not a copy."""
+    name = call_name(call)
+    receiver = call.func.value if isinstance(call.func, ast.Attribute) else None
+    module = receiver.id if isinstance(receiver, ast.Name) else None
+    if name == 'open':
+        method = receiver is not None and module not in ('io', 'builtins', 'os')
+        mode = argument(call, 0 if method else 1, 'mode')
+        if mode is None and not any(kw.arg is None for kw in call.keywords):
+            return  # Default is read-only.
+        if path_string(mode) in ('r', 'rt', 'rb', 'br', 'tr'):
+            return
+        yield receiver if method else argument(call, 0, 'file')
+    elif name in ('copy', 'copyfile', 'move') and (module == 'shutil' or receiver is None):
+        if name == 'move':
+            yield argument(call, 0, 'src')
+        yield argument(call, 1, 'dst')
+    elif name in ('rename', 'replace') and (module == 'os' or receiver is None):
+        yield argument(call, 0, 'src')
+        yield argument(call, 1, 'dst')
+    elif name in ('remove', 'unlink', 'mkdir') and (module == 'os' or receiver is None):
+        yield argument(call, 0, 'path')
+    elif name in ('write_text', 'write_bytes', 'unlink', 'rename', 'replace', 'touch', 'mkdir'):
+        # str.replace(old, new) is common in report generation, not a file move.
+        if name == 'replace' and len(call.args) >= 2:
+            return
+        yield receiver
+        if name in ('rename', 'replace'):
+            yield argument(call, 0, 'target')
+    elif name in ('print', 'Path', 'read_text', 'read_bytes', 'exists', 'is_file', 'is_dir',
+                  'stat', 'read', 'str', 'repr'):
+        return
+    elif receiver is not None and name in ('write', 'writelines'):
+        return  # File contents, not paths. The open call is checked separately.
+    elif isinstance(receiver, ast.Constant) and isinstance(receiver.value, str) and hasattr(str, name):
+        return
+    elif ((module == 'os' and name == 'system') or
+          (module == 'subprocess' and name == 'run' and path_string(argument(call, 0, 'args')) is not None)):
+        yield None  # A command string is not a literal file operand.
+    else:
+        # Unknown calls (including aliases) cannot be assumed to be reads.
+        for operand in (receiver, *call.args, *(kw.value for kw in call.keywords)):
+            yield from literal_operands(operand)
+
+
+READ_PIPES = {'show', 'ls', 'ready', 'stalled', 'check', 'question show', 'question ls',
+              'step list', 'step ls', 'hold --list', 'pull show', 'pull checkout', 'guard paths',
+              'doc path', 'coordinator'}
+
+
+def read_pipe(words):
+    if not words or words[0] != 'docket' or inventory() is None:
+        return False
+    args = [w for w in words[1:] if w != '--json']
+    command = ' '.join(args)
+    if any(command == verb or command.startswith(verb + ' ') for verb in facts()['owner_commands']):
+        return False
+    if args[:1] == ['hold']:
+        return args == ['hold', '--list']
+    return any(' '.join(args[:n]) in READ_PIPES for n in (1, 2))
+
+
+def json_lookups(tree):
+    # Only a direct lookup on a name just loaded from stdin. Don't exempt
+    # arbitrary methods named get, or a path supplied as the default value.
+    load = ast.parse('json.load(sys.stdin)', mode='eval').body
+    for previous, stmt in zip(tree.body, tree.body[1:]):
+        if not (isinstance(previous, ast.Assign) and len(previous.targets) == 1
+                and isinstance(previous.targets[0], ast.Name) and ast.compare(previous.value, load)):
+            continue
+        for call in ast.walk(stmt):
+            match call:
+                case ast.Call(func=ast.Attribute(value=ast.Name(id=name), attr='get'),
+                              args=[ast.Constant(value=key), *rest], keywords=[]):
+                    if (name == previous.targets[0].id and key in ('questions', 'steps', 'hold')
+                            and (not rest or (len(rest) == 1 and isinstance(rest[0], ast.Name)))):
+                        yield call
+
+
+def scratch_root(path):
+    uid = os.getuid()
+    base = Path('/tmp') / f'claude-{uid}' / 's'
+    if not path.is_relative_to(base):
+        return None
+    parts = path.relative_to(base).parts
+    if len(parts) < 2 or not re.fullmatch('[0-9]{12}', parts[0]) or parts[1] != 'scratchpad':
+        return None
+    root = base / parts[0] / parts[1]
+    for folder in (base.parent, base, root.parent, root):
+        if folder.is_symlink() or not folder.is_dir():
+            return None
+        info = folder.stat()
+        if info.st_uid != uid or info.st_mode & 0o022:
+            return None
+    return root
+
+
+def scratch_literal(tree, target):
+    # No control flow, shadowing, computed values or directory changes.
+    if not isinstance(target, ast.Name):
+        return None
+    if (any(not isinstance(stmt, (ast.Assign, ast.Expr, ast.AugAssign)) for stmt in tree.body)
+            or any(isinstance(node, ast.Lambda) for node in ast.walk(tree))):
+        return None
+    bindings = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == target.id
+                and isinstance(n.ctx, ast.Store)]
+    if len(bindings) != 1:
+        return None
+    for stmt in tree.body:
+        if (isinstance(stmt, ast.Assign) and stmt.targets == bindings
+                and (stmt.end_lineno, stmt.end_col_offset) < (target.lineno, target.col_offset)
+                and isinstance(stmt.value, ast.Constant) and isinstance(stmt.value.value, str)):
+            return stmt.value.value
+
+
+def script_destinations(source, cwd, piped, scratch_cd):
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        yield None
+        return
+    lookups = set(json_lookups(tree)) if piped else set()
+    calls = [call for call in ast.walk(tree) if isinstance(call, ast.Call) and call not in lookups]
+    root = scratch_root(cwd) if cwd else None
+    paths = []
+    for call in calls:
+        for target in targets(call):
+            path = path_string(target)
+            if path is None:
+                bound = scratch_literal(tree, target)
+                if bound and not root:
+                    root = scratch_root(Path(bound))
+                if root:
+                    path = bound
+            elif not root:
+                root = scratch_root(Path(path))
+            paths.append(path)
+    if root and paths:
+        if any(call_name(call) in ('chdir', 'fchdir', 'exec', 'eval')
+               or any(kw.arg in ('dir_fd', 'src_dir_fd', 'dst_dir_fd', 'opener', None) for kw in call.keywords)
+               for call in calls):
+            raise UnknownDestination
+        for path in paths:
+            if not path or (not scratch_cd and not Path(path).is_absolute()):
+                raise UnknownDestination
+            candidate = cwd / path if cwd else Path(path)
+            resolved = Path(os.path.realpath(candidate, strict=os.path.ALLOW_MISSING))
+            if not candidate.is_relative_to(root) or not resolved.is_relative_to(root.resolve(strict=True)):
+                raise UnknownDestination
+    yield from paths
+
+
+def mentions_record(source, cwd):
+    if (re.search(rf'\b{store_name()}\b', source) or 'docket/config.toml' in source
+            or (inventory() is not None and any('docket/' + name in source for name in facts()['data']))
+            or ('tickets/' in source and re.search(r'\bgo\b', source))):
+        return True
+    names = alternatives(facts()['checkout'])
+    for match in re.finditer(rf'(?<![\w.-])([\w./-]*\b{names})\b', source):
+        if cwd is None or checkout_record(os.path.normpath(os.path.join(cwd, match[1]))):
+            return True
+    return False
+
+
+def inline_scripts(words):
+    for i, word in enumerate(words):
+        name = os.path.basename(word)
+        if not re.fullmatch(SCRIPT, name):
+            continue
+        for j in range(i + 1, len(words)):
+            option = words[j]
+            if option in ('-c', '-e', '--eval') or re.fullmatch('-[a-zA-Z]+c', option):
+                if j + 1 < len(words):
+                    yield name, words[j + 1]
+                break
+            if option.startswith(('-c', '-e')):
+                yield name, option[2:]
+                break
+
+
+# Keep the body out of shell tokenization. A following command or a redirection
+# on the interpreter line must still pass through the ordinary shell checks.
+HEREDOC = re.compile(
+    rf'(?m)(?P<header>\b(?:{SCRIPT})\b[^\n;<|&]*?)?<<(?P<tabs>-)?[ \t]*'
+    r'''(?P<quote>['"]?)(?P<tag>\w+)(?P=quote)'''
+    rf'(?(header)|(?P<pipe>[ \t]*\|[ \t]*(?:[\w./-]+/)?(?:{SCRIPT})\b))'
+    r'(?P<tail>[^\n]*)\n'
+    r'(?P<body>[\s\S]*?)^(?(tabs)\t*)(?P=tag)$')
+
+
+def inline_heredoc(match, quoted):
+    body = match['body']
+    if match['tabs']:
+        body = '\n'.join(line.lstrip('\t') for line in body.split('\n'))
+    if match['quote']:
+        # Quoted delimiters disable shell substitutions, even Markdown backticks.
+        # NUL cannot occur in a shell command, so the placeholder cannot collide.
+        key = f'\0{len(quoted)}'
+        quoted[key] = body
+        body = key
+    interpreter = match['header'] or match['pipe']
+    return interpreter + ' -c ' + shlex.quote(body) + ' ' + match['tail']
+
+
+def destinations(words):
+    """Literal output operands. Do not mistake a protected input for a write."""
+    for i, word in enumerate(words):
+        if re.fullmatch(r'[;&|()\n]*>[>|]?', word) and i + 1 < len(words):
+            yield words[i + 1]
+    for i, word in enumerate(words):
+        name = os.path.basename(word)
+        args = words[i + 1:]
+        if not args:
+            continue
+        if name == 'cp':
+            # With -t the final operand is an input. Otherwise skip trailing
+            # flags and redirects when finding the destination.
+            destination = None
+            options = True
+            for j, arg in enumerate(args):
+                if options and arg == '--':
+                    options = False
+                    continue
+                if options and arg in ('-t', '--target-directory') and j + 1 < len(args):
+                    destination = args[j + 1]
+                    break
+                if options and arg.startswith(('-t', '--target-directory=')):
+                    destination = arg.removeprefix('--target-directory=').removeprefix('-t')
+                    break
+                if arg.isdecimal() and j + 1 < len(args) and args[j + 1].startswith(('>', '<')):
+                    continue
+                if not arg.startswith(('-', '>', '<', '&')) and not (j and re.fullmatch(r'[<>&|]+', args[j - 1])):
+                    destination = arg
+            if destination:
+                yield destination
+        elif name in ('sed', 'perl', 'ruby'):
+            if any(re.match(r'-[a-zA-Z]*i|--in-place', a) for a in args):
+                yield from args
+        elif name in WRITERS:
+            if name == 'git' and not {'rm', 'mv', 'restore', 'checkout', 'apply'} & set(args):
+                continue
+            if name == 'find' and not {'-delete', '-exec'} & set(args):
+                continue
+            yield from args
+
+
+def checkout_record(context, *, follow=True):
+    """True if the path is in a checkout's top-level questions or steps folder.
+
+    Source folders that happen to be named questions are not records. If the
+    checkout cannot be found, fall back to the wider match.
+    """
+    names = facts()['checkout']
+    if not re.search('/' + alternatives(names) + r'(/|$)', context):
+        return False
+    parent = Path(context).parent
+    while not parent.is_dir() and parent != parent.parent:
+        parent = parent.parent
+    try:
+        top = subprocess.check_output(
+            ['git', '-C', str(parent), 'rev-parse', '--show-toplevel'],
+            env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')},
+            stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3, text=True).rstrip('\n')
+    except (OSError, subprocess.SubprocessError):
+        return True
+    location = os.path.realpath(context) if follow else Path(context).parent.resolve() / Path(context).name
+    relative = os.path.relpath(location, os.path.realpath(top))
+    return any(Path(relative).is_relative_to(name) for name in names)
+
+
+def outputs(words, cwd, piped, scratch_cd):
+    for name, source in inline_scripts(words):
+        paths = script_destinations(source, cwd, piped, scratch_cd) if name.startswith('python') else [None]
+        for target in paths:
+            if target is not None:
+                # Even truncation can change the global builds setting.
+                yield target, 'builds ' + source
+            elif re.search(r'''\bdocket(?:/|['"]\s*[/,]\s*['"])approvals\b''', source):
+                raise ApprovalWrite
+            elif piped or mentions_record(source, cwd):
+                raise UnknownDestination
+    for word in destinations(words):
+        if word and not word.startswith('-'):
+            yield word.removeprefix('of='), ' '.join(words)
+        elif word.startswith('--target-directory='):
+            yield word.split('=', 1)[1], ' '.join(words)
+        elif word.startswith('-t') and len(word) > 2:
+            yield word[2:], ' '.join(words)
+
+
+def require_scratch_parent(path):
+    # New records and their parent folders may not exist yet.
+    parent = path.parent
+    while not parent.is_dir() and parent != parent.parent:
+        parent = parent.parent
+    require_scratch(parent)
+
+
+class ApprovalWrite(ValueError):
+    def __init__(self):
+        super().__init__("Approvals come only from the owner selecting Approve on docket's Pull requests screen. "
+                         "Do not ask for approval.")
+
+
+def data_home():
+    path = Path(os.getenv('XDG_DATA_HOME', ''))
+    return path if path.is_absolute() else Path.home() / '.local/share'
+
+
+def expand_home(word):
+    prefix, _, rest = word.partition('/')
+    if prefix in ('$HOME', '${HOME}', '~'):
+        return str(Path.home() / rest.lstrip('/'))
+    if prefix in ('$XDG_DATA_HOME', '${XDG_DATA_HOME}'):
+        return str(data_home() / rest.lstrip('/'))
+    return word
+
+
+def check_approval_path(path):
+    # Match the store, not source trees or fixtures named docket/approvals.
+    if 'approvals' not in path.parts:
+        return
+    for folder in (path, *path.parents):
+        if folder.name != 'approvals' or folder.parent.name != 'docket':
+            continue
+        root = folder.parent.parent
+        if root.name == '.git' or root == data_home() or root == data_home().resolve():
+            raise ApprovalWrite
+        # Bare and separate Git directories need not be named .git. Linked
+        # worktrees also have a private Git directory pointing at the common one.
+        if (root / 'HEAD').is_file() and (common(root) == root or (root / 'commondir').is_file()):
+            raise ApprovalWrite
+
+
+def check_data_path(path):
+    root = facts()['data_root']
+    for name in facts()['data'] - {'approvals'}:
+        record = root / name
+        if path.is_relative_to(record) or path.is_relative_to(record.resolve()):
+            raise ValueError
+
+
+def file_write(path, cwd):
+    """Check a file tool's destination without interpreting its contents as shell input."""
+    path = Path(cwd) / path
+    if not path.is_absolute():
+        raise ValueError
+    check_approval_path(Path(os.path.normpath(path)))
+    config = facts()['config']
+    resolved = Path(os.path.realpath(path, strict=os.path.ALLOW_MISSING))
+    check_approval_path(resolved)
+    for target in {Path(os.path.normpath(path)), resolved}:
+        if target == config or target == config.resolve():
+            raise ValueError
+        check_data_path(target)
+        if store(str(target)):
+            require_scratch_parent(target)
+        # Check the record folder itself, even when it or a child links outside the repo.
+        for folder in (target, *target.parents):
+            if (any(folder.match(name) for name in facts()['checkout'])
+                    and checkout_record(str(folder), follow=False)):
+                require_scratch_parent(folder)
+
+
+def writes(words, cwd, piped, scratch_cd):
+    for word, text in outputs(words, cwd, piped, scratch_cd):
+        context = os.path.normpath(word if word.startswith('/') else f'{cwd}/{word}')
+        candidate = Path(expand_home(word))
+        if cwd is not None:
+            candidate = cwd / candidate
+        if 'docket/approvals' in context and (not candidate.is_absolute() or '$' in str(candidate)):
+            raise ApprovalWrite
+        lexical, resolved = Path(os.path.normpath(candidate)), candidate.resolve()
+        check_approval_path(lexical)
+        check_approval_path(resolved)
+        check_data_path(lexical)
+        check_data_path(resolved)
+        # A literal cat redirect may name an ordinary-looking link to a record.
+        if words[:1] == ['cat'] and lexical.is_absolute() and lexical != resolved:
+            file_write(candidate, '/')
+        record = checkout_record(context)
+        legacy = '/tickets/' in context and re.search(r'\bgo\b', text)
+        if not (record or legacy or store(context) or context.endswith('/docket/config.toml')):
+            continue
+        path = literal(word, cwd)
+        if context.endswith('/docket/config.toml'):
+            if (path == facts()['config'].resolve()
+                    and re.search(r'\b(global|builds)\b', text)):
+                raise ValueError
+            continue
+        require_scratch_parent(path)
+
+
+def check(command, cwd, original=None):
+    # Nested tokens lose quoting; only the original source distinguishes a
+    # command substitution from literal text inside single quotes.
+    if original is None:
+        command = message_data(command)
+    command = command.replace('\\\n', '')
+    if original is None:
+        original = command
+    plain = command.translate(str.maketrans('', '', "'\"\\"))
+    # Even a command with no record names may write through a symlink.
+    # Recognize the standard common-dir idiom without running substitutions.
+    command = re.sub(r'\$\(git rev-parse (?:--path-format=absolute )?--git-(?:common-)?dir\)', '.git', command)
+    command = re.sub(r'\$\(git rev-parse (?:--path-format=absolute )?--git-path ([\w./-]+)\)',
+                     r'.git/\1', command)
+    quoted = {}
+    if '<<' in command:
+        command = HEREDOC.sub(lambda match: inline_heredoc(match, quoted), command)
+        if re.search(rf'\b(?:{SCRIPT})\b[^\n\'";]*<<', command) and mentions_record(command, cwd):
+            raise UnknownDestination
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=';&|()\n`<>')
+    lexer.whitespace = ' \t\r'
+    lexer.whitespace_split = True
+    lexer.commenters = ''
+    stack = []
+    words = []
+    piped = scratch_cd = False
+    try:
+        tokens = list(lexer)
+    except ValueError:
+        if re.search(rf'\b(?:{SCRIPT})\b', plain) and mentions_record(command, cwd):
+            raise UnknownDestination
+        if 'docket' in plain and (owner_text(plain) or 'ui send' in plain):
+            raise
+        return
+    for token in [*tokens, ';']:
+        if not re.fullmatch(r'[;&|()\n`]+', token):
+            if '$(' in token or '`' in token:
+                check(token, cwd, original)
+            words.append(quoted.get(token, token))
+            continue
+        if words[:1] == ['cd']:
+            try:
+                cwd = literal(expand_home(words[-1]), cwd) if len(words) > 1 else Path.home()
+            except ValueError:
+                cwd = None
+        for char in token:
+            if char == '(':
+                # Resume the surrounding invocation after a command substitution.
+                stack.append((cwd, words))
+                words = []
+                continue
+            invocation(words, cwd, original)
+            writes(words, cwd, piped, scratch_cd)
+            if words:
+                piped = token == '|' and read_pipe(words)
+                scratch_cd = (token == '&&' and len(words) == 2 and words[0] == 'cd'
+                              and cwd is not None and Path(words[1]) == cwd)
+            words = []
+            if char == ')' and stack:
+                cwd, words = stack.pop()
+    if stack and owner_text(plain):
+        raise ValueError
+
+
+def main():
+    payload = json.load(sys.stdin)
+    tool = payload.get('tool_input') or {}
+    try:
+        check(tool.get('command') or tool.get('cmd') or '', Path(payload.get('cwd') or os.getcwd()))
+    except QueryFailure as error:
+        print(error, file=sys.stderr)
+        return 5
+    except ApprovalWrite as error:
+        print(error, file=sys.stderr)
+        return 4
+    except UnknownDestination:
+        return 3  # The shell wrapper supplies the recovery instructions.
+    except (KeyError, ValueError, TypeError, RuntimeError, OSError, subprocess.SubprocessError):
+        print('Docket: ask the owner through a docket question.', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

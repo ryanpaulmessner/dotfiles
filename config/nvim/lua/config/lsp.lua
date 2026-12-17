@@ -1,4 +1,8 @@
 local M = {}
+
+-- Both Mason setup paths must ignore servers left installed by removed extras.
+M.excluded_servers = { "ruby_lsp", "solargraph", "rubocop", "neocmake", "copilot" }
+
 M.setup = function()
   vim.api.nvim_create_autocmd("LspAttach", {
     group = vim.api.nvim_create_augroup("lsp", {}),

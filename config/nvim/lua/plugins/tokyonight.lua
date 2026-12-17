@@ -27,8 +27,4 @@ return {
       hl.BlinkCmpSource = { link = "NonText", italic = true }
     end,
   },
-  config = function(_, opts)
-    require("tokyonight").setup(opts)
-    vim.cmd.colorscheme("tokyonight-moon")
-  end,
 }
