@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Check literal gh pr merge commands without running any of the supplied shell text."""
+from datetime import date
 import json
 import os
 from pathlib import Path
@@ -53,13 +54,29 @@ def checkout(url, cwd):
     return Path(path)
 
 
+def valid_approved_at(value):
+    if value is None:
+        return True
+    if not isinstance(value, str) or not re.fullmatch(
+            r'\d{4}-\d{2}-\d{2}[Tt](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?'
+            r'(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)', value, re.ASCII):
+        return False
+    try:
+        date.fromisoformat(value[:10])
+    except ValueError:
+        return False
+    return True
+
+
 def require_approval(url, cwd, pin):
     try:
         record = read_json(cwd, 'docket', 'pull', 'show', url, '--json')
     except ValueError:
         refuse(f'Could not read approval for {url}. Check docket pull show {url} --json in {cwd} and retry.')
 
-    if (not isinstance(record, dict) or set(record) != {'version', 'pull', 'head', 'approved', 'reason'}
+    required = {'version', 'pull', 'head', 'approved', 'reason'}
+    if (not isinstance(record, dict) or set(record) - {'approved_at'} != required
+            or not valid_approved_at(record.get('approved_at'))
             or type(record['version']) is not int or record['version'] != 1 or record['pull'] != url):
         refuse(f'Unexpected approval response for {url}. Check the installed docket version and PR URL.')
     if record['approved'] is not True or record['reason'] != 'owner_approved':

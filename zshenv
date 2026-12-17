@@ -44,5 +44,17 @@ path_prepend ".git/safe/../../bin"
 # Add cargo bin directory for Rust-installed tools
 path_append "$HOME/.cargo/bin"
 
+# SSH commands skip zshrc. Undo only our fallback in interactive children
+# so zshrc can prepend it without moving an existing entry (e.g. Omarchy's).
+if [[ -o interactive ]]; then
+  if [[ ${_DOTFILES_LOCAL_BIN_ADDED:-} == "$HOME/.local/bin" ]]; then
+    path=("${(@)path:#$HOME/.local/bin}")
+    unset _DOTFILES_LOCAL_BIN_ADDED
+  fi
+elif [[ ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
+  path_append "$HOME/.local/bin"
+  export _DOTFILES_LOCAL_BIN_ADDED="$HOME/.local/bin"
+fi
+
 # Local config
 [[ -f ~/.zshenv.local ]] && source ~/.zshenv.local

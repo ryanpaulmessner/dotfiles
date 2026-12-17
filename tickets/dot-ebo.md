@@ -2,7 +2,7 @@
 id: dot-ebo
 title: "Git author email check on work commits"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-11-16
-closed: null
-close_reason: null
+closed: 2026-12-17
+close_reason: "Merged in pull request 4 with all 11 checks passing. Agent commits in work repositories are refused when the effective user.email is wrong, missing or unverifiable. Author and committer overrides are tracked in dot-19j."
 ---
 
 ## For you
