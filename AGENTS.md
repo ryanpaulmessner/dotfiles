@@ -129,8 +129,10 @@ cannot merge. Only `docket pull show URL --json` in that checkout can confirm ap
 The merge and removal checks share one shfmt walk:
 quoted ticket text is data, but a merge inside a shell string is refused.
 The owner check treats literal ticket messages and quoted `cat > file` heredocs as data. Read-only docket
-pipes still check the receiving script. For scratch edits, use a literal `cd` into Claude's private
+pipes still check the receiving script. When `shfmt` emits numeric operators, the guard reads the operator
+at its byte offset in the command. For scratch edits, use a literal `cd` into Claude's private
 `/tmp/claude-<uid>/s/<12 digits>/scratchpad` followed by `&& python3`; bind each filename once to a literal.
+On macOS the guard treats `/private/tmp` as the resolved `/tmp` prefix, not links inside the Claude tree.
 
 For other decisions, use `docket question new`. Don't pass `--owner`, write approvals directly or drive owner
 controls in the running window. `agents/claude-hooks/docket-owner.py` reads record locations, owner flags
