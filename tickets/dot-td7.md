@@ -2,7 +2,7 @@
 id: dot-td7
 title: "Let the merge guard accept docket's approved_at field"
 type: task
-status: in_progress
+status: closed
 priority: 1
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-16
-closed: null
-close_reason: null
+closed: 2026-12-16
+close_reason: "Merged in PR 102 (fcb53d1). Merge guard accepts optional approved_at (null or RFC 3339); live hook tests pass. Docket notified to merge docket-qd0."
 ---
 
 ## For you
