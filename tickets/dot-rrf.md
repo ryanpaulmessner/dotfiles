@@ -2,7 +2,7 @@
 id: dot-rrf
 title: "Run dotfiles checks locally instead of on every GitHub push and PR"
 type: chore
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-17
-closed: null
-close_reason: null
+closed: 2026-12-17
+close_reason: "Merged in pull request 8, which started no GitHub checks and was approved in Docket without any. Every former CI check that really ran now runs before a push. Not tested on Omarchy or with a manual CI run. EditorConfig is a separate task that fails on 439 existing errors."
 ---
 
 ## For you
