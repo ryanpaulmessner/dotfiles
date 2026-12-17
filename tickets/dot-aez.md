@@ -2,7 +2,7 @@
 id: dot-aez
 title: "Apply the coordinator-only guard to build launch and restart"
 type: bug
-status: in_progress
+status: closed
 priority: 1
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-17
-closed: null
-close_reason: null
+closed: 2026-12-17
+close_reason: "Merged in pull request 3 with all 11 checks passing. launch.py go and restart now get the same role refusal as start and round."
 ---
 
 ## For you
