@@ -110,6 +110,9 @@ Each `--run` may contain at most 60 characters and no `&&`, `|` or `;`.
 
 The same walk blocks Claude plugin and marketplace changes but allows inspection, help and quoted messages.
 
+The shell guard refuses `gh pr merge` from sessions labelled `scope=<epic id>` before checking approval.
+Scoped coordinators hand approved pull requests to the repo coordinator with a docket note.
+
 Wait for the owner to select **Approve** for the current head on docket's **Pull requests** screen. Never ask for
 merge approval. A changed or unrecorded head needs fresh approval. Get the full SHA with
 `gh pr view <number> --repo <owner/name> --json headRefOid`. Run
@@ -138,7 +141,9 @@ are refused. This deters mistakes; it isn't proof of identity and doesn't cover 
 ## Claude Stop hook
 
 `agents/claude-hooks/coordinator.py` checks the live Herdr role against the main checkout and the local
-holders of that role. A live unlabelled session now gets no reminders, even in a configured checkout. Only
+holders of that role. Coordinators conflict only within the same checkout and scope. No `scope` label means
+repo scope. An empty or malformed scope makes identity unknown. An unreadable peer counts as a conflict.
+A live unlabelled session gets no reminders, even in a configured checkout. Only
 when `HC_TERMINAL_ID` is unset does a configured main checkout alone qualify as a repo coordinator. Ticket,
 scratch and build labels take precedence. Subagents and `stop_hook_active` continuations are excluded.
 A checkout mismatch, linked worktree with a repo role, duplicate role or unreadable identity prints a diagnostic
