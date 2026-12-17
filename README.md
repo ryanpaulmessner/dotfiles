@@ -197,7 +197,9 @@ task -l
 
 Shows specialized tasks like:
 - `task nvim:commit` - Sync Neovim plugin lockfile
-- `task ci:run` - Run all linting and validation checks
+- `task ci:run` - Run the commit checks
+- `task ci:push` - Run the full pre-push checks, including all guard tests and a gitleaks history scan
+- `task ci:editorconfig:lint` - Check EditorConfig separately (existing files fail)
 - `task shell:lint` - Lint shell scripts
 - And many more...
 
@@ -221,7 +223,9 @@ For more details on the bootstrap architecture, see [installer/README.md](./inst
 # Development
 
 - The `commit-msg` hook checks commit messages against Conventional Commits.
-- Git hooks are automatically installed by `task install` (via lefthook)
+- The `pre-push` hook runs `task ci:push`. Install `uv` for `uvx`, which fetches codespell on first use.
+- `task install` and `task sync` install the Git hooks. Run `task doctor` to check them.
+- GitHub CI runs only when you start it from **Actions → CI → Run workflow**.
 
 ---
 

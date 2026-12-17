@@ -54,11 +54,12 @@ For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup
 `coordinator-start --focus`; it holds no launch logic. `task dot:symlink` links that script into `~/.local/bin`
 from the installed dispatch skill, and `task doctor` checks it.
 
-## Checks (all verified to run)
+## Checks
 
 - `task ci:run`: commit-msg checks (format, lint, parallel guard subset, hook registration and Omarchy backup tests).
-- `task ci:hooks`: GitHub's full guard suite. Discovers tests in `agents/claude-hooks` and prints skip reasons.
-  Install shfmt for shell guard coverage. Both tasks disable Python bytecode writes.
+- `task ci:push`: full pre-push checks, including `task ci:hooks` and `task dot:leaks`. GitHub CI runs only by hand.
+- `task ci:editorconfig:lint`: standalone, not part of pre-push. Existing files fail this check.
+- `task ci:hooks`: discover all tests in `agents/claude-hooks` and print skip reasons. Requires shfmt and jq.
   Strip inherited `GIT_*` variables from every scratch Git subprocess. With `GIT_DIR` set by a hook, even
   `git init <tempdir>` can reinitialize the calling repository.
 - `task ci:fmt:check` / `task fmt`: check / apply dprint formatting.
@@ -185,7 +186,8 @@ lefthook is the only hook runner (`lefthook.yml`; installed by `task install`/`t
 `core.hooksPath` must stay unset.
 
 - pre-commit: gitleaks and dprint on staged files, then `docket check`.
-- commit-msg: `cog verify` (conventional commits) and `task ci:run`. CI adds a gitleaks history scan.
+- commit-msg: `cog verify` (conventional commits) and `task ci:run`.
+- pre-push: `task ci:push`. Run `lefthook install` in the main checkout after pulling hook changes.
 
 ## Claude commit hook
 

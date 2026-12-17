@@ -11,13 +11,54 @@ tasks:
     cmd: dprint check
 
   lua:lint:
-    desc: Check for Lua diagnostic warnings and errors
-    # Use Neovim to check lua syntax (has vim global in runtime)
+    desc: Compile Neovim Lua files without executing plugin code
     cmd: |
-      find config/nvim/lua -name "*.lua" -exec nvim --headless -u NONE -c "luafile {}" -c "quit" \; 2>&1 | grep -i error || true
+      nvim --headless -u NONE -i NONE -l - <<'LUA'
+      for path in vim.fs.dir('config/nvim/lua', { depth = math.huge }) do
+        if path:match('%.lua$') then assert(loadfile('config/nvim/lua/' .. path)) end
+      end
+      LUA
+
+  lua:format:
+    cmd: stylua --check .
+
+  brewfile:lint:
+    cmd: |
+      if [ '{{OS}}' = darwin ]; then
+        ruby -c Brewfile
+      else
+        echo 'Skipping Brewfile syntax check (macOS only)'
+      fi
+
+  installer:lint:
+    cmds:
+      - bash -n setup.sh
+      - find installer -type f -name '*.sh' -exec bash -c 'for script do bash -n "$script" || exit 1; done' _ {} +
+
+  editorconfig:lint:
+    desc: Check EditorConfig separately from the push checks
+    cmd: uvx --from editorconfig-checker==3.11.1 ec
+
+  codespell:
+    vars:
+      IGNORE_WORDS: fo,nevers,ihs # spellchecker:disable-line
+    cmd: uvx codespell==2.4.3 --skip=docs,tickets,builds,questions,steps --ignore-words-list={{.IGNORE_WORDS}}
 
   shell:lint:
-    cmd: shellcheck $({ rg -l --type-add 'shell:*.{sh,bash}' --type shell '' .; rg -l -g '!*.{*}' '^#!.*bash' .; } | sort -u)
+    cmd: |
+      bash -eo pipefail <<'BASH'
+      rg --files --hidden -0 -g '!.git' -g '!iterm/TerminalVim.app/**' -g '!*.zsh' -g '!zshrc' . |
+        while IFS= read -r -d '' file; do
+          case ${file##*/} in
+            *.sh|*.bash|*.ksh|*.shlib|.bashrc|bashrc|.bash_aliases|.bash_completion|.bash_login|.bash_logout|.bash_profile|bash_profile|suid_profile) ;;
+            .zshrc|.zlogin|zlogin|.zlogout|zlogout|.zprofile|zprofile|.zsenv|zsenv) ;;
+            *.*) continue ;;
+            *) IFS= read -r first < "$file" || :
+               [[ $first =~ ^\#\!\ */[^\ ]*/(env\ *)?[abk]*sh ]] || continue ;;
+          esac
+          printf '%s\0' "$file"
+        done | xargs -0 shellcheck
+      BASH
 
   spelling:lint:
     desc: Check for code spelling errors
@@ -29,7 +70,15 @@ tasks:
 
   hooks:
     desc: Run all Claude guard tests
-    cmd: python3 -B -m unittest discover -s agents/claude-hooks -v
+    cmds:
+      - shfmt --version
+      - jq --version
+      - cmd: |
+          bash -ec '
+            unset "${!GIT_@}"
+            python=$(agents/claude-hooks/hook-python.sh --resolve)
+            exec "$python" -B -m unittest discover -s agents/claude-hooks -v
+          '
 
   hook-file:
     internal: true
@@ -45,7 +94,34 @@ tasks:
       - test ! -d /usr/share/omarchy
     cmd: python3 -B -m unittest discover -s backup
 
+  python:check:
+    internal: true
+    preconditions:
+      - sh: python3 -c 'import sys; sys.exit(sys.version_info < (3, 14))'
+        msg: Guard tests need Python 3.14 or newer. Put a compatible python3 first on PATH.
+
+  push:
+    desc: Run the full pre-push checks
+    cmds:
+      - task: python:check
+      - task --list >/dev/null
+      - task: yaml:lint
+      - task: shell:lint
+      - task: lua:format
+      - task: lua:lint
+      - task: codespell
+      - task: brewfile:lint
+      - task: installer:lint
+      - task: :dot:leaks
+      - task: hooks
+
   run:
+    cmds:
+      - task: python:check
+      - task: commit
+
+  commit:
+    internal: true
     deps:
       - task: backup:test
         silent: true
@@ -53,7 +129,6 @@ tasks:
       - task: claude-hooks:test
         silent: true
 
-      # Keep the commit checks parallel. GitHub runs full discovery via ci:hooks.
       - for:
           - branch_ticket
           - block_file_write

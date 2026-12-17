@@ -24,3 +24,10 @@ commit-msg:
 
     - name: ci
       run: task ci:run
+
+pre-push:
+  jobs:
+    - name: full checks
+      # Lefthook otherwise skips even history checks when the push has no file diff.
+      files: echo Taskfile.dist.yml
+      run: task --taskfile {files} ci:push
