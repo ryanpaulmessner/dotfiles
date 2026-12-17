@@ -2,7 +2,7 @@
 id: dot-4dg
 title: "Compare and merge the upstream dotfiles changes after 6cba836"
 type: chore
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-17
-closed: null
-close_reason: null
+closed: 2026-12-17
+close_reason: "Merged in pull request 5 with all 11 checks passing. Includes every upstream commit through 84ac2d8."
 ---
 
 ## For you
