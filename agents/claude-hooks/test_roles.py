@@ -107,7 +107,10 @@ class Identity(RoleFixture):
 REFUSAL = 'coordinator-only: write an instruction note on the ticket instead'
 LISTED = (
     'launch.py prepare', 'python3 /tmp/launch.py fill', 'launch.py start',
-    'launch.py round', 'launch.py design', 'closeout.py publish', 'closeout.py retire',
+    'launch.py round', 'launch.py design', 'launch.py go demo-1', 'launch.py restart demo-1',
+    'COORDINATOR_HARNESS=codex python3 /tmp/launch.py go demo-1',
+    'COORDINATOR_HARNESS=codex python3 /tmp/launch.py restart demo-1',
+    'closeout.py publish', 'closeout.py retire',
     'python3 -B ./closeout.py records', 'closeout.py install', 'closeout.py regate demo-1',
     'hc run --bg true',
     'hc send --wait build hello', 'hc keys build enter', 'hc kill build', 'hc rm build',
@@ -221,6 +224,9 @@ class ShellRoles(RoleFixture):
                         'docket update demo-1 --title "docket hold"', 'gh pr view 1', 'git status',
                         'hc get build', 'hc ls', 'python3 /tmp/closeout.py approved',
                         'echo "launch.py prepare"', 'docket step ls', 'docket hold --help',
+                        'launch.py go --help', 'COORDINATOR_HARNESS=codex launch.py restart -h',
+                        'docket note demo-1 "launch.py go demo-1"',
+                        'docket note demo-1 "COORDINATOR_HARNESS=codex launch.py restart demo-1"',
                         'docket note demo-1 "git push origin feat/x:feat/x"',
                         'docket note demo-1 "gh pr merge 2"',
                         'docket step new demo-1', 'gh pr checkout 1', 'hc interrupt build'):
