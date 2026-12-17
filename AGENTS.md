@@ -159,8 +159,12 @@ A checkout mismatch, linked worktree with a repo role, duplicate role or unreada
 on stderr and lets the turn end. A failed `hc get` never falls back to the folder.
 
 `recorded-asks.py` reminds `role=owner-chat` and `role=coordinator` once when they end a turn with a question
-in prose. File the ask with `docket question new` or cite an open question ID from this repo. The hook checks
-successful Bash calls since the last prompt. `DOCKET_ASK_VERBS` takes comma-separated verbs (default `question new`).
+in prose. In a listed checkout, file the ask with `docket question new` or cite an open question ID from this repo.
+For an unlisted project, the reminder names the first listed checkout with a `docket.toml`. Use
+`cd /listed/checkout && docket question new` and name the original project in the title. An open question ID
+from any listed checkout also counts. With no usable checkout, ask in chat. A missing or unreadable config
+keeps the local reminder. The hook checks successful Bash calls since the last prompt.
+`DOCKET_ASK_VERBS` takes comma-separated verbs (default `question new`).
 
 `stalled-go.py` never blocks chat. It blocks coordinators every turn with findings in their queue.
 Initiative coordinators use `docket stalled --json --scope <epic>`. The repo coordinator uses `--scope repo`

@@ -5,14 +5,39 @@ from pathlib import Path
 import re
 import shlex
 import sys
+import time
 
 # Isolated Python (-I) omits the hook directory.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from coordinator import configured, probe, stop_identity
+from coordinator import configured, probe, read_docket_config, stop_identity
 
 REMINDER = ('File this ask with `docket question new` and cite the returned ID. '
             'Continue working; do not wait in chat.')
+
+
+def fallback_checkouts(root):
+    """None keeps the local reminder; otherwise return usable destinations in order."""
+    config = read_docket_config()
+    if config is None:
+        return None
+    repos = config.get('repos', [])
+    if not isinstance(repos, list):
+        return None
+    targets = []
+    for entry in repos:
+        try:
+            path = Path(entry).expanduser()
+            if not path.is_absolute():
+                continue
+            path = path.resolve()
+            if path == root:
+                return None
+            if (path / 'docket.toml').is_file():
+                targets.append(path)
+        except (OSError, ValueError, TypeError, RuntimeError):
+            continue
+    return targets
 
 
 def owner_ask(text):
@@ -26,18 +51,26 @@ def owner_ask(text):
             and '|' not in re.sub(r'`[^`]*`', '', last) and fences % 2 == 0)
 
 
-def records_ask(command, verbs):
+def records_ask(command, verbs, targets, cwd):
     # Only inspect literal command positions. Never evaluate transcript text.
     lexer = shlex.shlex(command.replace('\\\n', ''), posix=True, punctuation_chars=';&|()\n')
     lexer.whitespace = ' \t\r'
     lexer.whitespace_split = True
     words = []
+    destination = None
     try:
         for token in [*lexer, ';']:
             if not re.fullmatch(r'[;&|()\n]+', token):
                 words.append(token)
                 continue
             args, words = words, []
+            previous, destination = destination, None
+            if targets and args[:1] == ['cd'] and token.strip() in ('&&', ';', ''):
+                if len(args) == 2 or (len(args) == 3 and args[1] == '--'):
+                    destination = (cwd / Path(args[-1]).expanduser()).resolve()
+                continue
+            if targets and previous not in targets:
+                continue
             while args and (args[0] in ('env', 'command') or re.match(r'\w+=', args[0])):
                 args.pop(0)
             if not args or Path(args[0]).name != 'docket' or {'--help', '-h'}.intersection(args):
@@ -45,15 +78,9 @@ def records_ask(command, verbs):
             tail = [arg for arg in args[1:] if arg != '--json']
             if any(verb and tail[:len(verb)] == verb for verb in verbs):
                 return True
-    except ValueError:
+    except (OSError, ValueError, RuntimeError):
         pass
     return False
-
-
-def should_remind(text, commands, *, coordinator, open_ids, verbs):
-    return (coordinator and owner_ask(text)
-            and not any(records_ask(command, verbs) for command in commands)
-            and not open_ids.intersection(re.findall(r'\b[\w-]+-q-[\w-]+\b', text)))
 
 
 def turn_commands(path):
@@ -86,12 +113,21 @@ def turn_commands(path):
     return commands
 
 
-def open_questions(root):
-    try:
-        questions = json.loads(probe('docket', 'question', 'ls', '--json', cwd=root))
-        return {q['id'] for q in questions if q.get('status') == 'open'}
-    except (ValueError, KeyError, TypeError, AttributeError):
-        return set()
+def cites_open_question(text, checkouts):
+    deadline = time.monotonic() + 2
+    for citation in dict.fromkeys(re.findall(r'\b[\w-]+-q-[\w-]+\b', text)):
+        for checkout in checkouts:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            try:
+                question = json.loads(probe('docket', 'question', 'show', citation, '--json',
+                                            cwd=checkout, timeout=min(0.35, remaining)))
+                if question.get('status') == 'open' and question.get('id', '').startswith(citation):
+                    return True
+            except (ValueError, AttributeError):
+                continue
+    return False
 
 
 def main():
@@ -104,11 +140,21 @@ def main():
     if role not in ('owner-chat', 'coordinator') and not (
             role == 'global-coordinator' and root and configured(root)):
         return
-    commands = turn_commands(event.get('transcript_path')) if root else []
+    targets = None if role == 'global-coordinator' else fallback_checkouts(root)
+    if not root or targets == [] or not owner_ask(text):
+        return
+    commands = turn_commands(event.get('transcript_path'))
     verbs = [v.split() for v in os.getenv('DOCKET_ASK_VERBS', 'question new').split(',')]
-    open_ids = open_questions(root) if root and '-q-' in text else set()
-    if should_remind(text, commands, coordinator=bool(root), open_ids=open_ids, verbs=verbs):
-        print(json.dumps({'decision': 'block', 'reason': REMINDER}))
+    if any(records_ask(command, verbs, targets, Path(event['cwd'])) for command in commands):
+        return
+    if cites_open_question(text, targets or [root]):
+        return
+    reason = REMINDER
+    if targets:
+        reason = (f'This project is not shown in Docket. Run `cd {shlex.quote(str(targets[0]))} && '
+                  'docket question new` and name this project in the title. Cite the returned ID. '
+                  'Continue working; do not wait in chat.')
+    print(json.dumps({'decision': 'block', 'reason': reason}))
 
 
 if __name__ == '__main__':
