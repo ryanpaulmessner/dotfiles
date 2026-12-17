@@ -2,7 +2,7 @@
 id: dot-zng
 title: "Hold each coordinator at turn end only for its own initiative"
 type: feature
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: ["dot-98a"]
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-16
-closed: null
-close_reason: null
+closed: 2026-12-16
+close_reason: "Merged in PR 101 (a387b1d). Coordinators are held at turn end only for their own initiative; repo coordinator gets the rest and a gone initiative's work. Live check in this checkout unchanged with no initiative coordinators."
 ---
 
 ## For you
