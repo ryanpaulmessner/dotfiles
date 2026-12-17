@@ -2,7 +2,7 @@
 id: dot-iiz
 title: "Put ~/.local/bin on PATH for every zsh (zshenv)"
 type: bug
-status: in_progress
+status: closed
 priority: 1
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-17
-closed: null
-close_reason: null
+closed: 2026-12-17
+close_reason: "Merged in PR 103 (ee179b1). Desktop already had ~/.local/bin in every zsh; the Mac's fork took upstream at efaa966. Verified on the Mac: non-interactive zsh finds ~/.local/bin/hc, docket coordinator --json works in a bare env, interactive zsh starts cleanly."
 ---
 
 ## For you
@@ -45,3 +45,5 @@ No
 
 ## Notes
 - 2026-12-17 docket: Backlog: Deferred by request
+- 2026-12-17 user: Merged in PR 103 (ee179b1) and live on the desktop; the Mac's checkout tracks another remote and needs the change.
+- 2026-12-17 user: 2026-12-17: tried the upstream merge into the Mac's fork myself (owner chose that on dot-q-00a50d96b6a13a38). The merge was clean, but the fork's commit hook failed 35 guard tests on macOS, so I undid it; the Mac is unchanged at 8b26d3c. Now blocked by dot-krt.
