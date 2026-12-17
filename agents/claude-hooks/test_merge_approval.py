@@ -111,7 +111,8 @@ echo '{"url":"https://github.com/example/local"}'
         pair(self.home, self.local, self.env, dict(scope='A'), {})
         commands = (f'{MERGE} {PIN}', f'gh pr merge 42 {PIN}', f'gh pr merge {URL} {PIN}',
                     f'gh --repo example/project pr merge 42 {PIN}', f'bash -c "{MERGE} {PIN}"',
-                    f'true && {MERGE} {PIN}', f'gh pr edit 42 && {MERGE} {PIN}')
+                    f'true && {MERGE} {PIN}', f'gh pr edit 42 && {MERGE} {PIN}',
+                    f'{MERGE} {PIN} --subject --help')
         for command in commands:
             with self.subTest(command=command):
                 self.check(command, 2, SCOPED)

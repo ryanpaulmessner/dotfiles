@@ -250,7 +250,7 @@ class ShellRoles(RoleFixture):
     def test_reads_and_data_need_no_herdr(self):
         for command in ('docket new example', 'docket note demo-1 "hc run true"',
                         'docket question new --ask "gh pr edit?"', 'docket show demo-1',
-                        'docket update demo-1 --title "docket hold"', 'gh pr view 1', 'git status',
+                        'docket update demo-1 --title "docket hold"', 'gh pr view 1', 'gh pr merge --help', 'git status',
                         'hc get build', 'hc ls', 'python3 /tmp/closeout.py approved',
                         'echo "launch.py prepare"', 'docket step ls', 'docket hold --help',
                         'docket note demo-1 "git push origin feat/x:feat/x"',

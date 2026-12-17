@@ -39,7 +39,8 @@ def coordinator_command(args):
         if not script:
             return False
         program, rest = os.path.basename(script[0]), script[1:]
-    if program != 'hc' and ('--help' in rest or '-h' in rest):
+    help_requested = '--help' in rest or '-h' in rest
+    if program not in ('hc', 'gh') and help_requested:
         return False
     if program in SCRIPTS:
         return bool(rest and rest[0] in SCRIPTS[program])
@@ -52,8 +53,16 @@ def coordinator_command(args):
             return False
         rest = operands(rest[1:], ('-R', '--repo'))
         if rest[:1] == ['merge']:
+            # A flag value such as --subject --help is not a help request.
+            if help_requested:
+                words = iter(rest[1:])
+                for word in words:
+                    if word in ('-A', '--author-email', '-b', '--body', '-F', '--body-file', '-t', '--subject'):
+                        next(words, None)
+                    elif word in ('-h', '--help'):
+                        return False
             return MERGE
-        return bool(rest and rest[0] in ('create', 'edit'))
+        return bool(not help_requested and rest and rest[0] in ('create', 'edit'))
     if program == 'docket':
         rest = [word for word in rest if word != '--json']
         if not rest:
