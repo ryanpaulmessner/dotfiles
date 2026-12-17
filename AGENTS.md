@@ -116,6 +116,9 @@ Each `--run` may contain at most 60 characters and no `&&`, `|` or `;`.
 
 The same walk blocks Claude plugin and marketplace changes but allows inspection, help and quoted messages.
 
+The shell guard refuses `gh pr merge` from sessions labelled `scope=<epic id>` before checking approval.
+Scoped coordinators hand approved pull requests to the repo coordinator with a docket note.
+
 Wait for the owner to select **Approve** for the current head on docket's **Pull requests** screen. Never ask for
 merge approval. A changed or unrecorded head needs fresh approval. Get the full SHA with
 `gh pr view <number> --repo <owner/name> --json headRefOid`. Run
@@ -144,7 +147,10 @@ are refused. This deters mistakes; it isn't proof of identity and doesn't cover 
 ## Claude Stop hook
 
 `agents/claude-hooks/coordinator.py` checks the live Herdr role against the main checkout and the local
-holders of that role. A live unlabelled session now gets no reminders, even in a configured checkout. Only
+holders of that role. Coordinators conflict only within the same checkout and scope. No `scope` label means
+repo scope. An empty or malformed scope makes identity unknown. An unreadable peer counts as a conflict
+except for the repo coordinator's stalled-work query, which defers coverage to docket.
+A live unlabelled session gets no reminders, even in a configured checkout. Only
 when `HC_TERMINAL_ID` is unset does a configured main checkout alone qualify as a repo coordinator. Ticket,
 scratch and build labels take precedence. Subagents and `stop_hook_active` continuations are excluded.
 A checkout mismatch, linked worktree with a repo role, duplicate role or unreadable identity prints a diagnostic
@@ -154,14 +160,18 @@ on stderr and lets the turn end. A failed `hc get` never falls back to the folde
 in prose. File the ask with `docket question new` or cite an open question ID from this repo. The hook checks
 successful Bash calls since the last prompt. `DOCKET_ASK_VERBS` takes comma-separated verbs (default `question new`).
 
-`stalled-go.py` never blocks chat. It blocks repo coordinators once per turn for:
+`stalled-go.py` never blocks chat. It blocks coordinators every turn with findings in their queue.
+Initiative coordinators use `docket stalled --json --scope <epic>`. The repo coordinator uses `--scope repo`
+with live initiative peers in the same checkout or an unreadable peer, and no flag otherwise. Docket returns
+work to the repo queue when an initiative coordinator exits. `go-state.py` reads `HC_TERMINAL_ID` itself.
+The checks cover:
 
 - `docket stalled --json` tickets marked `stalled`: launch a build, record a hold with a reason, or file the pending question or owner step.
 - `stale_holds` from `$HOME/.claude/skills/dispatch/scripts/go-state.py`: do it yourself, check the fact directly, or file an owner step and re-hold with `--waits-on owner`.
 - `unreported` from the same script: read the report and review the build.
 
 The global coordinator notifies the owner when findings change across fallback repos routed to it by
-`docket coordinator --json` and leaves those actions to repo coordinators. Each terminal remembers one
+`docket coordinator --json` and leaves those actions to repo coordinators. Each global terminal remembers one
 fingerprint under `$XDG_STATE_HOME/claude-hooks/stalled-go/` (default `~/.local/state/claude-hooks/stalled-go/`).
 A complete empty check clears it. Failed checks log to stderr and preserve the fingerprint; other findings
 can still block Stop. If state is unavailable, notices may repeat.

@@ -1,10 +1,19 @@
 """Session and checkout scope shared by Stop and shell hooks."""
+from collections import Counter
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tomllib
+from typing import NamedTuple
+
+
+class Identity(NamedTuple):
+    role: str
+    root: Path | None = None
+    scope: str | None = None
 
 
 def probe(*args, cwd=None, timeout=1):
@@ -65,60 +74,98 @@ def checkout(cwd, *, global_session=False):
     return root.resolve()
 
 
-def holder_role(rows, terminal, role, root):
+def label_scope(labels):
+    if 'scope' not in labels:
+        return None
+    scope = labels['scope']
+    if not isinstance(scope, str) or not re.fullmatch(r'[A-Za-z0-9.-]+', scope):
+        raise ValueError('invalid scope')
+    return scope
+
+
+def holder_identity(rows, terminal, role, root, scope, *, for_stalled):
+    unknown = Identity('unknown', root, scope)
+    conflict = Identity('conflict', root, scope)
     holders = set()
     if not isinstance(rows, list):
-        return 'unknown'
+        return unknown
     for row in rows:
         address = row['address']
         if not isinstance(address, str) or not address:
-            return 'unknown'
+            return unknown
         if '/' in address or row['state'] == 'finished':
             continue
         cwd = Path(row['cwd'])
         if row['state'] != 'live' or not cwd.is_absolute():
-            return 'unknown'
+            return unknown
         if cwd.resolve() == root:
             holders.add(address)
-    if holders - {terminal}:
-        return 'conflict'
-    return role if terminal in holders else 'unknown'
+    repo_check = for_stalled and role == 'coordinator' and scope is None
+    scopes = Counter()
+    unreadable = False
+    for address in holders - {terminal}:
+        if role != 'coordinator':
+            return conflict
+        peer = terminal_info(address)
+        try:
+            if not peer or peer.get('address') != address or peer['labels'].get('role') != role:
+                raise ValueError('unreadable peer')
+            peer_scope = label_scope(peer['labels'])
+        except ValueError:
+            # Only the stalled repo query can delegate uncertain coverage to docket.
+            if not repo_check:
+                return conflict
+            unreadable = True
+            continue
+        if peer_scope == scope:
+            return conflict
+        scopes[peer_scope] += 1
+    if terminal not in holders:
+        return unknown
+    # Like dispatch, count only initiatives with a unique coordinator.
+    if repo_check and (unreadable or 1 in scopes.values()):
+        return Identity(role, root, 'repo')
+    return Identity(role, root, scope)
 
 
-def identity(cwd):
-    """Return (role, checkout). Only outside Herdr can a folder confer a role."""
+def identity(cwd, *, for_stalled=False):
+    """Only outside Herdr can a folder confer a role."""
     terminal = os.getenv('HC_TERMINAL_ID')
     if terminal is None:
         root = checkout(cwd)
-        return ('coordinator', root) if root and configured(root) else ('none', None)
+        return Identity('coordinator', root) if root and configured(root) else Identity('none')
     row = terminal_info(terminal)
     if not row or row.get('address') != terminal or row.get('state') != 'live':
-        return 'unknown', None
+        return Identity('unknown')
     labels = row['labels']
     role = labels.get('role')
+    try:
+        scope = label_scope(labels)
+    except ValueError:
+        return Identity('unknown')
     if 'ticket' in labels or 'scratch' in labels or role == 'build':
-        return 'none', None
+        return Identity('none', scope=scope)
     if 'role' in labels and not isinstance(role, str):
-        return 'unknown', None
+        return Identity('unknown')
     if role == 'global-coordinator' or (not role and docket_config().get('coordinator') == terminal):
-        return 'global-coordinator', checkout(cwd, global_session=True)
+        return Identity('global-coordinator', checkout(cwd, global_session=True), scope)
     if role not in ('coordinator', 'owner-chat'):
-        return 'none', None
+        return Identity('none', scope=scope)
     try:
         root = checkout(cwd)
         launch = Path(row['cwd'])
         if not launch.is_absolute():
-            return 'unknown', None
+            return Identity('unknown')
         if not root or launch.resolve() != root:
-            return 'conflict', None
+            return Identity('conflict', scope=scope)
         listing = json.loads(probe('hc', 'ls', '--label', f'role={role}', '--json', timeout=2))
-        return holder_role(listing['terminals'], terminal, role, root), root
+        return holder_identity(listing['terminals'], terminal, role, root, scope, for_stalled=for_stalled)
     except (KeyError, ValueError, TypeError, OSError, RuntimeError):
-        return 'unknown', None
+        return Identity('unknown', scope=scope)
 
 
-def stop_identity(cwd):
-    role, root = identity(cwd)
-    if role in ('unknown', 'conflict'):
-        print(f'Herdr identity {role}; skipping Stop check.', file=sys.stderr)
-    return role, root
+def stop_identity(cwd, *, for_stalled=False):
+    session = identity(cwd, for_stalled=for_stalled)
+    if session.role in ('unknown', 'conflict'):
+        print(f'Herdr identity {session.role}; skipping Stop check.', file=sys.stderr)
+    return session

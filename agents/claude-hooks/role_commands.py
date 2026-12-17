@@ -6,6 +6,7 @@ import re
 from coordinator import identity, terminal_info
 
 
+MERGE = object()
 SCRIPTS = {'launch.py': {'prepare', 'fill', 'start', 'round', 'design'},
            'closeout.py': {'publish', 'retire', 'records', 'install', 'regate'}}
 
@@ -23,7 +24,7 @@ def operands(args, values=()):
 
 
 def coordinator_command(args):
-    """False for ordinary commands, True for dispatch, or the hc target to inspect."""
+    """False for ordinary commands, MERGE, True for other dispatch, or an hc target."""
     name, *rest = args
     program = os.path.basename(name)
     if program == 'uv' and rest[:1] == ['run']:
@@ -38,7 +39,8 @@ def coordinator_command(args):
         if not script:
             return False
         program, rest = os.path.basename(script[0]), script[1:]
-    if program != 'hc' and ('--help' in rest or '-h' in rest):
+    help_requested = '--help' in rest or '-h' in rest
+    if program not in ('hc', 'gh') and help_requested:
         return False
     if program in SCRIPTS:
         return bool(rest and rest[0] in SCRIPTS[program])
@@ -50,7 +52,17 @@ def coordinator_command(args):
         if rest[:1] != ['pr']:
             return False
         rest = operands(rest[1:], ('-R', '--repo'))
-        return bool(rest and rest[0] in ('create', 'merge', 'edit'))
+        if rest[:1] == ['merge']:
+            # A flag value such as --subject --help is not a help request.
+            if help_requested:
+                words = iter(rest[1:])
+                for word in words:
+                    if word in ('-A', '--author-email', '-b', '--body', '-F', '--body-file', '-t', '--subject'):
+                        next(words, None)
+                    elif word in ('-h', '--help'):
+                        return False
+            return MERGE
+        return bool(not help_requested and rest and rest[0] in ('create', 'edit'))
     if program == 'docket':
         rest = [word for word in rest if word != '--json']
         if not rest:
@@ -109,13 +121,18 @@ def checker(cwd, request=False):
         if request and os.path.basename(args[0]) in ('docket', 'docket-cli'):
             literal = any(a.split('=', 1)[0] == '--owner-request' for a in args[1:])
             if literal or indirect:
-                role, root = current(cwd)
-                if role != 'owner-chat' or not root:
+                session = current(cwd)
+                if session.role != 'owner-chat' or not session.root:
                     raise SystemExit(REQUEST_REFUSAL)
         if 'HC_TERMINAL_ID' not in os.environ:
             return
         action = coordinator_command(args)
-        if not action or current(cwd)[0] not in ('owner-chat', 'conflict', 'unknown'):
+        if not action:
+            return
+        session = current(cwd)
+        if action is MERGE and session.scope is not None:
+            raise SystemExit('Only the repo coordinator merges. Hand the approved pull request to it with a docket note.')
+        if session.role not in ('owner-chat', 'conflict', 'unknown'):
             return
         if isinstance(action, str):
             row = target(action)
