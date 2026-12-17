@@ -10,7 +10,7 @@ Keep the Mac and work configuration while retiring the legacy coordinator entry 
 ```
 
 The shell guard reads both shfmt operator formats, handles the macOS temporary directory and parses under
-system Bash. This branch starts at fork PR 1. The later upstream tip still needs review.
+system Bash. This branch starts at fork PR 1. Newer upstream changes are tracked in dot-4dg.
 
 ## Try it
 
@@ -25,9 +25,14 @@ commands and added the five shared hooks once. The matching skills guard suite p
 
 No live registration, fresh session rollout or newer upstream integration was performed.
 
+CI's spelling check failed on the tmux socket name `ihs` in `zshrc`, as it already did on master. The name is now
+on the ignore list and the same check passes locally.
+
 ## Merge Danger
 
 **Door** is two-way. Revert the code change and restore the saved settings if registration was applied.
 
 **Blast radius** includes shell aliases, future file links and registered agent hooks. Keep the local hook
 directory intact. Review registration separately before restarting sessions.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)

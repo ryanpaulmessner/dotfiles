@@ -118,8 +118,8 @@ jobs:
         with:
           # tickets/ and builds/ are working notes, as in .typos.toml
           skip: docs,tickets,builds,questions,steps
-          # `fo` is a key binding in KEYBINDINGS.md; `NEVERs` is a term in the agent instructions
-          ignore_words_list: fo,nevers
+          # `fo` is a key binding in KEYBINDINGS.md; `NEVERs` is a term in the agent instructions; `ihs` is a tmux socket
+          ignore_words_list: fo,nevers,ihs
 
   brewfile-lint:
     name: 'Lint: Brewfile'
