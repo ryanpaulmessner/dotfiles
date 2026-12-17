@@ -1,0 +1,26 @@
+{
+  "base": "45cc3b1e0dc75d53d92737658228c338b38b2040",
+  "tip": "c8d0597f3ff85a4e2e887e4f7de804a092db4888",
+  "gates": [
+    {
+      "command": "task ci:hooks",
+      "exit": 0,
+      "time": "2026-12-17T18:22:54.634393+00:00"
+    },
+    {
+      "command": "task ci:run",
+      "exit": 0,
+      "time": "2026-12-17T18:24:32.187296+00:00"
+    },
+    {
+      "command": "python3 -B scripts/test-dotfile-symlink.py",
+      "exit": 0,
+      "time": "2026-12-17T18:24:32.942986+00:00"
+    },
+    {
+      "command": "uvx codespell --skip docs,tickets,builds,questions,steps --ignore-words-list fo,nevers,ihs",
+      "exit": 0,
+      "time": "2026-12-17T18:24:33.330799+00:00"
+    }
+  ]
+}

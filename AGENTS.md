@@ -51,7 +51,8 @@ is unmanaged on both platforms. Leave Omarchy's stock config alone.
 For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup), then `AGENTS.local.md`.
 
 `coord [name|path]` (in `aliases`) starts or focuses a repo's coordinator by calling the skills repo's
-`coordinator-start --focus`; it holds no launch logic.
+`coordinator-start --focus`; it holds no launch logic. `task dot:symlink` links that script into `~/.local/bin`
+from the installed dispatch skill, and `task doctor` checks it.
 
 ## Checks (all verified to run)
 
