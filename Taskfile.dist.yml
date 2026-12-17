@@ -247,6 +247,12 @@ tasks:
           fi
           echo ""
 
+          echo "Coordinator launcher"
+          if ! bash scripts/coordinator-link.sh check; then
+            FAILURES=$((FAILURES + 1))
+          fi
+          echo ""
+
           echo "Claude Code hooks"
           if ! agents/claude-hooks/hook-python.sh scripts/claude-hooks.py --check; then
             FAILURES=$((FAILURES + 1))
