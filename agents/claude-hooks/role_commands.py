@@ -6,7 +6,7 @@ import re
 from coordinator import identity, terminal_info
 
 
-SCRIPTS = {'launch.py': {'prepare', 'fill', 'start', 'round', 'design'},
+SCRIPTS = {'launch.py': {'prepare', 'fill', 'start', 'go', 'restart', 'round', 'design'},
            'closeout.py': {'publish', 'retire', 'records', 'install', 'regate'}}
 
 
