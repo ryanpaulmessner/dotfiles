@@ -16,7 +16,8 @@ with tempfile.TemporaryDirectory() as tmp:
     (repo / 'agents/claude-hooks').mkdir(parents=True)
     (repo / 'config/example').mkdir(parents=True)
     (repo / 'scripts').mkdir()
-    shutil.copy(root / 'scripts/config-files.sh', repo / 'scripts')
+    for script in ('config-files.sh', 'coordinator-link.sh'):
+        shutil.copy(root / 'scripts' / script, repo / 'scripts')
     for tool in ('tmux', 'ghostty', 'herdr-app'):
         shutil.copytree(root / 'config' / tool, repo / 'config' / tool)
     env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
@@ -33,10 +34,42 @@ with tempfile.TemporaryDirectory() as tmp:
     (home / '.gitmessage').symlink_to(repo / 'gitmessage')
     (home / '.ignore').symlink_to(local)
 
-    subprocess.run(
-        ['task', '--silent', 'dot:symlink'], cwd=repo, check=True,
-        env={'HOME': str(home), 'PATH': os.environ['PATH']}, stdout=subprocess.DEVNULL,
-    )
+    bin_dir = home / '.local/bin'
+    command = bin_dir / 'coordinator-start'
+    env = {'HOME': str(home), 'PATH': f"{bin_dir}:{os.environ['PATH']}"}
+
+    def symlink():
+        subprocess.run(['task', '--silent', 'dot:symlink'], cwd=repo, check=True, env=env,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def check_launcher():
+        # A launcher elsewhere on the developer's PATH must not satisfy the check.
+        return subprocess.run(['bash', 'scripts/coordinator-link.sh', 'check'], cwd=repo,
+                              env={**env, 'PATH': f'{bin_dir}:/usr/bin:/bin'}, stdout=subprocess.DEVNULL).returncode
+
+    symlink()
+    assert not os.path.lexists(command), 'linked a launcher that is not installed'
+    assert check_launcher() == 0, 'a machine without the skill must not fail doctor'
+
+    launcher = home / '.claude/skills/dispatch/scripts/coordinator-start'
+    launcher.parent.mkdir(parents=True)
+    launcher.write_text('#!/bin/sh\n')
+    launcher.chmod(0o755)
+    assert check_launcher() == 1, 'missed an absent link'
+    older = home / 'older'
+    older.write_text('#!/bin/sh\n')
+    older.chmod(0o755)
+    bin_dir.mkdir(parents=True)
+    command.symlink_to(older)
+    assert check_launcher() == 1, 'missed a link to another copy'
+    symlink()
+    assert os.readlink(command) == str(launcher), 'link must go through the installed skill'
+    assert check_launcher() == 0
+    command.unlink()
+    command.write_text('keep this')
+    symlink()
+    assert command.read_text() == 'keep this', 'replaced a real file'
+
     assert not local.is_symlink() and local.read_text() == 'keep this', 'lost local .aliases'
     assert not os.path.lexists(home / '.ctags'), 'linked a missing source'
     for name in ('gitignore', 'gitmessage', 'ignore'):
@@ -45,4 +78,4 @@ with tempfile.TemporaryDirectory() as tmp:
     if not Path('/usr/share/omarchy').is_dir():
         mac = home / '.config/ghostty/mac.conf'
         assert mac.is_symlink() and mac.samefile(repo / 'config/ghostty/mac.conf')
-    print('PASS: missing sources, real home file, correct link, wrong link')
+    print('PASS: missing sources, real home file, correct link, wrong link, launcher')
