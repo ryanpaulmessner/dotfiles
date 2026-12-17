@@ -213,7 +213,6 @@ it alone; your call.
   commit `233658f`, probably inherited from the dkarter fork. Revoke them, or confirm they're dead.
 - `dot-4at` (P3): zsh files are no longer format-checked, since shfmt corrupts zsh. Leave them unformatted, or find a
   zsh-safe formatter.
-- `dot-vcx` (P4): `committed.toml` is unused, since commit-msg runs `cog`. Remove it or wire it up.
 - `docs/briefs/dotfiles-retro.md` (untracked, the coordinator's brief) has two `.ssh/` key paths in it. The new
   pre-commit hook blocks it, as tested. Redact it before committing, or don't commit it.
 - After `git checkout`, bd's post-checkout hook prints "no Dolt remote configured … repair: bd dolt remote add …".

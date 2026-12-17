@@ -14,20 +14,15 @@ end
 local M = {}
 
 M.setup = function()
-  local tokyonight_colors = require("tokyonight.colors").setup({ style = "moon" })
-
-  ---@diagnostic disable:undefined-field
-  local colors = {
-    black = tokyonight_colors.fg,
-    green = tokyonight_colors.green,
-    grey = tokyonight_colors.bg_highlight,
-    light_green = tokyonight_colors.hint,
-    orange = tokyonight_colors.orange,
-    red = tokyonight_colors.red,
-    white = tokyonight_colors.bg_statusline,
-    actual_white = "#f3f3f3",
-  }
-  ---@diagnostic enable:undefined-field
+  -- Preserve the house Moon styling; other schemes own their highlights.
+  local moon = vim.g.colors_name == "tokyonight-moon"
+  local colors = moon and require("tokyonight.colors").setup({ style = "moon" })
+  local gap = moon and { fg = colors.bg_statusline, bg = colors.bg_statusline } or "StatusLine"
+  local active = moon and { bg = colors.bg_highlight, fg = colors.fg } or "WinBar"
+  local inactive = moon and { fg = colors.bg_highlight } or "WinBarNC"
+  local error_color = moon and { bg = colors.red, fg = "#f3f3f3" } or "DiagnosticError"
+  local warn_color = moon and { bg = colors.orange, fg = "#f3f3f3" } or "DiagnosticWarn"
+  local accent = moon and { fg = "#ff9e64" } or "Special"
 
   local empty = require("lualine.component"):extend()
   function empty:draw(default_highlight)
@@ -44,7 +39,7 @@ M.setup = function()
       local left = name:sub(9, 10) < "x"
 
       for pos = 1, name ~= "lualine_z" and #section or #section - 1 do
-        table.insert(section, pos * 2, { empty, color = { fg = colors.white, bg = colors.white } })
+        table.insert(section, pos * 2, { empty, color = gap })
       end
 
       for id, comp in ipairs(section) do
@@ -106,7 +101,7 @@ M.setup = function()
         colored = true, -- Displays filetype icon in color if set to true
         icon_only = true, -- Display only an icon for filetype
         icon = { align = "right" }, -- Display filetype icon on the right hand side
-        color = { bg = colors.grey, fg = colors.black },
+        color = active,
         padding = { left = 1, right = 0 },
         -- icon =    {'X', align='right'}
         -- Icon string ^ in table is ignored in filetype component
@@ -115,24 +110,17 @@ M.setup = function()
         "filename",
         separator = { right = "" },
         padding = { left = 0, right = 1 },
-        color = { bg = colors.grey, fg = colors.black },
+        color = active,
       },
     },
-    lualine_b = {
-      {
-        "navic",
-        color_correction = "static",
-        navic_opts = nil,
-        separator = { right = " " },
-      },
-    },
+    lualine_b = {},
     lualine_c = {},
     lualine_x = {
       -- show available plugin updates
       {
         require("lazy.status").updates,
         cond = require("lazy.status").has_updates,
-        color = { fg = "#ff9e64" },
+        color = accent,
       },
     },
     lualine_y = {},
@@ -150,18 +138,18 @@ M.setup = function()
           icon_only = true, -- Display only an icon for filetype
           icon = { align = "right" }, -- Display filetype icon on the right hand side
           padding = { left = 1, right = 0 },
-          color = { fg = colors.grey },
+          color = inactive,
         },
         {
           "filename",
           separator = { right = "" },
           padding = { left = 0, right = 1 },
-          color = { fg = colors.grey },
+          color = inactive,
         },
       },
     },
     options = {
-      theme = "tokyonight-moon",
+      theme = moon and "tokyonight-moon" or "auto",
       component_separators = "",
       section_separators = { left = "", right = "" },
     },
@@ -181,16 +169,16 @@ M.setup = function()
           "diagnostics",
           source = { "nvim" },
           sections = { "error" },
-          diagnostics_color = { error = { bg = colors.red, fg = colors.actual_white } },
+          diagnostics_color = { error = error_color },
         },
         {
           "diagnostics",
           source = { "nvim" },
           sections = { "warn" },
-          diagnostics_color = { warn = { bg = colors.orange, fg = colors.actual_white } },
+          diagnostics_color = { warn = warn_color },
         },
         { "filename", file_status = false, path = 1 },
-        { modified, color = { bg = colors.red, fg = colors.actual_white } },
+        { modified, color = error_color },
         {
           "%w",
           cond = function()
@@ -215,7 +203,7 @@ M.setup = function()
         {
           get_recording_name,
           cond = is_recording,
-          color = { fg = "#ff9e64" },
+          color = accent,
         },
       },
       lualine_y = { search_result, "filetype" },

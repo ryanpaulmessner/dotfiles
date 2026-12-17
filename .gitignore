@@ -17,7 +17,6 @@ config/nvim/plugin/packer_compiled.lua
 # ignore prompt configurations (managed per-host)
 p10k.zsh
 .p10k.zsh
-config/starship/
 
 # ignore Task cache and scratch file/directory
 .task/
@@ -29,6 +28,11 @@ config/go/telemetry/
 
 # machine-only Ghostty lines (loaded by config-file = ?config.local)
 config/ghostty/config.local
+
+# Third-party files left by retired folder links until task dot:migrate-links
+/config/tmux/plugins/
+/config/herdr-app/mods/copy/gpui-kit.d.ts
+/config/herdr-app/mods/leader/gpui-kit.d.ts
 
 # ignore dadbod database queries and connections (local/sensitive)
 .db_queries/

@@ -5,9 +5,17 @@ tasks:
   install:
     desc: Installs Rust itself via asdf
     cmds:
-      - asdf plugin add rust https://github.com/asdf-community/asdf-rust.git || true
-      - asdf install rust latest
-      - asdf set -u rust latest
+      - asdf plugin list | grep -qx rust || asdf plugin add rust https://github.com/asdf-community/asdf-rust.git
+      - |
+          # Pin a docket-compatible release without querying GitHub tags.
+          version=1.100.1
+          if ! asdf install rust "$version" ||
+            ! compiler=$(ASDF_RUST_VERSION="$version" asdf exec rustc --version) ||
+            [ "$(echo "$compiler" | cut -d ' ' -f 2)" != "$version" ]; then
+            echo "Could not install and verify Rust $version via asdf; home version unchanged." >&2
+            exit 1
+          fi
+          asdf set -u rust "$version"
 
   tools:install:
     desc: Installs common Rust development tools via cargo
@@ -30,8 +38,34 @@ tasks:
       - cargo install bottom
       - cargo install du-dust
       - cargo install lolcrab
-      - cargo install airmux
       - asdf reshim rust
+
+  cache:
+    desc: Share compiled Rust dependencies across checkouts with sccache
+    summary: |
+      Sets `rustc-wrapper = "sccache"` in the user-level Cargo config, so every
+      cargo run on this machine (any shell, any agent session) reuses compiled
+      dependencies. Does nothing until sccache is installed, and leaves an
+      existing wrapper setting alone.
+    cmds:
+      - cmd: |
+          config="${CARGO_HOME:-$HOME/.cargo}/config.toml"
+          if ! command -v sccache >/dev/null 2>&1; then
+            echo "⏭️  sccache is not installed; Cargo config left unchanged"
+            exit 0
+          fi
+          if [ -f "$config" ] && grep -q 'rustc-wrapper' "$config"; then
+            echo "⏭️  $config already sets a rustc wrapper"
+            exit 0
+          fi
+          if [ -f "$config" ] && grep -q '^\[build\]' "$config"; then
+            echo "⚠️  $config has a [build] section: add rustc-wrapper = \"sccache\" to it by hand" >&2
+            exit 0
+          fi
+          mkdir -p "$(dirname "$config")"
+          printf '\n[build]\nrustc-wrapper = "sccache"\n' >> "$config"
+          echo "✅ Cargo now compiles through sccache ($config)"
+        silent: true
 
   tools:update:
     desc: Updates Rust and cargo packages

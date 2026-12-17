@@ -1,6 +1,9 @@
 # yaml-language-server: $schema=https://taskfile.dev/schema.json
 version: 3
 
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
 tasks:
   fmt:check:
     desc: Checks formatting
@@ -24,8 +27,46 @@ tasks:
     desc: Runs yamllint on this repo
     cmd: yamllint --strict --config-file ./config/yamllint/config .
 
+  hooks:
+    desc: Run all Claude guard tests
+    cmd: python3 -B -m unittest discover -s agents/claude-hooks -v
+
+  hook-file:
+    internal: true
+    dir: agents/claude-hooks
+    cmd: python3 -B -m unittest test_{{.SUITE}}
+
+  claude-hooks:test:
+    cmd: python3 -B scripts/test_claude_hooks.py
+
+  backup:test:
+    desc: Run the Omarchy backup tests against scratch directories
+    status:
+      - test ! -d /usr/share/omarchy
+    cmd: python3 -B -m unittest discover -s backup
+
   run:
     deps:
+      - task: backup:test
+        silent: true
+
+      - task: claude-hooks:test
+        silent: true
+
+      # Keep the commit checks parallel. GitHub runs full discovery via ci:hooks.
+      - for:
+          - branch_ticket
+          - block_file_write
+          - docket_owner
+          - dangerous_shell
+          - recorded_asks
+          - merge_approval
+          - lint_approval
+        task: hook-file
+        vars:
+          SUITE: '{{.ITEM}}'
+        silent: true
+
       - task: lua:lint
         silent: true
 

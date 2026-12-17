@@ -1,13 +1,12 @@
 # AGENTS.md — dotfiles
 
-Ryan's dotfiles (fork of dkarter/dotfiles): zsh, tmux, Neovim, Ghostty, git, driven by Task (`taskfiles/`) and asdf
-(`.tool-versions`). Primary machine is Windows 11 + WSL2 Ubuntu; macOS is secondary. `CLAUDE.md` is a symlink to this
-file — edit `AGENTS.md`.
+Platforms: Omarchy and macOS. Task (`taskfiles/`) configures zsh, tmux, Neovim, Ghostty and git.
+Omarchy uses mise and macOS uses asdf for `.tool-versions`. `CLAUDE.md` is a symlink to this file — edit `AGENTS.md`.
 
 ## These files are live
 
 `task dot:symlink` links each root file in its `FILES` list (`zshrc`, `zshenv`, `aliases`, `gitconfig`, `gitignore`,
-`gitmessage`, ...) to `~/.<name>`, and every `config/<tool>/` to `~/.config/<tool>`. Editing them changes the running
+`gitmessage`, ...) to `~/.<name>`. Most `config/<tool>/` directories link to `~/.config/<tool>`; see exceptions below. Editing them changes the running
 environment, and the repo is public on GitHub. After a shell or git config edit, check `zsh -ic 'echo ok'` starts
 cleanly and `git config --get user.email` resolves.
 
@@ -19,29 +18,179 @@ Machine-specific lines, secrets and key paths go in untracked `.local` files, ne
 
 Tool state written through a `~/.config/<tool>` symlink lands in the repo: add it to `.gitignore`.
 
+## Omarchy
+
+Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); plain Arch is unsupported.
+
+- `task dot:plan` previews file links and copies. [Owner migration](docs/config-links.md): `task dot:migrate-links`.
+  Ghostty, tmux and Herdr app use real directories on both platforms. `dot:symlink` skips leftover `go` state,
+  `herdr` and `herdr-core` on both platforms. On Omarchy it also skips `btop`, `carapace`, `hammerspoon`,
+  `lazygit` and `pg_format`, and backs up and replaces only the `nvim` directory.
+  The folder loop leaves other real directories alone with a warning.
+- Omarchy refresh follows file links. Keep `ghostty/config` and `tmux/tmux.conf` as regular entry files that
+  load linked `house.conf` and `dotfiles.conf` respectively. `task doctor` detects overwritten copies.
+- mise, not asdf: the asdf tasks are skipped and `task mise:sync` installs `.tool-versions`. `mise install`
+  fails on yamllint until `uv` is installed, so the task installs `uv` first.
+- Arch names the Task binary `go-task`; the installer links it as `~/.local/bin/task`.
+- `config/ghostty/config` holds only includes, because Ghostty loads included files after the file that names
+  them: Omarchy's stock config, then `house.conf`, then untracked `config.local`. Omarchy's live theme loads
+  last and sets the colors.
+- No terminal for `sudo` in an agent shell: packages need `pkexec` or the user's own terminal.
+- Once local Postgres is running, run `task install:postgres-role` in your own terminal (sudo). It creates the
+  login role with `CREATEDB` only if missing. `task doctor` checks it without sudo.
+- Use `task nvim:restore` (included in install and sync) to install pinned plugins. `Lazy! sync` updates pins,
+  and even `Lazy! restore` can rewrite `config/nvim/lazy-lock.json` on first launch.
+
+## Herdr
+
+`herdr-app` with herdr-core (`hc`) is primary. Keep the app open and its real directory and socket in place.
+Use `scripts/config-files.sh` for atomic file replacements and Omarchy's old `copy` and `leader` mod links.
+Link each tracked app file (settings, keys, local notes and personal mod files); keep state and generated files
+in the real app directory. Leave core unlinked until it has shared config. The unused `herdr` multiplexer
+is unmanaged on both platforms. Leave Omarchy's stock config alone.
+For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup), then `AGENTS.local.md`.
+
+`coord [name|path]` (in `aliases`) starts or focuses a repo's coordinator by calling the skills repo's
+`coordinator-start --focus`; it holds no launch logic. The foreman `coord` and its units are retired.
+
 ## Checks (all verified to run)
 
-- `task ci:run`: dprint format check, shellcheck, yamllint, typos, Lua syntax. Same as the pre-push hook.
-- `task ci:fmt:check` / `task fmt`: check / apply dprint formatting. shfmt is not run on `.zsh` (it corrupts zsh).
+- `task ci:run`: commit-msg checks (format, lint, parallel guard subset, hook registration and Omarchy backup tests).
+- `task ci:hooks`: GitHub's full guard suite. Discovers tests in `agents/claude-hooks` and prints skip reasons.
+  Install shfmt for shell guard coverage. Both tasks disable Python bytecode writes.
+  Strip inherited `GIT_*` variables from every scratch Git subprocess. With `GIT_DIR` set by a hook, even
+  `git init <tempdir>` can reinitialize the calling repository.
+- `task ci:fmt:check` / `task fmt`: check / apply dprint formatting.
+- Leave zsh files unformatted, including `zshrc` and `zinitrc`. Even `shfmt -ln zsh` changes the widget key
+  `${widgets[complete-word]}` to `${widgets[complete - word]}` in `scripts/profile-completion.zsh`.
 - `task dot:leaks`: gitleaks over full history with `.gitleaks.toml`; `.gitleaksignore` is the history baseline.
 - `task doctor`: prerequisites, symlinks, and that lefthook owns the git hooks.
+
+## Agent hooks
+
+`task dot:symlink` links the scripts but does not register them. `task claude:hooks` (also in install and sync)
+merges `agents/claude-hooks.json` into `~/.claude/settings.json`. It owns only the exact command strings in
+that fragment and retires the three former `python3 -I` commands. `task doctor` checks for drift. Run these from
+the main checkout. Restart Claude Code after changes.
+
+Guards need Python 3.14 or newer. `hook-python.sh` checks `python3.14` first (Homebrew on macOS), then
+`python3` (Omarchy system Python). If neither works, run `task install` and `task doctor` from a human terminal.
+
+| Script | Claude Code | pi house-guard |
+| --- | --- | --- |
+| `block-dangerous-shell.sh` | PreToolUse Bash | bash |
+| `block-sensitive-commit.sh` | PreToolUse Bash | bash |
+| `block-file-write.py` | PreToolUse Edit, Write, NotebookEdit | none |
+| `recorded-asks.py` | Stop | none |
+| `stalled-go.py` | Stop | none |
+| `check-file.py` in skills | none | edit and write via `docket-owner.py` |
+
+The shell guard calls `docket-owner.py`, `branch-ticket.py` for pushes and `merge-approval.py` when enabled.
+The commit guard calls `lint-approval.py`. Don't register these helpers separately. Bash and file guards fail closed:
+if a script goes missing or times out (15 seconds), repair the installation from a human terminal.
+
+## Claude shell hook
+
+`role_commands.py` uses the removal check's shell walk. For `role=owner-chat`, conflicting or unknown identity,
+it refuses build launch and close-out actions, `hc run`, ticket holds, releases, step creation, closure and
+status changes, Git pushes and PR creation, editing and merging. `hc send`, `keys`, `kill` and `rm` are refused
+for ticket-labelled or unreadable targets. Notes, questions, reads (including `closeout.py approved`) and
+messages to the repo coordinator remain available. Other commands need no Herdr lookup. All roles still pass
+through the existing guards.
+
+Only a live `role=owner-chat` session in its own main checkout can pass `--owner-request` to docket.
+Quote the owner's exact request. Otherwise file normally with `docket new`. Other owner flags stay blocked.
+
+The removal check runs `shfmt --to-json` from the resolved hook directory so mise/asdf finds the repo pin.
+It tries Bash, then zsh. Missing `shfmt` or failure in both dialects blocks removal candidates. Quote message
+text: the guard still refuses an unquoted `rm` argument to catch wrappers it doesn't recognize.
+
+For `docket step create` and `ask.py step` with `--machine`, the guard requires literal machine and run values.
+Each `--run` may contain at most 60 characters and no `&&`, `|` or `;`.
+
+The same walk blocks Claude plugin and marketplace changes but allows inspection, help and quoted messages.
+
+Wait for the owner to select **Approve** for the current head on docket's **Pull requests** screen. Never ask for
+merge approval. A changed or unrecorded head needs fresh approval. Get the full SHA with
+`gh pr view <number> --repo <owner/name> --json headRefOid`. Run
+`gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>` alone from any directory. Never use `--auto`.
+Without a repo flag or PR URL, the hook resolves the repo with `gh repo view` in the working directory.
+`docket pull checkout URL --json` must return `tracked` and an absolute checkout path. Watch-only repos
+cannot merge. Only `docket pull show URL --json` in that checkout can confirm approval for the exact URL and pin.
+The merge and removal checks share one shfmt walk:
+quoted ticket text is data, but a merge inside a shell string is refused.
+The owner check treats literal ticket messages and quoted `cat > file` heredocs as data. Read-only docket
+pipes still check the receiving script. For scratch edits, use a literal `cd` into Claude's private
+`/tmp/claude-<uid>/s/<12 digits>/scratchpad` followed by `&& python3`; bind each filename once to a literal.
+
+For other decisions, use `docket question new`. Don't pass `--owner`, write approvals directly or drive owner
+controls in the running window. `agents/claude-hooks/docket-owner.py` reads record locations, owner flags
+and window actions from `docket guard paths --json` once when needed. Listed commands can have non-owner
+forms. Owner flags count even on unknown commands. Linked worktrees share Git's common directory.
+`block-file-write.py` calls `docket-owner.py`'s `file_write` with the destination, never the edit text.
+Both guards protect Git records, checkout records and docket's data under `$XDG_DATA_HOME` (default
+`~/.local/share`). Only the docket window writes approvals. If `guard paths` fails, writes use the built-in
+protections and docket commands are refused. Merges still require both pull queries. For missing queries,
+run `task docket:install`.
+For owner tests use an unregistered Git repo and separate XDG config, data and runtime directories. Unknown targets
+are refused. This deters mistakes; it isn't proof of identity and doesn't cover arbitrary programs or MCP tools.
+
+## Claude Stop hook
+
+`agents/claude-hooks/coordinator.py` checks the live Herdr role against the main checkout and the local
+holders of that role. A live unlabelled session now gets no reminders, even in a configured checkout. Only
+when `HC_TERMINAL_ID` is unset does a configured main checkout alone qualify as a repo coordinator. Ticket,
+scratch and build labels take precedence. Subagents and `stop_hook_active` continuations are excluded.
+A checkout mismatch, linked worktree with a repo role, duplicate role or unreadable identity prints a diagnostic
+on stderr and lets the turn end. A failed `hc get` never falls back to the folder.
+
+`recorded-asks.py` reminds `role=owner-chat` and `role=coordinator` once when they end a turn with a question
+in prose. File the ask with `docket question new` or cite an open question ID from this repo. The hook checks
+successful Bash calls since the last prompt. `DOCKET_ASK_VERBS` takes comma-separated verbs (default `question new`).
+
+`stalled-go.py` never blocks chat. It blocks repo coordinators once per turn for:
+
+- `docket stalled --json` tickets marked `stalled`: launch a build, record a hold with a reason, or file the pending question or owner step.
+- `stale_holds` from `$HOME/.claude/skills/dispatch/scripts/go-state.py`: do it yourself, check the fact directly, or file an owner step and re-hold with `--waits-on owner`.
+- `unreported` from the same script: read the report and review the build.
+
+The global coordinator notifies the owner when findings change across fallback repos routed to it by
+`docket coordinator --json` and leaves those actions to repo coordinators. Each terminal remembers one
+fingerprint under `$XDG_STATE_HOME/claude-hooks/stalled-go/` (default `~/.local/state/claude-hooks/stalled-go/`).
+A complete empty check clears it. Failed checks log to stderr and preserve the fingerprint; other findings
+can still block Stop. If state is unavailable, notices may repeat.
 
 ## Git hooks
 
 lefthook is the only hook runner (`lefthook.yml`; installed by `task install`/`task sync` via `lefthook install`).
-`core.hooksPath` must stay unset — `bd init`/`bd hooks install` set it, so unset it afterwards.
+`core.hooksPath` must stay unset.
 
-- pre-commit: gitleaks on staged changes (default rules + `.ssh/` path rule), dprint on staged files, then
-  `.beads/hooks/pre-commit` (bd hook + house export of `.beads/issues.jsonl`, staged).
-- commit-msg: `cog verify` (conventional commits; `committed.toml` is not used by the hooks).
-- pre-push: `.beads/hooks/pre-push` and `task ci:run`. CI (`.github/workflows/ci.yml`) adds a gitleaks history scan.
+- pre-commit: gitleaks and dprint on staged files, then `docket check`.
+- commit-msg: `cog verify` (conventional commits) and `task ci:run`. CI adds a gitleaks history scan.
 
-## Beads (house mode)
+## Claude commit hook
 
-Issues use prefix `dot`, embedded Dolt store, no server, no Dolt remote; `.beads/issues.jsonl` is the record that
-travels with the code. Never `bd dolt push/pull` or add remotes. Some bd commands (`init`, `dolt remote remove`)
-make their own git commits — check `git log` after them. `.codex/hooks.json` and `.agents/skills/beads/` are bd's
-Codex integration and are kept.
+`agents/claude-hooks/block-sensitive-commit.sh` calls `lint-approval.py` for literal Git commits. In docket,
+stage lint changes separately. The hook compares the index to HEAD. It protects:
+
+- `scripts/gate.sh`, `scripts/lint_floor.py`, `scripts/guard-text.sh` and `scripts/guard_text.py`, not all of `scripts/`.
+- Everything under `guard/`, `.cargo/` and `.github/workflows/`.
+- At any depth, including under `scripts/`: `deny.toml`, `clippy.toml`, `.clippy.toml`, `rustfmt.toml`, `.rustfmt.toml`,
+  `rust-toolchain`, `rust-toolchain.toml`, `mise.toml` and `.mise.toml`.
+- Lint tables and profile overflow checks in every `Cargo.toml`. Dependency-only edits outside protected trees pass.
+
+For `-a`, paths or a preceding `git add`, protected files must already match the index byte for byte. Interactive commits are refused. If the hook cannot determine
+which directory a commit targets, run the commit separately with a literal path instead of a shell variable.
+
+On refusal, review the staged diff. In the printed command, replace both `TICKET` placeholders with your ticket ID
+and explain what changes and why above the fingerprint. File the question in docket's main checkout.
+Retry after the owner accepts that fingerprint. Like merge approval, this trusts docket records, not authenticated
+identity. Agents never pass `--owner` or edit answers. An agent breaking that rule could forge an acceptance;
+verifiable owner identity in docket would close this gap.
+
+## Beads (legacy)
+
+Never run `bd`. Use `docket` for this repo. Keep the ignores for local Beads state.
 
 ## Pointers
 
@@ -50,8 +199,9 @@ Codex integration and are kept.
 - Install/bootstrap: README "Dependencies" and `installer/README.md`; plans in `docs/`; past sessions in
   `docs/sessions/`.
 
-<!-- BEGIN FOREMAN -->
 ## Tickets
 
-Use the globally linked `foreman` skill (`~/.agents/skills/foreman/SKILL.md`).
-<!-- END FOREMAN -->
+Use `docket` in dotfiles, skills, docket and form-engine. Other repos with `tickets/` keep foreman's ticket verbs until cutover.
+The `tickets` skill has the commands for both.
+Same verbs: `ready`, `show`, `new`, `update`, `note`, `close --reason`, `dep`, `check`, `doc path`.
+Run `task docket:install` to install from `~/dev/utils/docket` (override with `DOCKET_DIR`); run `docket check` after edits.

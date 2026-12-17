@@ -7,12 +7,6 @@
 # ███▄     ▄█    ▄█    ███   ███    ███
 #  ▀████████▀  ▄████████▀    ███    █▀
 #
-# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
-# Initialization code that may require console input (password prompts, [y/n]
-# confirmations, etc.) must go above this block, everything else may go below.
-if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
-  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
-fi
 
 export LANG="en_US.UTF-8"
 export LC_ALL="en_US.UTF-8"
@@ -30,6 +24,7 @@ source "${ZINIT_HOME}/zinit.zsh"
 for f in ${XDG_CONFIG_HOME}/zsh/*; do
   source $f
 done
+
 
 ITERM2_INTEGRATION_SCRIPT="${HOME}/.iterm2_shell_integration.zsh"
 test -e "$ITERM2_INTEGRATION_SCRIPT" && source "$ITERM2_INTEGRATION_SCRIPT"
@@ -109,15 +104,14 @@ esac
 
 # Rust/Cargo binaries are added by config/zsh/rust.zsh or via cargo itself
 
-# Prompt Configuration
-# Choose ONE of the following options:
 
-# Option 1: Powerlevel10k (default)
-# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh
-if [[ -f ~/.p10k.zsh ]]; then
-  source ~/.p10k.zsh
+# Prompt: Starship (https://starship.rs), configured in config/starship/starship.toml.
+# It uses only the terminal's 16 named colours, so it follows the terminal theme.
+if (( $+commands[starship] )); then
+  [[ -r ~/.config/starship/starship.toml ]] && export STARSHIP_CONFIG=~/.config/starship/starship.toml
+  eval "$(starship init zsh)"
 else
-  echo "⚠️  Powerlevel10k not configured. Run 'p10k configure' to set up your prompt."
+  echo "⚠️  starship is not installed; using the plain zsh prompt."
 fi
 
 # Note: Haskell/GHCup PATH configuration is handled in config/zsh/haskell.zsh

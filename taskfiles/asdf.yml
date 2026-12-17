@@ -6,21 +6,17 @@ tasks:
     desc: Installs asdf itself
     silent: true
     status:
-      - test -d ~/.asdf || command -v asdf &>/dev/null
+      # Omarchy uses mise for .tool-versions (see mise.yml)
+      - test -d /usr/share/omarchy || test -d ~/.asdf || command -v asdf &>/dev/null
     cmds:
       - cmd: brew install asdf
         platforms: [darwin]
 
-      - cmd: |
-          if [[ -f /etc/debian_version ]] || command -v apt &>/dev/null; then
-            git clone https://github.com/asdf-vm/asdf.git ~/.asdf --branch v0.14.0
-          elif command -v pacman &> /dev/null; then
-            sudo pacman --noconfirm --needed -S asdf-vm
-          fi
-        platforms: [linux]
-
   sync:
     desc: Updates asdf tools (runtimes), asdf itself and installs packages for this project
+    status:
+      # Omarchy uses mise for .tool-versions (see mise.yml)
+      - test -d /usr/share/omarchy
     cmds:
       - task: tools:install
       - task: update
@@ -39,6 +35,9 @@ tasks:
 
   tools:install:
     desc: Installs/updates all asdf based tools from .tool-versions
+    status:
+      # Omarchy uses mise for .tool-versions (see mise.yml)
+      - test -d /usr/share/omarchy
     cmds:
       - task: plugins:install
       - cmd: asdf install

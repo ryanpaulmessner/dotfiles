@@ -12,7 +12,13 @@ error() {
 # Check for git
 if ! command -v git &>/dev/null; then
   error "git is not installed" \
-    "Install git first: 'brew install git' (macOS) or 'sudo apt install git' (Ubuntu)"
+    "Install git first: 'brew install git' (macOS) or 'sudo pacman -S git' (Omarchy)"
+fi
+
+# Omarchy ships the tmux-256color terminfo and uses mise (taskfiles/mise.yml) for .tool-versions,
+# so neither step below applies there.
+if [[ ${PLATFORM:-} == "omarchy" ]]; then
+  exit 0
 fi
 
 # Install tmux terminfo

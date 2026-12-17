@@ -1,0 +1,15 @@
+{
+  "id": "dot-s-d0f99b2871e4c1b8",
+  "repo": "dot",
+  "ticket": "dot-6el",
+  "instruction": "Run task nvim:restore in the main checkout, then reopen Neovim. Pull request 69 moved 43 plugin pins; the first run is slower because Avante compiles with Cargo.",
+  "then": "Nothing waits on it. Tell me if anything looks wrong and I will roll the lock back.",
+  "copy": "task nvim:restore",
+  "evidence": [],
+  "result": null,
+  "asked_by": "t16s",
+  "created": "2026-12-14T02:38:28.329200115Z",
+  "state": "done",
+  "reason": null,
+  "resolved": "2026-12-14T02:41:06.438479703Z"
+}

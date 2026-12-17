@@ -17,6 +17,9 @@ tasks:
   sync:
     desc: Installs/updates fonts
     platforms: [linux, darwin]
+    status:
+      # Omarchy ships JetBrainsMono Nerd Font and manages fonts itself
+      - test -d /usr/share/omarchy
     vars:
       FONT_DIR:
         sh: |
@@ -35,10 +38,6 @@ tasks:
           var: FONTS
           as: FONT
         cmd: |
-          # temporarily skip Windows in WSL, until I can figure out how to
-          # install fonts here.
-          [[ "$(uname -r)" == *microsoft* ]] && exit 0
-
           filename=$(basename {{.FONT}})
           echo -n "Installing $filename..."
           curl --silent -L -o "{{.FONT_DIR}}/$filename" '{{joinPath .BASE_URL .FONT}}'

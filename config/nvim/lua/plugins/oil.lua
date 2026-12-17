@@ -4,7 +4,7 @@ local keymaps = require("config.keymaps")
 
 return {
   "stevearc/oil.nvim",
-  dependencies = { "nvim-tree/nvim-web-devicons" },
+  dependencies = { "nvim-mini/mini.icons" },
   lazy = false,
   keys = keymaps.oil_mappings,
   opts = {

@@ -1,0 +1,168 @@
+# Draft factory.yaml for a project and one selected slice. Not a launch request.
+schemaVersion: '0.1'
+name: House delivery
+codeForges: [github]
+repositories:
+  - owner: rpmessner
+    name: dotfiles
+workerDefaults:
+  model: openai-codex/gpt-6-astra
+# Local conventions only. Worker files, not this extension, define OFS workers.
+x-house:
+  entry: Ryan starts a project or requests selection, or dispatch checks the Go queue on wake-up.
+  coordinator: Existing Claude Code session; record its actual model, never start it on the builder default.
+  builder: Pin the dispatch model in interactive pi. Follow dispatch for exceptions and fix rounds.
+  record: The loop document is the stage record during a build. Write the ticket's stage only inside a commit the branch is already making; never as a lone edit in the main checkout.
+  parallel: Launch every buildable Go ticket capacity allows in parallel, even when files overlap. Each build has one owner and its own loop. Resolve conflicts at integration per dispatch.
+  stop: Pause on missing authority, ambiguous transitions, stale evidence or failed checks. End is not ticket closure.
+blueprint:
+  worker: coordinator
+  start:
+    to:
+      - stage: spec
+        when: Ryan invoked tight-spec for a new project.
+      - stage: select
+        when: Dispatch checks the Go queue or Ryan requested implementation from approved and published tickets after rundown.
+  stages:
+    spec:
+      worker: coordinator
+      prompt: Follow tight-spec. Interview Ryan, bound scope and checks, save the draft and run the builder check. Do not build.
+      outputs: Spec slug, path, decisions, verification plan and ask-first boundaries.
+      to: design-pack
+    design-pack:
+      worker: coordinator
+      prompt: Follow design-pack. Check state and flows, critique mockups, explain skips and show both documents.
+      gates:
+        design:
+          prompt: Ryan, approve this spec and pack as shown?
+          outputs: Approve or revise with feedback.
+        split:
+          when: design approved this revision and Ryan has not already invoked to-tickets for it.
+          prompt: Break this spec into tickets?
+          outputs: Yes or no.
+      to:
+        - stage: spec
+          when: design requests revision.
+        - stage: tickets
+          when: design approved and split says yes or Ryan explicitly invoked to-tickets for this approved revision.
+        - stage: end
+          when: design approved and Ryan declined ticketing.
+    tickets:
+      worker: coordinator
+      prompt: Follow to-tickets. Draft vertical slices and real dependencies. Show the rundown without writing tickets.
+      gates:
+        publish_tickets:
+          prompt: Ryan, publish this ticket plan?
+          outputs: Publish, revise with feedback or stop.
+      to:
+        - stage: tickets
+          when: publish_tickets requests revision.
+        - stage: file-tickets
+          when: publish_tickets explicitly approves publication.
+        - stage: end
+          when: Ryan stops planning.
+    file-tickets:
+      worker: coordinator
+      prompt: Create the approved epic and slices once. Verify IDs and edges, run the tracker check and hand back the rundown.
+      gates:
+        implement:
+          prompt: Ryan, start implementation of these tickets now?
+          outputs: Explicit implementation request or stop here.
+      to:
+        - stage: select
+          when: implement requests implementation.
+        - stage: end
+          when: Ryan stops after ticketing.
+    select:
+      worker: coordinator
+      prompt: >-
+        For automatic selection, require effective Go (direct or inherited from an epic) in `docket ready --go --json`.
+        An answered question can define scope but cannot replace Go. Check holds, ownership and blockers per dispatch.
+        Exclude unresolved decisions and live-only work. Select only IDs in `next` from `docket capacity --json`.
+        Run isolated builds in parallel even when files overlap.
+        Hold queued tickets that must wait and record why.
+      gates:
+        dispatch_slice:
+          when: Ryan requested manual selection and the named candidate still needs scope approval.
+          prompt: Ryan, launch this named build for this scope and repo?
+          outputs: Approve this build or stop.
+      to:
+        - stage: prepare
+          when: Scope is settled, effective Go and eligibility still hold and the ticket ID is in `next` from `docket capacity --json`.
+        - stage: end
+          when: No candidate qualifies or Ryan declined.
+    prepare:
+      worker: coordinator
+      prompt: >-
+        Recheck ownership, isolate the named branch, pin base and model, write loop and matching round brief and report paths per dispatch.
+        Name running siblings in each brief. Before each launch, recheck effective Go and require the ID in `next` from `docket capacity --json`.
+        Claim once per dispatch. Reread capacity after each launch.
+      outputs: Approved ticket, brief, worktree, base SHA, model, coordinator address and expected report path.
+      to: build
+    build:
+      worker: builder
+      inputs: Current standalone brief from prepare or the coordinator's correction round, with the assigned report path.
+      prompt: Follow the brief, implement and test at agreed seams. Self-review, verify and send current report path. Escalate blockers. Never publish or merge.
+      outputs: Current report and message, diff, gate evidence, findings, SHAs and preview details if applicable.
+      to:
+        - stage: review
+          when: Coordinator has the current message and matching complete report file.
+    review:
+      worker: coordinator
+      prompt: Reproduce checks against the actual diff and base. Apply code-review, rendered UX and formal checks as applicable. Verify or make only authorized commits.
+      outputs: Findings or verified candidate SHA and visibility classification.
+      to:
+        - stage: correct
+          when: Changes required.
+        - stage: try-it
+          when: Review passed on a committed user-facing change.
+        - stage: publish
+          when: Review passed on a committed non-user-facing change.
+    correct:
+      worker: coordinator
+      prompt: Record findings, invalidate stale approvals, retire any replaced preview, count fixes and issue a fresh round per dispatch. Reconcile the owned child before continuing.
+      to: build
+    try-it:
+      worker: coordinator
+      prompt: Put the clean SHA in Ryan's hands by its kind. Web app, an owned preview with seed and recording. Native window, install the branch build and relaunch his window on its workspace. Command, the exact lines to run. Say what to try and what he should see; explain gaps. Keep it available.
+      gates:
+        preview:
+          when: Demonstration succeeded.
+          prompt: Ryan, having tried it, accept this exact SHA for publication?
+          outputs: Accept the named SHA in terms of what he tried, or return findings.
+      to:
+        - stage: correct
+          when: Demonstration failed or preview returned findings.
+        - stage: publish
+          when: preview accepted the unchanged candidate SHA.
+    publish:
+      worker: coordinator
+      prompt: Recheck authority, branch and verified SHA. For a forge, push only the feature branch, named with its ticket id, and open or inspect the matching PR using pr. Combine parallel builds into one PR only when they cannot merge separately, and say what it includes. Without a forge verify the authorized commit.
+      outputs: PR URL, base and head SHA or local-only disposition.
+      to:
+        - stage: merge-approval
+          when: A matching PR exists.
+        - stage: close-out
+          when: No forge and local commit satisfies policy.
+    merge-approval:
+      worker: coordinator
+      prompt: Present the PR and evidence. Ryan either merges on the forge himself or approves in docket for the coordinator to merge; ask a confirm question only for the second. Do not merge in this stage.
+      gates:
+        merge:
+          prompt: Ryan, approve merging this specific PR at the displayed head?
+          outputs: Accept, request changes or decline.
+      to:
+        - stage: integrate
+          when: merge explicitly accepts the current PR and head, or the PR is observed merged by Ryan.
+        - stage: correct
+          when: merge requests code changes.
+        - stage: end
+          when: Ryan declines. Record the wait and leave the ticket open.
+    integrate:
+      worker: coordinator
+      prompt: Re-read current acceptance and PR head. Respect guards and human-only merges. Wait for verified integration; stop on drift or revocation.
+      to: close-out
+    close-out:
+      worker: coordinator
+      prompt: Verify publication policy and evidence, record the result, clear stage and close only satisfied tickets. Carry these ticket edits in the next branch for that repo, never a PR of their own. Run tracker checks. Follow dispatch cleanup and verify teardown before marking the loop closed.
+      to: end

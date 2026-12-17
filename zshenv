@@ -18,6 +18,10 @@ path_append() {
   esac
 }
 
+# Omarchy: OMARCHY_PATH plus the mise wrapper and shim PATH entries. Omarchy's
+# bash rc loads the same file; without it `omarchy` tooling misbehaves in zsh.
+[[ -r /usr/share/omarchy/default/bash/env-bootstrap ]] && source /usr/share/omarchy/default/bash/env-bootstrap
+
 # Detect Homebrew prefix based on architecture
 if [[ -d "/opt/homebrew" ]]; then
   # Apple Silicon
@@ -37,7 +41,7 @@ path_prepend "/usr/local/sbin"
 # mkdir .git/safe in the root of repositories you trust
 path_prepend ".git/safe/../../bin"
 
-# Add cargo bin directory for Rust-installed tools (e.g., airmux)
+# Add cargo bin directory for Rust-installed tools
 path_append "$HOME/.cargo/bin"
 
 # Local config

@@ -75,15 +75,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install ASDF
-        uses: asdf-vm/actions/setup@v1
-
-      - name: ASDF Plugin Add
-        run: |
-          asdf plugin add neovim https://github.com/richin13/asdf-neovim.git
-
-      - name: ASDF Install
-        uses: asdf-vm/actions/install@v1
+      - name: Install Neovim
+        uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: nightly # matches .tool-versions
 
       - name: Run Diagnostics Check
         run: |
@@ -120,7 +116,10 @@ jobs:
         # yamllint disable-line rule:line-length
         uses: codespell-project/actions-codespell@2391250ab05295bddd51e36a8c6295edb6343b0e
         with:
-          skip: docs
+          # tickets/ and builds/ are working notes, as in .typos.toml
+          skip: docs,tickets,builds,questions,steps
+          # `fo` is a key binding in KEYBINDINGS.md; `NEVERs` is a term in the agent instructions
+          ignore_words_list: fo,nevers
 
   brewfile-lint:
     name: 'Lint: Brewfile'
@@ -152,6 +151,34 @@ jobs:
 
       - name: Validate Taskfile
         run: task --list
+
+  guard-tests:
+    name: 'Test: Claude guards'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: go-task/setup-task@70f2430ad412f838533de8c0515c749ffb2b8bd3 # v1
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - name: Install guard tools
+        run: |
+          # The lint approval fixture restricts PATH to its stubs and /usr/bin:/bin.
+          if ! test -x /usr/bin/python3.14; then
+            sudo ln -s "$(command -v python3.14)" /usr/bin/python3.14
+          fi
+          version=$(awk '$1 == "shfmt" {print $2}' .tool-versions)
+          GOBIN="$RUNNER_TEMP" go install "mvdan.cc/sh/v3/cmd/shfmt@v${version}"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Run guard tests
+        run: |
+          python3 -c 'import sys; assert sys.version_info >= (3, 14)'
+          /usr/bin/python3.14 --version
+          shfmt --version
+          jq --version
+          task ci:hooks
 
   installation-test:
     name: 'Test: Installation Scripts'

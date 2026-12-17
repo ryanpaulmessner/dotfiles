@@ -148,7 +148,6 @@ cask "ollama-app"
 cask "pluginval"
 cask "raycast"
 cask "supercollider"
-cask "wezterm"
 mas "Balatro", id: 6502451661
 mas "GarageBand", id: 682658836
 mas "Howler Timer", id: 428846772
