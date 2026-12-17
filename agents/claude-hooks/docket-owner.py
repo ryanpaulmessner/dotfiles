@@ -239,6 +239,16 @@ def message_data(command):
     def raw(node):
         return source[node['Pos']['Offset']:node['End']['Offset']].decode()
 
+    def operator(node, operand):
+        # Older shfmt versions emit internal token numbers. Read the spelling
+        # between the byte offsets instead of depending on their numbering.
+        op = node['Op']
+        if type(op) is int:
+            start = node['OpPos']['Offset']
+            end = node[operand]['Pos']['Offset']
+            return source[start:end].strip().decode()
+        return op
+
     def request_data(node):
         if node.get('Type') != 'CallExpr':
             return node
@@ -266,7 +276,7 @@ def message_data(command):
     while pending:
         stmt, top_level = pending.pop()
         cmd = stmt.get('Cmd', {})
-        if cmd.get('Type') == 'BinaryCmd' and cmd.get('Op') in ('&&', '||', '|'):
+        if cmd.get('Type') == 'BinaryCmd' and operator(cmd, 'Y') in ('&&', '||', '|'):
             pending.extend(((cmd['X'], False), (cmd['Y'], False)))
             continue
         if cmd.get('Type') in ('Block', 'Subshell'):
@@ -286,7 +296,8 @@ def message_data(command):
         if not top_level or words != ['cat']:
             continue
         redirs = stmt.get('Redirs', [])
-        if len(redirs) != 2 or redirs[0]['Op'] not in ('>', '>>') or redirs[1]['Op'] != '<<':
+        if (len(redirs) != 2 or operator(redirs[0], 'Word') not in ('>', '>>')
+                or operator(redirs[1], 'Word') != '<<'):
             continue
         output, doc = redirs
         if not re.fullmatch(r"'\w+'", raw(doc['Word'])):
@@ -462,9 +473,17 @@ def json_lookups(tree):
                         yield call
 
 
+def canonical_tmp(path):
+    # macOS resolves /tmp to /private/tmp. Do not follow any link below it.
+    if path.is_relative_to('/tmp'):
+        return Path('/tmp').resolve() / path.relative_to('/tmp')
+    return path
+
+
 def scratch_root(path):
     uid = os.getuid()
-    base = Path('/tmp') / f'claude-{uid}' / 's'
+    base = canonical_tmp(Path('/tmp')) / f'claude-{uid}' / 's'
+    path = canonical_tmp(path)
     if not path.is_relative_to(base):
         return None
     parts = path.relative_to(base).parts
@@ -528,7 +547,7 @@ def script_destinations(source, cwd, piped, scratch_cd):
         for path in paths:
             if not path or (not scratch_cd and not Path(path).is_absolute()):
                 raise UnknownDestination
-            candidate = cwd / path if cwd else Path(path)
+            candidate = canonical_tmp(cwd / path if cwd else Path(path))
             resolved = Path(os.path.realpath(candidate, strict=os.path.ALLOW_MISSING))
             if not candidate.is_relative_to(root) or not resolved.is_relative_to(root.resolve(strict=True)):
                 raise UnknownDestination
@@ -832,7 +851,7 @@ def check(command, cwd, original=None):
             if words:
                 piped = token == '|' and read_pipe(words)
                 scratch_cd = (token == '&&' and len(words) == 2 and words[0] == 'cd'
-                              and cwd is not None and Path(words[1]) == cwd)
+                              and cwd is not None and canonical_tmp(Path(words[1])) == cwd)
             words = []
             if char == ')' and stack:
                 cwd, words = stack.pop()

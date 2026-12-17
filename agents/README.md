@@ -7,7 +7,25 @@ Files that steer coding agents and live outside `~/.config`. `task dot:symlink` 
 | `dev-root/AGENTS.md` | `~/dev/AGENTS.md` | Shared instructions for every repo under `~/dev`. `CLAUDE.md`, `GEMINI.md` and `.cursorrules` there are links to it. |
 | `claude-hooks/` | `~/.claude/hooks` | Claude Code's global safety hooks. Their tests are in the skills repo (`pi/house-guard/test.ts`). |
 
-Edit the files here; the linked paths show the same content.
+Edit the files here. The linked paths show the same content.
+
+## Keep local Claude hooks
+
+If `~/.claude/hooks` is a real directory, keep it in place. Back up the current user settings and local
+hooks before registration. From the main checkout, create a separate link only if that name is unused.
+
+```sh
+ln -s "$PWD/agents/claude-hooks" "$HOME/.claude/docket-hooks"
+task claude:hooks
+agents/claude-hooks/hook-python.sh scripts/claude-hooks.py --check
+```
+
+The registrar keeps the local commands and adds two Bash guards, one file guard and two Stop hooks under
+the separate link. Check both sets of commands before restarting Claude Code. Restoring the saved settings
+undoes registration. Keep the link until all sessions using those settings have ended.
+
+Pi loads a single hook directory. Its default stays unchanged. Setting `HOUSE_GUARD_HOOKS_DIR` for a
+test selects the test directory alone. Review coverage of local policies before changing that default.
 
 ## Merge approval (off by default)
 

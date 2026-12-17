@@ -61,7 +61,8 @@ fi
 # Root AGENTS.md says rm is aliased to trash in the human shell. In agent shells, block bare rm so deletes
 # are explicit and reviewable. /usr/bin/rm remains possible when the user really asked for removal.
 # Parse from the hook directory so mise/asdf finds the pinned shfmt even outside this repo.
-if ! reason="$(
+# Bash 3.2 misparses backticks in a here-document nested inside $(...).
+check_shell_command() {
   "$python" -I - "$0" 3<<<"$input" 2>&1 <<'PY'
 import json
 import os
@@ -375,7 +376,8 @@ except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, T
         sys.exit(step_refusal)
     sys.exit('could not parse shell command for removal checks.')
 PY
-)"; then
+}
+if ! reason="$(check_shell_command)"; then
   block "${reason:-could not check shell command for removal.}"
 fi
 

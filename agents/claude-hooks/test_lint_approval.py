@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -22,12 +23,20 @@ class Approval(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.base = Path(folder.name)
+        self.base = Path(folder.name).resolve()
+        # Keep the real docket off PATH while exposing Homebrew-only tools.
+        tools = self.base / 'tools'
+        tools.mkdir()
+        for name in ('bash', 'jq', 'python3.14', 'python3'):
+            executable = shutil.which(name)
+            if executable:
+                (tools / name).symlink_to(executable)
+        self.tools_path = f'{tools}:/usr/bin:/bin'
         self.repo = self.base / 'docket'
         self.repo.mkdir()
         self.env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
         self.env.update(HOME=str(self.base), GIT_CONFIG_NOSYSTEM='1',
-                        PATH=f'{self.base}:/usr/bin:/bin')
+                        PATH=self.tools_path)
         self.git('init', '-q')
         self.stage('docket.toml', 'prefix = "docket"')
         self.stage('Cargo.toml', ROOT)
@@ -73,7 +82,7 @@ else:
     print(json.dumps(q))
 ''' % (str(self.repo), question))
         stub.chmod(0o755)
-        self.env['PATH'] = f'{stub.parent}:/usr/bin:/bin'
+        self.env['PATH'] = f'{stub.parent}:{self.tools_path}'
 
     def fingerprint(self):
         message = self.hook(2)
@@ -423,7 +432,7 @@ profile.release.overflow-checks=true # same settings
         program = self.repo / 'docket'
         program.write_text('#!/bin/sh\ntouch ran\n')
         program.chmod(0o755)
-        self.env['PATH'] = f'{self.repo}:/usr/bin:/bin'
+        self.env['PATH'] = f'{self.repo}:{self.tools_path}'
         self.assertIn('installed docket', self.hook(2))
         self.assertFalse((self.repo / 'ran').exists())
         self.stage('clippy.toml', 'invalid')

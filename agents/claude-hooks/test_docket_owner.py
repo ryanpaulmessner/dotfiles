@@ -2,11 +2,13 @@
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 HOOK = Path(__file__).resolve().with_name('block-dangerous-shell.sh')
 GO = 'docket go demo-1 --owner'
@@ -514,6 +516,33 @@ docket update demo --body "$(cat {pad}/role-ticket.md)"''', 0)
         self.check(f'cat > builds/demo/message-r2.md {doc}\ntouch steps/s')
         self.check(f'cat > "$(docket doc path pr demo)" {doc}', refusal='BLOCKED:')
         self.check('cat > out <<EOF\n$(touch steps/s)\nEOF')
+
+    def test_operator_encodings(self):
+        # Replay the same parsed tree with string and numeric operators.
+        mask = runpy.run_path(str(HOOK.with_name('docket-owner.py')))['message_data']
+        for command, operators, masked in (
+            ("echo café && docket note demo '`touch steps/x`' | cat", ('&&', '|'), True),
+            ("false || docket note demo '`touch steps/x`'", ('||',), True),
+            ("cat >> out <<'EOF'\n`touch steps/x`\nEOF", ('>>', '<<'), True),
+            ("cat > out <<EOF\n`touch steps/x`\nEOF", ('>', '<<'), False),
+        ):
+            source = command.encode()
+            tree = json.loads(subprocess.check_output(['shfmt', '--to-json'], input=source))
+            for numeric in (False, True):
+                def encode(node):
+                    if 'Op' in node:
+                        pos = node['OpPos']['Offset']
+                        spelling = next(op for op in operators if source.startswith(op.encode(), pos))
+                        node['Op'] = 999 if numeric else spelling
+                    return node
+
+                fixture = json.loads(json.dumps(tree), object_hook=encode)
+                with self.subTest(command=command, numeric=numeric), \
+                        patch.object(subprocess, 'check_output', return_value=json.dumps(fixture)):
+                    self.assertEqual('touch steps/x' not in mask(command), masked)
+
+    def test_system_bash_parses_hook(self):
+        subprocess.run(['/bin/bash', '-n', HOOK], check=True)
 
     def test_chained_message_data(self):
         body = '''## For you
