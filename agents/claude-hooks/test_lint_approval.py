@@ -19,6 +19,101 @@ MEMBER = '[lints]\nworkspace = true\n'
 GATE_SCRIPTS = ['scripts/gate.sh', 'scripts/lint_floor.py', 'scripts/guard-text.sh', 'scripts/guard_text.py']
 
 
+class WorkEmail(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name).resolve()
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith(('GIT_', 'XDG_'))}
+        self.env.update(HOME=str(self.home), GIT_CONFIG_NOSYSTEM='1')
+        for name in ('CONFIG_HOME', 'DATA_HOME', 'CACHE_HOME', 'STATE_HOME', 'RUNTIME_DIR'):
+            self.env['XDG_' + name] = str(self.home / name)
+
+        dotfiles = self.home / 'dotfiles'
+        hooks = dotfiles / 'agents' / HOOK.parent.name
+        hooks.mkdir(parents=True)
+        for name in (HOOK.name, 'hook-python.sh', 'lint-approval.py'):
+            shutil.copy2(HOOK.with_name(name), hooks)
+        self.hook = self.home / 'hooks'
+        self.hook.symlink_to(hooks)
+        self.config = dotfiles / 'gitconfig'
+        self.config.write_text('[user]\nemail = work@example.org\n')
+        self.repo = self.home / 'dev/work/project'
+        self.repo.mkdir(parents=True)
+        self.git('init', '-q')
+
+    def git(self, *args):
+        subprocess.run(['git', *args], cwd=self.repo, env=self.env, check=True)
+
+    def check_commit(self, code, command='git commit', cwd=None, reason=None):
+        payload = {'cwd': str(cwd or self.repo), 'tool_input': {'command': command}}
+        result = subprocess.run([self.hook / HOOK.name], cwd=self.home, env=self.env,
+                                input=json.dumps(payload), text=True, capture_output=True)
+        self.assertEqual(result.stdout, '')
+        self.assertNotIn('@', result.stderr)
+        self.assertEqual(result.returncode, code, result.stderr)
+        if reason:
+            self.assertIn(reason, result.stderr)
+        elif code == 2:
+            self.assertIn('user.email', result.stderr)
+            self.assertIn('dotfiles', result.stderr)
+            self.assertIn('gitconfig', result.stderr)
+
+    def test_missing_work_email(self):
+        self.check_commit(2)
+        self.git('config', 'user.email', '')
+        self.check_commit(2)
+
+    def test_work_requires_dotfiles_email(self):
+        (self.home / '.gitconfig').symlink_to(self.config)
+        self.check_commit(0)
+        self.git('config', 'user.email', 'personal@example.org')
+        self.check_commit(2)
+        self.git('config', 'user.email', 'work@example.org')
+        self.check_commit(0)
+        self.config.write_text('[user]\nemail =\n')
+        self.check_commit(2)
+        self.config.unlink()
+        self.check_commit(2)
+
+    def test_linked_worktree_uses_main_checkout(self):
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=work@example.org',
+                 'commit', '--allow-empty', '-qm', 'base')
+        self.git('config', 'user.email', 'personal@example.org')
+        self.git('worktree', 'add', '-q', '--detach', self.home / 'linked')
+        for cmd in ('cd linked && git commit', 'git -C linked commit', 'git -C dev/work/project commit'):
+            with self.subTest(cmd=cmd):
+                self.check_commit(2, cmd, self.home)
+        self.git('config', 'extensions.worktreeConfig', 'true')
+        self.git('-C', self.home / 'linked', 'config', '--worktree', 'user.email', 'work@example.org')
+        self.check_commit(0, cwd=self.home / 'linked')
+        self.check_commit(2)
+
+    def test_personal_target_is_exempt(self):
+        personal = self.home / 'dev/workshop'
+        self.git('init', '-q', personal)
+        self.git('-C', personal, 'config', 'user.email', 'personal@example.org')
+        self.check_commit(0, 'git -C ../../workshop commit')
+        self.check_commit(0, 'cd ../../workshop && git commit')
+        self.check_commit(2, 'git -C ../work/project commit', personal)
+
+    def test_last_email_override_applies_to_one_commit(self):
+        good = '-c user.email=work@example.org'
+        bad = '-c User.Email=personal@example.org'
+        self.git('config', 'user.email', 'work@example.org')
+        for flags in (bad, f'{good} {bad}', '-c user.email='):
+            with self.subTest(flags=flags):
+                self.check_commit(2, f'git {flags} commit')
+        self.git('config', 'user.email', 'personal@example.org')
+        self.check_commit(0, f'git {bad} -C . {good} commit')
+        self.check_commit(2, f'git {good} commit && git commit')
+
+    def test_matching_email_still_checks_staged_content(self):
+        (self.repo / 'example').write_text('api_key = ' + 'x' * 20)
+        self.git('add', 'example')
+        self.check_commit(2, 'git -c user.email=work@example.org commit', reason='obvious secret assignment')
+
+
 class Approval(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

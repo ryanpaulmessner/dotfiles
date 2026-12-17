@@ -210,6 +210,24 @@ def replaces_index(args):
     return replace
 
 
+def check_work_email(main, target, email_override):
+    if not main.is_relative_to((Path.home() / 'dev/work').resolve()):
+        return
+    config = Path(__file__).resolve().parents[2] / 'gitconfig'
+    try:
+        expected = git(target, 'config', '--file', config, '--no-includes', '--get', 'user.email')
+        if email_override is None:
+            actual = git(target, 'config', '--get', 'user.email').removesuffix(b'\n')
+        else:
+            actual = os.fsencode(email_override)
+        if expected.strip() and actual == expected.removesuffix(b'\n'):
+            return
+    except (OSError, subprocess.SubprocessError):
+        pass
+    sys.exit('Work email is missing, mismatched or unreadable. Check user.email in the dotfiles '
+             'gitconfig and remove or correct any override in the target checkout or command.')
+
+
 def is_docket(main, cwd):
     # Identify linked worktrees by the main checkout and renamed clones by their
     # committed prefix. A staged deletion or edit must not switch off the guard.
@@ -276,14 +294,20 @@ def check(command, cwd):
             continue
         target = current
         directory = env.get('GIT_DIR')
+        email_override = None
         args = iter(words[i + 1:])
         for arg in args:
             if arg.startswith('-C'):
                 target = resolve(target, arg[2:] or next(args))
-            elif arg in ('-c', '--work-tree', '--namespace', '--config-env'):
+            elif arg.startswith('-c'):
+                config_override = True
+                key, _, value = (arg[2:] or next(args)).partition('=')
+                if key.lower() == 'user.email':
+                    email_override = value
+            elif arg in ('--work-tree', '--namespace', '--config-env'):
                 config_override = True
                 next(args)
-            elif arg.startswith(('-c', '--config-env=', '--work-tree=')):
+            elif arg.startswith(('--config-env=', '--work-tree=')):
                 config_override = True
             elif arg == '--git-dir':
                 directory = next(args)
@@ -325,6 +349,7 @@ def check(command, cwd):
         except (OSError, subprocess.CalledProcessError):
             sys.exit("The commit's target directory could not be determined from the command. "
                      'Run the commit as a separate command with a literal path.')
+        check_work_email(main, target, email_override)
         if not is_docket(main, target):
             continue
         if changed or index_override:

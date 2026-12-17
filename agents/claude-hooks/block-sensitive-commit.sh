@@ -11,7 +11,7 @@ cwd="$(printf '%s' "$input" | jq -r '.cwd // ""')"
 
 if [[ $command == *git*commit* ]]; then
   if ! reason="$("$python" -I "$(dirname "$0")/lint-approval.py" <<<"$input" 2>&1)"; then
-    printf 'BLOCKED: %s\n' "${reason:-could not check lint approval.}" >&2
+    printf 'BLOCKED: %s\n' "${reason:-could not check work email and lint approval.}" >&2
     exit 2
   fi
 fi
