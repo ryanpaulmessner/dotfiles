@@ -2,7 +2,7 @@
 id: dot-19j
 title: "Check author and committer addresses on work commits"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: dot-ebo
 labels: []
 created: 2026-12-17
-closed: null
-close_reason: null
+closed: 2026-12-17
+close_reason: "Merged in pull request 7 with all 11 checks passing. Agent commits in work repositories are refused when the author or committer address is wrong, empty or unverifiable. Commits made by cherry-pick or rebase are not covered."
 ---
 
 ## For you
