@@ -65,8 +65,11 @@ esac
         self.env['PR_URL'] = URL
         gh.write_text('''#!/bin/sh
 echo "gh $*" >> "$HOME/lookups"
-[ "$*" = "repo view --json url" ] || exit 1
-echo '{"url":"https://github.com/example/local"}'
+case "$*" in
+  "repo view --json url") echo '{"url":"https://github.com/example/local"}' ;;
+  "pr view $PR_URL --json baseRefName") echo '{"baseRefName":"'"$BASE"'"}' ;;
+  *) exit 1 ;;
+esac
 ''')
         gh.chmod(0o755)
         self.local = self.checkout('local', 'https://github.com/example/local.git')
@@ -330,6 +333,69 @@ echo '{"url":"https://github.com/example/local"}'
     def test_disabled(self):
         self.switch.unlink()
         self.check(f'gh pr merge {URL}', 0)
+
+
+class LinkedMerge(unittest.TestCase):
+    """Merges into a checkout that a ticket folder links to, with the approval switch on and off."""
+    check = MergeApproval.check
+    approve = MergeApproval.approve
+    configure = MergeApproval.configure
+    checkout = MergeApproval.checkout
+
+    def setUp(self):
+        MergeApproval.setUp(self)
+        self.env['BASE'] = 'develop'
+        tickets = self.home / 'tickets'
+        subprocess.run(['git', '-C', str(self.home), 'init', '-q', str(tickets)], env=self.env, check=True)
+        (tickets / 'docket.toml').write_text('code_repo = "../project"\nwork_branch = "develop"\n')
+        for args in (['add', 'docket.toml'], ['-c', 'user.name=Demo', '-c', 'user.email=demo@example.test',
+                                              '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'docket']):
+            subprocess.run(['git', '-C', str(tickets), *args], env=self.env, check=True, capture_output=True)
+        self.configure(self.local, self.project, tickets)
+
+    def without_switch(self):
+        self.switch.unlink()
+
+    def check(self, command, code, reason=''):
+        # The approval refusal's RUN_ALONE and APPROVAL text is checked in MergeApproval; linked refusals name the base.
+        result = subprocess.run([HOOK], cwd=self.local, text=True, capture_output=True, env=self.env,
+                                input=json.dumps({'cwd': str(self.local), 'tool_input': {'command': command}}))
+        self.assertEqual(result.returncode, code, result.stderr)
+        self.assertIn(reason, result.stderr)
+
+    def test_linked_merge_must_target_work_branch(self):
+        self.approve(self.project)
+        self.env['BASE'] = 'main'
+        self.check(f'{MERGE} {PIN}', 2, 'merges only into its work branch')
+        self.without_switch()
+        self.check(f'{MERGE} {PIN}', 2, 'merges only into its work branch')
+
+    def test_work_branch_merge_still_needs_approval(self):
+        self.check(f'{MERGE} {PIN}', 2, 'No approval on record')
+        self.approve(self.project)
+        self.check(f'{MERGE} {PIN}', 0)
+
+    def test_work_branch_merge_without_switch_skips_approval(self):
+        self.without_switch()
+        self.check(f'{MERGE} {PIN}', 0)
+
+    def test_unlinked_merge_without_pin_passes_without_switch(self):
+        # Some other checkout is linked, so the walker runs. This checkout is not, and needs no pin.
+        self.without_switch()
+        self.env['CHECKOUT'] = json.dumps(dict(reason='tracked', checkout=str(self.local)))
+        self.check(MERGE, 0)
+
+    def test_lookup_failure_refuses_when_linked(self):
+        self.without_switch()
+        self.env['CHECKOUT'] = json.dumps(dict(reason='unconfigured', checkout=None))
+        self.check(f'{MERGE} {PIN}', 2, 'No tracked checkout')
+
+    def test_unlinked_merge_without_switch_makes_no_lookup(self):
+        self.without_switch()
+        self.configure(self.local, self.project)
+        self.check(f'{MERGE} {PIN}', 0)
+        lookups = (self.home / 'lookups').read_text().splitlines() if (self.home / 'lookups').exists() else []
+        self.assertFalse([line for line in lookups if 'pull checkout' in line or line.startswith('gh ')], lookups)
 
 
 class CommitHookIsolation(unittest.TestCase):

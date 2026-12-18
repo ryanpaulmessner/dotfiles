@@ -2,6 +2,7 @@
 """Check literal gh pr merge commands without running any of the supplied shell text."""
 from datetime import date
 import json
+import link_guard
 import os
 from pathlib import Path
 import re
@@ -85,7 +86,7 @@ def require_approval(url, cwd, pin):
         refuse(f'Wrong head pin for {url}. Check the current head and retry with a fresh pin.')
 
 
-def target(args, cwd):
+def target(args, cwd, pin_required=True):
     repo = selector = pin = None
     words = iter(args)
     for word in words:
@@ -118,7 +119,7 @@ def target(args, cwd):
         else:
             selector = word
 
-    if not re.fullmatch('[0-9a-f]{40}', pin or ''):
+    if pin_required and not re.fullmatch('[0-9a-f]{40}', pin or ''):
         raise ValueError('Require --match-head-commit with the full 40-hex SHA.')
     match = re.fullmatch(PR, selector or '')
     if match:
@@ -142,7 +143,26 @@ def refuse(reason):
     sys.exit(f'{reason}\n{RUN_ALONE}\n{APPROVAL}')
 
 
-def checker(command, cwd):
+def base_check(url, checkout, cwd):
+    """A linked code repo merges only into its work branch. Approval is checked separately."""
+    try:
+        link = link_guard.code_link(checkout)
+    except link_guard.Refusal as error:
+        sys.exit(str(error))
+    if link is None:
+        return
+    try:
+        result = read_json(cwd, 'gh', 'pr', 'view', url, '--json', 'baseRefName')
+    except ValueError:
+        sys.exit(f'Could not read the base branch of {url}. Check gh pr view {url} and retry.')
+    if not isinstance(result, dict) or result.get('baseRefName') != link.work_branch:
+        sys.exit(link_guard.LINKED_BASE)
+
+
+def checker(command, cwd, enforce=True):
+    # Without the approval switch, only a linked checkout needs this walker (it still checks the base).
+    if not enforce and not link_guard.links_possible():
+        return None
     # The shared shfmt walker supplies executable words, with NUL for expansions.
     ambiguous = bool(re.search(r'\b(?:GH_REPO|GH_HOST|GIT_DIR)=', command))
     leading_cd = re.match(r'''\s*cd\s+(?:"[^"]*"|'[^']*'|[^\s;&]+)\s*&&''', command)
@@ -183,7 +203,10 @@ def checker(command, cwd):
         if any('\0' in arg for arg in tail):
             refuse('Use literal merge arguments, not shell expansions.')
         try:
-            require_approval(*target(tail[:pos] + tail[pos+2:], cwd))
+            url, checkout, pin = target(tail[:pos] + tail[pos+2:], cwd, enforce)
+            base_check(url, checkout, cwd)
+            if enforce:
+                require_approval(url, checkout, pin)
         except ValueError as error:
             refuse(error)
 
