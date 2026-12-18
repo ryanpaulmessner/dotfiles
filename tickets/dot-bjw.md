@@ -2,7 +2,7 @@
 id: dot-bjw
 title: "Stale-hold hook: stop suggesting --waits-on owner for holds Ryan set"
 type: bug
-status: open
+status: in_progress
 priority: 2
 parent: null
 blocked_by: []

@@ -2,7 +2,7 @@
 id: dot-6ug
 title: "Make the Stop hook question tests pass when the Mac is busy"
 type: bug
-status: in_progress
+status: closed
 priority: 1
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-17
-closed: null
-close_reason: null
+closed: 2026-12-18
+close_reason: "Merged in PR #10: the Stop hook looks up cited questions in parallel within its 2 second total, so a busy checkout still counts."
 ---
 
 ## For you
