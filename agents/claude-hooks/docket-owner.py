@@ -28,10 +28,13 @@ def unique_object(pairs):
     return result
 
 
-# Minimum protections predating the query. A shorter inventory cannot grant access.
+# Built-in protections: the whole list when the query fails, and added to every live answer,
+# so an older docket's shorter inventory is accepted but cannot grant access.
 MINIMUM = {
-    'git_common': {'docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit', 'docket/migrated'},
-    'checkout': {'questions', 'steps'}, 'data': {'approvals'},
+    'git_common': {'docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit', 'docket/migrated',
+                   'docket/kept', 'docket/questions', 'docket/steps'},
+    'checkout': {'questions', 'steps'},
+    'data': {'approvals', 'signed-approval', 'pulls', 'remote', 'requests.json', 'sent-back'},
     'owner_flags': {'--owner', '--ryan'}, 'owner_commands': {'build-limit'},
     'owner_ui_send': {'answer', 'go', 'ungo'},
 }
@@ -78,9 +81,7 @@ def read_inventory():
                 not isinstance(v, str) or not re.fullmatch(pattern, v) or {'.', '..'} & set(v.split('/'))
                 for v in values):
             raise QueryFailure
-        if not minimum.issubset(values):
-            raise QueryFailure
-        result[key] = set(values)
+        result[key] = set(values) | minimum
     return result
 
 

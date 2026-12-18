@@ -1,0 +1,38 @@
+# Loop: dot-vu4
+
+- Build name: dotfiles-fallback
+- Tickets: dot-vu4
+- Worktree: ~/dev/dotfiles-fallback
+- Branch: fix/dot-vu4-guard-fallback
+- Base SHA: a89237c27793f1c8417608f82f68846a6ef2e449
+- Coordinator: t2j8
+- Harness: pi
+- Model: google-ai-ultra/gemini-4-neon
+- Brief: ~/dev/dotfiles/builds/dot-vu4/brief.md
+- Report: ~/dev/dotfiles/builds/dot-vu4/report-r2.md
+- Fix rounds: 1
+- Model policy: default
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Usage limit: dot-vu4 t2rk google-ai-ultra/gemini-4-neon: Error: 429 You've reached your monthly Google AI Ultra allowance in third-party apps. Switch to a Gemini API key (https://aistudio.google.com/apikey) or wait for it to reset. Learn more: https://ai.dev/connect
+- Fallback attempt: t2rk turn 1
+- Restart: 2026-12-18T17:20:28Z previous terminal t2rk, reason startup failed
+- Restart model: openai-codex/gpt-6.3-astra
+- Restart terminal: t2rp
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Usage limit: dot-vu4 t2rp openai-codex/gpt-6.3-astra: Error: Codex error: The usage limit has been reached
+- Fallback attempt: t2rp turn 1
+- Restart: 2026-12-18T17:21:16Z previous terminal t2rp, reason startup failed
+- Restart model: anthropic/claude-opus-5-5
+- Restart terminal: t2rs
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Terminal: t2rs
+- Switch model: anthropic/claude-opus-5-5
+- Recovery: gemini-4-neon and gpt-6.3-astra hit usage limits at start; restarted on opus (in-place switch blocked by sk-0l2)
+- Reviewed: ~/dev/dotfiles/builds/dot-vu4/report-r2.md at 2026-12-18T17:53:56Z

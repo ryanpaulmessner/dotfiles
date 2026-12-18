@@ -152,6 +152,16 @@ echo '{"url":"https://github.com/example/local"}'
                 self.output.write_text(json.dumps(dict(record, head=MOVED)))
                 self.check(f'{MERGE} {PIN}', 2, 'Wrong head pin')
 
+    def test_signed_receipt_verdict(self):
+        # docket-vbl: a v2 (signed) receipt yields the same six-key version 1 verdict.
+        # Copied from docket's paired_v2_receipt_keeps_exact_six_key_v1_verdict_and_survives_unpair.
+        signed = dict(APPROVED, approved_at='2026-12-17T14:32:00Z')
+        self.output.write_text(json.dumps(signed))
+        self.check(f'{MERGE} {PIN}', 0)
+        self.check(f'{MERGE} --match-head-commit {MOVED}', 2, 'Wrong head pin')
+        self.output.write_text(json.dumps(dict(signed, head=MOVED)))
+        self.check(f'{MERGE} {PIN}', 2, 'Wrong head pin')
+
     def test_invalid_approved_at(self):
         for value in (123, True, '', 'yesterday', '2026-12-17', '2026-12-17T02:23:59',
                       '2026-12-17 02:23:59Z', '2026-12-17T02:23Z', '2026-12-17T02:23:59+0000',

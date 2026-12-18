@@ -47,9 +47,9 @@ class FileWrite(unittest.TestCase):
 
     def test_fallback_allows_ordinary_and_inventory_only_writes(self):
         env = dict(self.env, FAILURE='old')
-        for path in ('README.md', '~/.local/share/docket/pulls/a'):
+        for path in ('README.md', '~/.local/share/docket/future/a'):
             self.check('Write', 0, file_path=path, env=env)
-        self.check('Write', 2, file_path='~/.local/share/docket/pulls/a')
+        self.check('Write', 2, file_path='~/.local/share/docket/future/a')
 
     def test_fallback_protects_builtin_records(self):
         env = dict(self.env, FAILURE='old')
