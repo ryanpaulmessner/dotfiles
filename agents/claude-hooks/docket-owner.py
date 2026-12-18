@@ -30,8 +30,10 @@ def unique_object(pairs):
 
 # Minimum protections predating the query. A shorter inventory cannot grant access.
 MINIMUM = {
-    'git_common': {'docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit', 'docket/migrated'},
-    'checkout': {'questions', 'steps'}, 'data': {'approvals'},
+    'git_common': {'docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit', 'docket/migrated',
+                   'docket/kept', 'docket/questions', 'docket/steps'},
+    'checkout': {'questions', 'steps'},
+    'data': {'approvals', 'signed-approval', 'pulls', 'remote', 'requests.json', 'sent-back'},
     'owner_flags': {'--owner', '--ryan'}, 'owner_commands': {'build-limit'},
     'owner_ui_send': {'answer', 'go', 'ungo'},
 }

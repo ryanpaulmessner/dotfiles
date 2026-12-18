@@ -15,9 +15,9 @@ GO = 'docket go demo-1 --owner'
 def stub_paths(home, env):
     env.update(PATH=f'{home}:{env["PATH"]}', FACTS=json.dumps(dict(
         git_common=['docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit',
-                    'docket/migrated', 'docket/kept', 'docket/future'],
+                    'docket/migrated', 'docket/kept', 'docket/questions', 'docket/steps', 'docket/future'],
         checkout=['questions', 'steps', 'decisions'],
-        data=['approvals', 'pulls', 'remote', 'requests.json', 'sent-back', 'future'],
+        data=['approvals', 'pulls', 'remote', 'requests.json', 'sent-back', 'signed-approval', 'future'],
         config=str(Path(env.get('XDG_CONFIG_HOME', home / '.config')) / 'docket/config.toml'), data_root='DATA_ROOT',
         owner_flags=['--owner', '--ryan', '--principal'], owner_commands=['build-limit', 'future act'],
         owner_ui_send=['answer', 'go', 'ungo', 'confirm'])))
@@ -127,9 +127,20 @@ class DocketOwner(unittest.TestCase):
     def test_fallback_shell_writes(self):
         env = dict(self.env, FAILURE='old')
         self.check('touch .git/docket/hold/ticket', env=env)
-        self.check('touch ~/.local/share/docket/pulls/a', 0, env=env)
+        self.check('touch ~/.local/share/docket/future/a', 0, env=env)
         self.check('touch .git/docket/hold/ticket', 0, self.other, env=env)
         self.check('touch .git/docket/approvals/a', env=env, refusal='Do not ask for approval.')
+
+    def test_fallback_covers_live_records(self):
+        # Entries docket 0.1.0 reports beyond the original built-in list.
+        env = dict(self.env, FAILURE='old')
+        for name in ('signed-approval', 'pulls', 'remote', 'requests.json', 'sent-back'):
+            self.check(f'touch ~/.local/share/docket/{name}', env=env)
+            self.check(f'touch ~/.local/share/docket/{name}/a', cwd=self.other, env=env)
+        for name in ('kept', 'questions', 'steps'):
+            self.check(f'touch .git/docket/{name}', env=env)
+            self.check(f'touch {self.repo}/.git/docket/{name}/a', cwd=self.link, env=env)
+        self.check('touch README.md', 0, env=env)
 
     def test_fallback_docket_operands(self):
         env = dict(self.env, FAILURE='old')
