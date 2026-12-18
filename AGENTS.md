@@ -175,7 +175,8 @@ work to the repo queue when an initiative coordinator exits. `go-state.py` reads
 The checks cover:
 
 - `docket stalled --json` tickets marked `stalled`: launch a build, record a hold with a reason, or file the pending question or owner step.
-- `stale_holds` from `$HOME/.claude/skills/dispatch/scripts/go-state.py`: do it yourself, check the fact directly, or file an owner step and re-hold with `--waits-on owner`.
+- `stale_holds` from `$HOME/.claude/skills/dispatch/scripts/go-state.py`: do it yourself, check the fact directly,
+  or release the hold. Leave a hold that records the owner's own answer. Never file an owner step only to pass on information.
 - `unreported` from the same script: read the report and review the build.
 
 The global coordinator notifies the owner when findings change across fallback repos routed to it by

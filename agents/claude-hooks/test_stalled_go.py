@@ -70,9 +70,13 @@ esac''')
         self.assertTrue(out)
         response = json.loads(out)
         self.assertEqual(response['decision'], 'block')
+        reason = response['reason'].lower()
         for text in ('demo-2', '95 minutes', 'waiting for logs', 'do it yourself',
-                     'check the fact directly', 'owner step', '--waits-on owner'):
-            self.assertIn(text, response['reason'].lower())
+                     'check the fact directly', 'release the hold', "owner's own answer",
+                     'only to pass on information'):
+            self.assertIn(text, reason)
+        # A parked ticket must not turn into an informational step on the owner's board.
+        self.assertNotIn('--waits-on owner', reason)
         self.assertEqual(self.stop(stop_hook_active=True), ('', ''))
 
     def test_unreported(self):
