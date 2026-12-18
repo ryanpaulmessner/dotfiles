@@ -56,7 +56,7 @@ from the installed dispatch skill, and `task doctor` checks it.
 
 ## Checks
 
-- `task ci:run`: commit-msg checks (format, lint, parallel guard subset, hook registration and Omarchy backup tests).
+- `task ci:run`: commit-msg checks (format, lint, parallel guard subset, hook registration, Omarchy backup and recheck service tests).
 - `task ci:push`: full pre-push checks, including `task ci:hooks` and `task dot:leaks`. GitHub CI runs only by hand.
 - `task ci:editorconfig:lint`: standalone, not part of pre-push. Existing files fail this check.
 - `task ci:hooks`: discover all tests in `agents/claude-hooks` and print skip reasons. Requires shfmt and jq.
@@ -66,7 +66,8 @@ from the installed dispatch skill, and `task doctor` checks it.
 - Leave zsh files unformatted, including `zshrc` and `zinitrc`. Even `shfmt -ln zsh` changes the widget key
   `${widgets[complete-word]}` to `${widgets[complete - word]}` in `scripts/profile-completion.zsh`.
 - `task dot:leaks`: gitleaks over full history with `.gitleaks.toml`; `.gitleaksignore` is the history baseline.
-- `task doctor`: prerequisites, symlinks, and that lefthook owns the git hooks.
+- `task doctor`: prerequisites, symlinks, that lefthook owns the git hooks, and that the dispatch recheck service
+  runs once `task dot:dispatch-recheck-enable` installed it (`services/dispatch-recheck/`).
 
 ## Agent hooks
 

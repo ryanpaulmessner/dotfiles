@@ -1,0 +1,16 @@
+{
+  "base": "6cba8361cd44b608eac91d96552a7c45cdfa9018",
+  "tip": "8744a5c764a0f576724ea29c70a335a4d02ff07d",
+  "gates": [
+    {
+      "command": "task ci:hooks",
+      "exit": 0,
+      "time": "2026-12-17T02:36:28.854619+00:00"
+    },
+    {
+      "command": "task ci:run",
+      "exit": 0,
+      "time": "2026-12-17T02:36:59.131730+00:00"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 id: dot-bjw
 title: "Stale-hold hook: stop suggesting --waits-on owner for holds Ryan set"
 type: bug
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-17
-closed: null
-close_reason: null
+closed: 2026-12-18
+close_reason: "Merged in PR #11: the stale-hold reminder no longer tells coordinators to file owner steps for holds; which holds count as stale stays in the skills repo."
 ---
 
 ## For you
