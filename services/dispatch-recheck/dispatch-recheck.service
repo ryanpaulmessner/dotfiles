@@ -8,6 +8,8 @@ Type=simple
 Environment=PATH=%h/.cargo/bin:%h/.local/bin:/usr/local/bin:/usr/bin
 ExecStart=/usr/bin/python3 -I %h/.agents/skills/dispatch/scripts/recheck.py --all --watch --interval 900
 Restart=on-failure
+# Omarchy's user manager allows 2 s to stop; let a pass in progress finish.
+TimeoutStopSec=30
 
 [Install]
 WantedBy=default.target

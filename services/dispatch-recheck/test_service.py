@@ -46,6 +46,13 @@ class UnitFileTest(unittest.TestCase):
         self.assertIn('/usr/bin', path)
         self.assertFalse(any('mise' in entry for entry in path))
 
+    def test_unit_gives_a_pass_time_to_finish_on_stop(self):
+        # Omarchy's user manager allows 2 s to stop; recheck.py finishes a pass in progress first.
+        unit = configparser.ConfigParser(interpolation=None, strict=True)
+        unit.optionxform = str
+        unit.read_string(UNIT.read_text())
+        self.assertEqual('30', unit['Service']['TimeoutStopSec'])
+
     @unittest.skipUnless(shutil.which('systemd-analyze'), 'systemd-analyze not installed')
     def test_systemd_accepts_the_unit(self):
         with tempfile.TemporaryDirectory() as scratch:
