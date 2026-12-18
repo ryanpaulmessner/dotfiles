@@ -1,0 +1,11 @@
+[Unit]
+Description=Wake repo coordinators when held or waiting Go work clears
+ConditionPathIsDirectory=/usr/share/omarchy
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I %h/.agents/skills/dispatch/scripts/recheck.py --all --watch --interval 900
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
