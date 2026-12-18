@@ -92,7 +92,7 @@ class DocketOwner(unittest.TestCase):
             self.check('docket ready', 0, env=env)
 
     def test_answer_before_signed_approval(self):
-        # Docket before PR 352 reports neither signed approvals nor Git-stored questions and steps.
+        # An older docket's answer, without the newest built-in entries.
         facts = json.loads(self.env['FACTS'])
         facts['data'].remove('signed-approval')
         facts['git_common'] = [v for v in facts['git_common'] if v not in ('docket/questions', 'docket/steps')]
