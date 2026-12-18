@@ -2,7 +2,7 @@
 id: dot-n2g
 title: "Run the dispatch recheck watcher as a user service on both machines"
 type: feature
-status: in_progress
+status: open
 priority: 2
 parent: null
 blocked_by: []
@@ -39,3 +39,4 @@ Requested by the skills coordinator (t2j7) on 2026-12-18. Enable only after sk-z
 
 ## Notes
 - 2026-12-18 docket: Backlog: Created without an approved epic
+- 2026-12-18 user: Merged in PR 107 (3407c99); the service runs only after the owner enables it on each machine.
