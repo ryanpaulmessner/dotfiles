@@ -19,3 +19,4 @@
 - Note 2026-12-18: first turn refused: "Codex error: The usage limit has been reached". No work done; model question filed.
 - Note 2026-12-18: owner chose Haiku 5.5 on Pi (dot-q-ff430d4db25a7aaf); switched t147 to anthropic/claude-haiku-5-5 (Bifrost pinned) and resent the brief.
 - Note 2026-12-18: report 4426611 reviewed by coordinator (review.md); publishing.
+- Note 2026-12-18: publish gate ci:push failed once on test_roles.test_request_requires_live_chat (guard paths lookup under load ~23; gate-fail-1.log); passed 3/3 alone; republishing.
