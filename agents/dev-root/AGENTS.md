@@ -51,8 +51,9 @@ This makes sure you find the real problem so your fix can actually solve it.
 - `~/.zshrc`, `~/.gitconfig`, `~/.aliases` and `~/.config/<tool>` are symlinks into `~/dev/dotfiles` (pushed to GitHub). Secrets, key paths and machine-specific lines go in the untracked `~/.zshrc.local`, `~/.gitconfig.local` or `~/.aliases.local`.
 - Claude Code (`task claude:hooks` in dotfiles) and pi (house-guard) check Bash for bare `rm`, destructive Git commands,
   pushes without a matching named feature branch refspec, and commits with obvious secrets or local paths in the diff.
-  Only pi checks edit and write tools for docket owner records. If a hook blocks something legitimate, ask rather than
-  bypassing it casually.
+  Claude Code (`block-file-write.py` on Edit, Write and NotebookEdit), pi (house-guard) and agy builds started by
+  dispatch (`agy-hook.py`) check edit and write tools for docket owner records; an agy session started any other way
+  is unguarded. If a hook blocks something legitimate, ask rather than bypassing it casually.
 
 ## Suites (read the local doc for details)
 
