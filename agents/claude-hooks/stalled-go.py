@@ -149,7 +149,8 @@ def main():
                         'or file the question or owner step it awaits.')
     if holds:
         sections.append('Stale holds:\n' + '\n'.join(holds) +
-                        '\nDo it yourself, check the fact directly, or file an owner step and re-hold with --waits-on owner.')
+                        '\nDo it yourself, check the fact directly, or release the hold. Leave a hold that records '
+                        "the owner's own answer. Never file an owner step only to pass on information.")
     if reports:
         sections.append('Unreported builds:\n' + '\n'.join(reports) +
                         '\nRead each report and review the build.')
