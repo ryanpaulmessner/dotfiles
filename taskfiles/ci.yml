@@ -94,6 +94,10 @@ tasks:
       - test ! -d /usr/share/omarchy
     cmd: python3 -B -m unittest discover -s backup
 
+  dispatch-recheck:test:
+    desc: Run the dispatch recheck service tests with stubbed service managers
+    cmd: python3 -B -m unittest discover -s services/dispatch-recheck
+
   python:check:
     internal: true
     preconditions:
@@ -124,6 +128,12 @@ tasks:
     internal: true
     deps:
       - task: backup:test
+        silent: true
+
+      - task: dispatch-recheck:test
+        silent: true
+
+      - task: dispatch-recheck:test
         silent: true
 
       - task: claude-hooks:test

@@ -2,7 +2,7 @@
 id: dot-krt
 title: "Make the guard tests pass on macOS so the Mac can take upstream"
 type: bug
-status: in_progress
+status: closed
 priority: 1
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-17
-closed: null
-close_reason: null
+closed: 2026-12-17
+close_reason: "Merged in PR 104 (84ac2d8). Guards read numeric shfmt operators and treat /private/tmp as /tmp for the scratchpad; lint tests keep the runner's Python. ci:run and ci:hooks pass on macOS and Omarchy; live owner-guard tests pass."
 ---
 
 ## For you

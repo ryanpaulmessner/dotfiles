@@ -97,6 +97,10 @@ tasks:
           systemctl --user daemon-reload
           systemctl --user enable --now routine-backup.timer
 
+  dispatch-recheck-enable:
+    desc: Install and start the dispatch recheck watcher (systemd on Omarchy, launchd on macOS)
+    cmd: bash services/dispatch-recheck/service.sh install
+
   install:
     desc: Install dotfiles
     summary: |
