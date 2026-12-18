@@ -117,6 +117,11 @@ Also in this repo for Omarchy: a nightly, verified backup job with a guided firs
 ([backup/README.md](./backup/README.md)), and the guard hooks that Claude Code and pi agents run under
 ([agents/README.md](./agents/README.md)).
 
+On both platforms, `task dot:dispatch-recheck-enable` runs the dispatch skill's `recheck.py` watcher as a user
+service: systemd on Omarchy, launchd on macOS. It wakes a repo's coordinator when held or waiting work clears.
+Install the skills repo first; the task refuses without the script. `install` and `sync` never enable it, and
+`task doctor` warns until it is installed, then fails if it stops running.
+
 **Key Pattern:** Every platform uses a declarative package list for consistency:
 - macOS: `Brewfile` → `brew bundle` (via `task brew:sync`)
 - Omarchy: `taskfiles/pacman.yml` → `task pacman:sync`
