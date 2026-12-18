@@ -2,7 +2,7 @@
 id: dot-n2g
 title: "Run the dispatch recheck watcher as a user service on both machines"
 type: feature
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-18
-closed: null
-close_reason: null
+closed: 2026-12-18
+close_reason: "Desktop done and verified: PR 107 (3407c99) added the service, PR 108 (d88640e) gave the unit its own PATH after the live check found every docket call failing on a stale mise shim. Owner reinstalled; the running process PATH starts with ~/.cargo/bin, no errors since, and its first pass wrote a state lock per live-coordinator repo (dotfiles, docket, skills). Mac half handed to the work Mac skills and dotfiles coordinators by owner pick (dot-q-9f23e8d6481bf8f3, step dot-s-b48cda6bc0861107): the Mac forks lack recheck.py and upstream. Known: recheck.py is SIGKILLed on stop under Omarchy 2s timeout, reported to skills."
 ---
 
 ## For you
@@ -40,3 +40,4 @@ Requested by the skills coordinator (t2j7) on 2026-12-18. Enable only after sk-z
 ## Notes
 - 2026-12-18 docket: Backlog: Created without an approved epic
 - 2026-12-18 user: Merged in PR 107 (3407c99); the service runs only after the owner enables it on each machine.
+- 2026-12-18 user: PATH fix merged in PR 108 (d88640e); the installed unit still has the old PATH until the enable task reruns.
