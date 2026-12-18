@@ -81,16 +81,27 @@ class DocketOwner(unittest.TestCase):
         self.check('docket future act', 0)
 
     def test_missing_legacy_protections_use_minimum(self):
+        # A short answer is accepted and topped up with the built-in list.
         for command, key in (('touch .git/docket/go', 'git_common'), ('touch questions/a', 'checkout'),
                              ('docket unknown --owner', 'owner_flags'), ('docket ui send go', 'owner_ui_send'),
                              ('docket build-limit 3 --owner', 'owner_commands')):
             facts = json.loads(self.env['FACTS'])
             facts[key] = []
             env = dict(self.env, FACTS=json.dumps(facts))
-            if command.startswith('docket '):
-                self.check(command, env=env, refusal='task docket:install')
-            else:
-                self.check(command, env=env)
+            self.check(command, env=env)
+            self.check('docket ready', 0, env=env)
+
+    def test_answer_before_signed_approval(self):
+        # Docket before PR 352 reports neither signed approvals nor Git-stored questions and steps.
+        facts = json.loads(self.env['FACTS'])
+        facts['data'].remove('signed-approval')
+        facts['git_common'] = [v for v in facts['git_common'] if v not in ('docket/questions', 'docket/steps')]
+        env = dict(self.env, FACTS=json.dumps(facts))
+        self.check('docket ready', 0, env=env)
+        self.check('docket future act', 0, env=env)
+        self.check('touch ~/.local/share/docket/signed-approval/a', env=env)
+        self.check(f'touch {self.repo}/.git/docket/steps/a', cwd=self.link, env=env)
+        self.check('touch README.md', 0, env=env)
 
     def test_data_alias_and_custom_root(self):
         data = self.home / 'custom-data'
