@@ -1,0 +1,22 @@
+# Loop: dot-22c
+
+- Build name: dotfiles-linked-guards
+- Tickets: dot-22c
+- Worktree: ~/dev/dotfiles-linked-guards
+- Branch: feat/dot-22c-linked-guards
+- Base SHA: 210b7477788ff2cddb7d9b260edc7043dbacdd93
+- Coordinator: t2b
+- Model: openai-codex/gpt-6.3-astra
+- Brief: ~/dev/dotfiles/builds/dot-22c/brief.md
+- Report: ~/dev/dotfiles/builds/dot-22c/report.md
+- Fix rounds: 0
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t147
+- Startup: state=live status=None turn=0 screen=no-status
+- Startup: state=live status=idle turn=0 model=openai-codex/gpt-6.3-astra pin=on
+- Check launch: startup unconfirmed for t147: state=live status=idle turn=0 model=openai-codex/gpt-6.3-astra pin=on
+- Note 2026-12-18: first turn refused: "Codex error: The usage limit has been reached". No work done; model question filed.
+- Note 2026-12-18: owner chose Haiku 5.5 on Pi (dot-q-ff430d4db25a7aaf); switched t147 to anthropic/claude-haiku-5-5 (Bifrost pinned) and resent the brief.
+- Note 2026-12-18: report 4426611 reviewed by coordinator (review.md); publishing.
+- Note 2026-12-18: publish gate ci:push failed once on test_roles.test_request_requires_live_chat (guard paths lookup under load ~23; gate-fail-1.log); passed 3/3 alone; republishing.

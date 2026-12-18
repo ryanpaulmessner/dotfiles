@@ -122,6 +122,14 @@ The same walk blocks Claude plugin and marketplace changes but allows inspection
 The shell guard refuses `gh pr merge` from sessions labelled `scope=<epic id>` before checking approval.
 Scoped coordinators hand approved pull requests to the repo coordinator with a docket note.
 
+Linked code repos (`link_guard.py`). A listed Docket ticket folder whose committed `docket.toml` sets `code_repo`
+and `work_branch` links that code repo. In a linked checkout the guard refuses every direct `git push`, including
+force and delete forms, and refuses `gh pr merge` into any base other than the work branch. `closeout.py publish`
+from a linked ticket folder runs only from the repo coordinator (no scope label). Missing or unreadable config,
+folder `docket.toml` or link, and ambiguous matches refuse in any checkout a link could cover, and the refusal
+names the reason. A missing config file means no links. With readable config and no link, the rules above do not
+apply. The merge approval check still follows `require-merge-approval`; the owner enables it for linked repos.
+
 Wait for the owner to select **Approve** for the current head on docket's **Pull requests** screen. Never ask for
 merge approval. A changed or unrecorded head needs fresh approval. Get the full SHA with
 `gh pr view <number> --repo <owner/name> --json headRefOid`. Run

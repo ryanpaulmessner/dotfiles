@@ -72,6 +72,8 @@ import subprocess
 import sys
 
 hook_dir = Path(sys.argv[1]).resolve().parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(hook_dir))
 bare = 'bare rm is blocked; use /usr/bin/rm only for explicit, intentional throwaway deletes.'
 plugin_refusal = 'leave Claude plugin installs to the owner, with no sessions open'
 
@@ -247,6 +249,8 @@ def check(args, raw, shell, indirect=False):
         role_check(args, request_expansions and (indirect or any('\0' in step_words[w] for w in raw[1:])))
     if merge:
         merge(args, shell)
+    if link_check:
+        link_check(args, shell)
     name, *rest = args
     if name == 'rm':
         sys.exit(bare)
@@ -331,6 +335,7 @@ def parse(text, shell=True):
 
 
 merge = None
+link_check = None
 role_check = None
 request = request_expansions = False
 plugins = False
@@ -343,11 +348,12 @@ try:
     command = tool.get('command') or tool['cmd']
     plain = command.replace('\\\n', '').translate(str.maketrans('', '', "'\"\\"))
     # Literal words may be split across quotes. Computed subcommands also need inspection.
-    if (re.search(r'\bgh\b', plain) and ('merge' in plain or '$' in plain or '`' in plain)
-            and (Path.home() / '.config/docket/require-merge-approval').is_file()):
+    cwd = payload.get('cwd') or os.getcwd()
+    if re.search(r'\bgh\b', plain) and ('merge' in plain or '$' in plain or '`' in plain):
         import runpy
         approval = runpy.run_path(str(hook_dir / 'merge-approval.py'))
-        merge = approval['checker'](command, payload.get('cwd') or os.getcwd())
+        enforce = (Path.home() / '.config/docket/require-merge-approval').is_file()
+        merge = approval['checker'](command, cwd, enforce)
     plugins = bool(re.search(r'\bclaude\b', plain) and re.search(r'\bplugins?\b', plain))
     steps = '--machine' in plain and 'step' in plain and ('docket' in plain or 'ask.py' in plain)
     # Cheap candidate filter only. The walk distinguishes commands from quoted data.
@@ -361,7 +367,10 @@ try:
         sys.path.insert(0, str(hook_dir))
         import role_commands
         role_check = role_commands.checker(payload.get('cwd') or os.getcwd(), request)
-    if role_check or merge or plugins or steps or re.search(r'\brm\b', plain):
+    import link_guard
+    if re.search(r'\bpush\b|closeout', plain) and link_guard.links_possible():
+        link_check = link_guard.checker(cwd, command)
+    if role_check or merge or link_check or plugins or steps or re.search(r'\brm\b', plain):
         parse(command, shell=False)
     if refuse_step:
         sys.exit(step_refusal)
