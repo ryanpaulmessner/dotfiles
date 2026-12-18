@@ -33,6 +33,19 @@ class UnitFileTest(unittest.TestCase):
                          unit['Service']['ExecStart'])
         self.assertEqual('default.target', unit['Install']['WantedBy'])
 
+    def test_unit_sets_its_own_path(self):
+        # The session PATH can put a mise shim for docket first; the shim fails where no Rust
+        # version is active. The unit must find cargo's docket and hc without the session PATH.
+        unit = configparser.ConfigParser(interpolation=None, strict=True)
+        unit.optionxform = str
+        unit.read_string(UNIT.read_text())
+        name, _, value = unit['Service']['Environment'].partition('=')
+        self.assertEqual('PATH', name)
+        path = value.split(':')
+        self.assertEqual(['%h/.cargo/bin', '%h/.local/bin'], path[:2])
+        self.assertIn('/usr/bin', path)
+        self.assertFalse(any('mise' in entry for entry in path))
+
     @unittest.skipUnless(shutil.which('systemd-analyze'), 'systemd-analyze not installed')
     def test_systemd_accepts_the_unit(self):
         with tempfile.TemporaryDirectory() as scratch:
