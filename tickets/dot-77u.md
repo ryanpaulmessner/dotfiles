@@ -2,7 +2,7 @@
 id: dot-77u
 title: "Point chat questions to a listed project when the checkout isn't in Docket"
 type: bug
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-17
-closed: null
-close_reason: null
+closed: 2026-12-17
+close_reason: "Merged in pull request 9 after the full local checks passed. Agents in projects Docket does not list are told to file questions in a listed checkout. Not tried in a live session."
 ---
 
 ## For you
