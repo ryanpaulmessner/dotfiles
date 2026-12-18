@@ -317,5 +317,121 @@ class HcRm(unittest.TestCase):
                 self.assertEqual(run(command), 2)
 
 
+class PushCommands(unittest.TestCase):
+    FORM_REFUSAL = (
+        "agents may only push a named feature branch with its destination spelled out: "
+        "git push [-u] <remote> <branch>:<branch>."
+    )
+    SAME_REFUSAL = "push source and destination must be the same branch name."
+    MAIN_REFUSAL = "main and master are protected; push a feature branch and open a pull request."
+
+    def assertRefused(self, command, reason=None, env=None):
+        payload = json.dumps({"cwd": os.path.expanduser("~"), "tool_input": {"command": command}})
+        result = subprocess.run(["bash", HOOK], input=payload, env=env or HOOK_ENV,
+                                text=True, capture_output=True)
+        self.assertEqual(result.returncode, 2, f"{command!r}: {result.stderr}")
+        if reason is not None:
+            self.assertTrue(result.stderr.startswith(f"BLOCKED: {reason}"), f"{command!r}: {result.stderr}")
+
+    def test_message_text_is_data(self):
+        for command in [
+            "git commit -m 'mention git push origin main'",
+            'git commit -m "avoid git push --force origin feat/demo-1"',
+            'hc send t42 "avoid git push origin main:main"',
+            'docket note demo-1 "refused git push --force origin main"',
+        ]:
+            with self.subTest(command=command):
+                result = invoke(command)
+                self.assertEqual(result.returncode, 0, f"{command!r}: {result.stderr}")
+
+    def test_allowed_feature_branch_push(self):
+        for command in [
+            "git push origin feat/demo-1:feat/demo-1",
+            "git push -u origin feat/demo-1:feat/demo-1",
+            "git push --set-upstream origin feat/demo-1:feat/demo-1",
+            "git -C repo push origin feat/demo-1:feat/demo-1",
+        ]:
+            with self.subTest(command=command):
+                result = invoke(command)
+                self.assertEqual(result.returncode, 0, f"{command!r}: {result.stderr}")
+
+    def test_refused_push_forms(self):
+        for command in [
+            "git push",
+            "git push origin",
+            "git push origin feat/demo-1",
+            "git push -f origin feat/demo-1:feat/demo-1",
+            "git push --force origin feat/demo-1:feat/demo-1",
+            "git push --force-with-lease origin feat/demo-1:feat/demo-1",
+            "git push --all",
+            "git push --mirror origin",
+            "git push --tags origin",
+            "git push --delete origin feat/demo-1",
+            "git push origin :feat/demo-1",
+            "git push origin +feat/demo-1:feat/demo-1",
+            "git push origin demo-1:demo-1 demo-2:demo-2",
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command, self.FORM_REFUSAL)
+
+    def test_refused_same_branch_and_protected(self):
+        self.assertRefused("git push origin feat/a:feat/b", self.SAME_REFUSAL)
+        for branch in ("main", "master", "HEAD", "refs/heads/main", "refs/heads/master"):
+            with self.subTest(branch=branch):
+                self.assertRefused(f"git push origin {branch}:{branch}", self.MAIN_REFUSAL)
+
+    def test_refused_wrappers_and_chaining(self):
+        for command in [
+            "env git push origin main:main",
+            "nice -n 5 git push origin main:main",
+            "command git push origin main:main",
+            "timeout 5 git push origin main:main",
+            "/usr/bin/git push origin main:main",
+            'sh -c "git push origin main:main"',
+            'bash -c "git push origin main:main"',
+            'eval "git push origin main:main"',
+            "xargs git push origin main:main",
+            "true && git push origin main:main",
+            "true; git push origin main:main",
+            "echo ok | git push origin main:main",
+            "git -C /tmp/repo push origin main:main",
+            "git -C /tmp/repo push --force origin feat/demo-1:feat/demo-1",
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+
+    def test_refused_expansions_and_unparsable(self):
+        for command in [
+            "git push origin $branch:$branch",
+            'git push origin "$(echo a:a)"',
+            "git push origin feat/*:feat/*",
+            'git push origin "unterminated',
+            "$(echo git) push origin main:main",
+            "g=git; $g push origin main:main",
+        ]:
+            with self.subTest(command=command):
+                self.assertRefused(command)
+
+    def test_shfmt_missing_fallback(self):
+        with tempfile.TemporaryDirectory() as bin_dir:
+            for tool in ("bash", "dirname", "cat", "jq", "grep", "git"):
+                src = shutil.which(tool)
+                if src:
+                    os.symlink(src, os.path.join(bin_dir, tool))
+            # hook-python.sh needs python3.14 or python3
+            for tool in ("python3.14", "python3"):
+                src = shutil.which(tool)
+                if src:
+                    os.symlink(src, os.path.join(bin_dir, tool))
+            env = dict(HOOK_ENV, PATH=bin_dir)
+            self.assertRefused("git push origin main:main", self.MAIN_REFUSAL, env=env)
+            self.assertRefused("git push --force origin feat/demo-1:feat/demo-1", self.FORM_REFUSAL, env=env)
+            self.assertRefused("git commit -m 'mention git push origin main'", self.FORM_REFUSAL, env=env)
+            payload = json.dumps({"cwd": os.path.expanduser("~"),
+                                  "tool_input": {"command": "git push origin feat/demo-1:feat/demo-1"}})
+            result = subprocess.run(["bash", HOOK], input=payload, env=env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
