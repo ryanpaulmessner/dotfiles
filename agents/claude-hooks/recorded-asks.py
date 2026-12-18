@@ -4,13 +4,14 @@ import os
 from pathlib import Path
 import re
 import shlex
+import subprocess
 import sys
 import time
 
 # Isolated Python (-I) omits the hook directory.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from coordinator import configured, probe, read_docket_config, stop_identity
+from coordinator import configured, read_docket_config, stop_identity
 
 REMINDER = ('File this ask with `docket question new` and cite the returned ID. '
             'Continue working; do not wait in chat.')
@@ -114,20 +115,38 @@ def turn_commands(path):
 
 
 def cites_open_question(text, checkouts):
+    """Look up every cited question in every checkout at once, within one 2 second total.
+
+    Parallel lookups let a slow checkout use the whole budget without hiding the others.
+    """
     deadline = time.monotonic() + 2
-    for citation in dict.fromkeys(re.findall(r'\b[\w-]+-q-[\w-]+\b', text)):
-        for checkout in checkouts:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                return False
-            try:
-                question = json.loads(probe('docket', 'question', 'show', citation, '--json',
-                                            cwd=checkout, timeout=min(0.35, remaining)))
-                if question.get('status') == 'open' and question.get('id', '').startswith(citation):
-                    return True
-            except (ValueError, AttributeError):
-                continue
-    return False
+    env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+    lookups = []
+    try:
+        for citation in dict.fromkeys(re.findall(r'\b[\w-]+-q-[\w-]+\b', text)):
+            for checkout in checkouts:
+                try:
+                    lookups.append((citation, subprocess.Popen(
+                        ['docket', 'question', 'show', citation, '--json'], cwd=checkout, env=env,
+                        text=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                        stderr=subprocess.DEVNULL)))
+                except OSError:
+                    continue
+        while lookups and time.monotonic() < deadline:
+            for citation, process in [lookup for lookup in lookups if lookup[1].poll() is not None]:
+                lookups.remove((citation, process))
+                try:
+                    question = json.loads(process.stdout.read())
+                    if question.get('status') == 'open' and question.get('id', '').startswith(citation):
+                        return True
+                except (ValueError, AttributeError):
+                    continue
+            time.sleep(0.02)
+        return False
+    finally:
+        for _, process in lookups:
+            process.kill()
+            process.wait()
 
 
 def main():

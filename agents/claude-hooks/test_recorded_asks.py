@@ -42,6 +42,7 @@ class RecordedAsks(unittest.TestCase):
         tool.write_text('''#!/bin/sh
 [ "$1 $2 $4" = "question show --json" ] || exit 1
 [ ! -f slow ] || exec sleep 6
+[ ! -f busy ] || sleep 0.6
 cat "$3.json"
 ''')
         tool.chmod(0o755)
@@ -130,6 +131,15 @@ cat "$3.json"
         for path in slow:
             (path / 'slow').touch()
         (other / f'{QUESTION}.json').write_text(json.dumps(dict(id=QUESTION, status='open')))
+        start = time.monotonic()
+        self.stop(False, f'{QUESTION}: {ASK}')
+        self.assertLess(time.monotonic() - start, 2.5)
+
+    def test_busy_checkout_still_counts(self):
+        slow, busy = self.listed('slow', 'busy')
+        (slow / 'slow').touch()
+        (busy / 'busy').touch()
+        (busy / f'{QUESTION}.json').write_text(json.dumps(dict(id=QUESTION, status='open')))
         start = time.monotonic()
         self.stop(False, f'{QUESTION}: {ASK}')
         self.assertLess(time.monotonic() - start, 2.5)
