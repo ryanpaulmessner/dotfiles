@@ -48,3 +48,6 @@ One ticket per repo, in an order the owner picks. Per repo: docket.toml and pref
 
 ## Not decided
 Order; which repos get a coordinator; what happens to foreman's own backlog; whether repos with no tickets folder (music apps, gw2) join.
+
+## Notes
+- 2026-12-17 user: Owner, 2026-12-17 (dot-q-0b3ec57acb0c2252): "no ui-o-matic ever". ui-o-matic is out of scope permanently; it keeps its foreman tickets. we_go_next_dev and gw2 already moved to docket outside this epic. Remaining candidates: the wow-addons workspace (4 open) and foreman (74 open); confirmation of their handling asked separately.
