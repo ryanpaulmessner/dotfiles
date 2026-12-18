@@ -1,0 +1,21 @@
+# Loop: dot-n2g
+
+- Build name: dotfiles-recheck
+- Tickets: dot-n2g
+- Worktree: ~/dev/dotfiles-recheck
+- Branch: feat/dot-n2g-recheck-service
+- Base SHA: dfce131b8e96736d5823a04e1097bcf330ec54aa
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-opus-5-5
+- Brief: ~/dev/dotfiles/builds/dot-n2g/brief.md
+- Report: ~/dev/dotfiles/builds/dot-n2g/report.md
+- Fix rounds: 0
+- Model policy: default
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t2t3
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Reviewed: ~/dev/dotfiles/builds/dot-n2g/report.md at 2026-12-18T18:16:55Z
