@@ -133,9 +133,6 @@ tasks:
       - task: dispatch-recheck:test
         silent: true
 
-      - task: dispatch-recheck:test
-        silent: true
-
       - task: claude-hooks:test
         silent: true
 
