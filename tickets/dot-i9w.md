@@ -2,7 +2,7 @@
 id: dot-i9w
 title: "Say which tools guard file edits in the shared ~/dev instructions"
 type: chore
-status: in_progress
+status: closed
 priority: 3
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-18
-closed: null
-close_reason: null
+closed: 2026-12-18
+close_reason: "Merged in PR 111 at the owner-approved head 3905395; checks and task ci:run passed. Live ~/dev/AGENTS.md (link to agents/dev-root/AGENTS.md) now names Claude Code block-file-write.py, pi house-guard and dispatch-started agy builds as edit and write guards."
 ---
 
 ## For you
