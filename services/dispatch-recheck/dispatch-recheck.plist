@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- service.sh install renders @PYTHON@, @HOME@ and @PATH@; launchd needs absolute paths. -->
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>dotfiles.dispatch-recheck</string>
+    <key>ProgramArguments</key>
+    <array>
+      <string>@PYTHON@</string>
+      <string>-I</string>
+      <string>@HOME@/.agents/skills/dispatch/scripts/recheck.py</string>
+      <string>--all</string>
+      <string>--watch</string>
+      <string>--interval</string>
+      <string>900</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+      <key>PATH</key>
+      <string>@PATH@</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>@HOME@/Library/Logs/dispatch-recheck.log</string>
+    <key>StandardErrorPath</key>
+    <string>@HOME@/Library/Logs/dispatch-recheck.log</string>
+  </dict>
+</plist>
