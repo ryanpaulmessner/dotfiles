@@ -244,6 +244,42 @@ esac''')
         self.assertEqual([f'print {target}', f'enable {target}', f'bootstrap gui/{self.uid} {self.agent}'],
                          self.recorded())
 
+    def rendered_path(self):
+        agent = plistlib.loads(self.agent.read_bytes())
+        return agent['EnvironmentVariables']['PATH'].split(':')
+
+    def test_docket_from_a_version_manager_shim_is_not_used(self):
+        # A shim that finds docket must not put its directory first; launchd would run the shim.
+        shims = self.home / '.asdf/shims'
+        shims.mkdir(parents=True)
+        (shims / 'docket').write_text('#!/bin/bash\nexit 1\n')
+        (shims / 'docket').chmod(0o700)
+        self.env['PATH'] = f'{self.bin}:{shims}'
+        self.install_recheck()
+        result = self.task('dot:dispatch-recheck-enable')
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        path = self.rendered_path()
+        self.assertNotIn(str(shims), path[:path.index(f'{self.home}/.cargo/bin')])
+        self.assertLess(path.index(f'{self.home}/.cargo/bin'), path.index(str(shims)))
+
+    def test_plutil_rejection_stops_before_bootstrap(self):
+        # Regression guard: a plist plutil rejects must never reach launchctl bootstrap.
+        self.install_recheck()
+        self.stub('plutil', 'echo bad plist >&2; exit 1')
+        result = self.task('dot:dispatch-recheck-enable')
+        self.assertNotEqual(0, result.returncode)
+        self.assertFalse(any(call.startswith('bootstrap') for call in self.recorded()), self.recorded())
+
+    def test_cargo_and_local_bin_precede_version_manager_shims(self):
+        # With no docket or hc on PATH, the fixed entries still must not put a shim ahead of cargo or ~/.local.
+        self.install_recheck()
+        result = self.task('dot:dispatch-recheck-enable')
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        path = self.rendered_path()
+        shims = f'{self.home}/.asdf/shims'
+        self.assertLess(path.index(f'{self.home}/.cargo/bin'), path.index(shims))
+        self.assertLess(path.index(f'{self.home}/.local/bin'), path.index(shims))
+
     def test_reinstall_unloads_the_old_agent_first(self):
         self.install_recheck()
         (self.root / 'loaded').touch()

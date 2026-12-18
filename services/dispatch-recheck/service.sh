@@ -41,12 +41,13 @@ install_systemd() {
 agent_path() {
   local dirs=() tool found dir joined=''
   for tool in docket hc; do
-    if found=$(command -v "$tool"); then
+    # A version-manager shim runs through its manager, so its directory never goes first.
+    if found=$(command -v "$tool") && [[ $found != */shims/* ]]; then
       dirs+=("$(dirname "$found")")
     fi
   done
-  dirs+=(/opt/homebrew/bin /usr/local/bin "$HOME/.local/bin" "${ASDF_DATA_DIR:-$HOME/.asdf}/shims"
-    "$HOME/.cargo/bin" /usr/bin /bin /usr/sbin /sbin)
+  dirs+=("$HOME/.cargo/bin" "$HOME/.local/bin" /opt/homebrew/bin /usr/local/bin
+    "${ASDF_DATA_DIR:-$HOME/.asdf}/shims" /usr/bin /bin /usr/sbin /sbin)
   for dir in "${dirs[@]}"; do
     [[ ":$joined:" == *":$dir:"* ]] || joined=${joined:+$joined:}$dir
   done
