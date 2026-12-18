@@ -2,7 +2,7 @@
 id: dot-vu4
 title: "Guard fallback protects the newer docket records too"
 type: chore
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-18
-closed: null
-close_reason: null
+closed: 2026-12-18
+close_reason: "Merged in PR 106 (dfce131) at the owner-approved head 8d9e8be after both gates (197 hook tests, task ci:run) and GitHub checks passed. Live guard resolves to the merged docket-owner.py and accepts the installed docket answer (docket ready passes through it). Fallback now protects all eight newer records; a shorter answer from an older docket is topped up, not rejected."
 ---
 
 ## For you

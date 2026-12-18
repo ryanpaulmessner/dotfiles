@@ -147,6 +147,7 @@ tasks:
       - SSH key configuration
       - Symlink status
       - Git hooks are owned by lefthook
+      - The dispatch recheck service, once installed, is running
 
       Use this to diagnose issues before or after installation.
     cmds:
@@ -269,6 +270,12 @@ tasks:
             echo "  ✅ pre-commit hook is lefthook's ($HOOK)"
           else
             echo "  ❌ active pre-commit hook ($HOOK) is not lefthook's; run 'lefthook install'"
+            FAILURES=$((FAILURES + 1))
+          fi
+          echo ""
+
+          echo "🔁 Dispatch Recheck Service"
+          if ! bash services/dispatch-recheck/service.sh doctor; then
             FAILURES=$((FAILURES + 1))
           fi
           echo ""
