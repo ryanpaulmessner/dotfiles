@@ -406,6 +406,8 @@ class PushCommands(unittest.TestCase):
             'git push origin "$(echo a:a)"',
             "git push origin feat/*:feat/*",
             'git push origin "unterminated',
+            "$(echo git) push origin main:main",
+            "g=git; $g push origin main:main",
         ]:
             with self.subTest(command=command):
                 self.assertRefused(command)

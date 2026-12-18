@@ -297,8 +297,12 @@ def wrapped(program, rest, raw, shell, indirect):
 def check(args, raw, shell, indirect=False):
     global refuse_step, saw_push
     name, *rest = args
-    if pushes and os.path.basename(step_words.get(raw[0], name)) == 'git':
-        if check_push([step_words.get(w, a) for w, a in zip(raw[1:], rest)]):
+    if pushes:
+        strict_name = step_words.get(raw[0], name)
+        strict_rest = [step_words.get(w, a) for w, a in zip(raw[1:], rest)]
+        if '\0' in strict_name and 'push' in strict_rest:
+            sys.exit(push_form_refusal)
+        if os.path.basename(strict_name) == 'git' and check_push(strict_rest):
             saw_push = True
     if role_check:
         role_check(args, request_expansions and (indirect or any('\0' in step_words[w] for w in raw[1:])))
