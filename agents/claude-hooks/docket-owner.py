@@ -28,7 +28,7 @@ def unique_object(pairs):
     return result
 
 
-# Minimum protections predating the query. A shorter inventory cannot grant access.
+# Built-in protections, used when the query fails. A shorter inventory cannot grant access.
 MINIMUM = {
     'git_common': {'docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit', 'docket/migrated',
                    'docket/kept', 'docket/questions', 'docket/steps'},
