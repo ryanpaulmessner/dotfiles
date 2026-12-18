@@ -4,6 +4,8 @@ ConditionPathIsDirectory=/usr/share/omarchy
 
 [Service]
 Type=simple
+# Own PATH: the session's can put a mise shim for docket first, which fails without an active Rust version.
+Environment=PATH=%h/.cargo/bin:%h/.local/bin:/usr/local/bin:/usr/bin
 ExecStart=/usr/bin/python3 -I %h/.agents/skills/dispatch/scripts/recheck.py --all --watch --interval 900
 Restart=on-failure
 
