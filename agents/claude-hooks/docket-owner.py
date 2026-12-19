@@ -67,7 +67,7 @@ def unique_object(pairs):
 # Built-in protections: the whole list when the query fails, and added to every live answer,
 # so an older docket's shorter inventory is accepted but cannot grant access.
 MINIMUM = {
-    'git_common': {'docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit', 'docket/migrated',
+    'git_common': {'docket/approvals', 'docket/go', 'docket/hold', 'docket/jev', 'docket/build-limit', 'docket/migrated',
                    'docket/kept', 'docket/questions', 'docket/review', 'docket/steps', 'docket/work-branch'},
     'checkout': {'questions', 'steps'},
     'data': {'approvals', 'signed-approval', 'pulls', 'remote', 'requests.json', 'sent-back', 'records'},
