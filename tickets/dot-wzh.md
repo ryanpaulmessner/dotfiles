@@ -2,7 +2,7 @@
 id: dot-wzh
 title: "Install Pi's packages from a pinned list in dotfiles"
 type: task
-status: in_progress
+status: closed
 priority: 3
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 128: Pi settings fragment owns packages (house-guard only), defaultTools (adds grep, find, ls) and skills (hides Omarchy and superwhisper); doctor notes unloaded npm installs. Owner runs task pi:settings (step filed)."
+stage: "end"
 ---
 
 ## For you
