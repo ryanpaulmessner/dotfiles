@@ -245,6 +245,16 @@ class DocketOwner(unittest.TestCase):
         self.check(f'touch {self.repo}/.git/docket/review/a', cwd=self.link, env=fallback)
         self.check('docket review report demo-1 --note notes/a.md', 0, env=env)
 
+    def test_jev_record_is_built_in(self):
+        # dot-j59: docket's docket/jev record, from an answer that omits it, on fallback and from a linked worktree.
+        facts = json.loads(self.env['FACTS'])
+        facts['git_common'] = [v for v in facts['git_common'] if v != 'docket/jev']
+        env = dict(self.env, FACTS=json.dumps(facts))
+        self.check('touch .git/docket/jev', env=env)
+        fallback = dict(self.env, FAILURE='old')
+        self.check('touch .git/docket/jev', env=fallback)
+        self.check(f'touch {self.repo}/.git/docket/jev/a', cwd=self.link, env=fallback)
+
     def test_capacity_commands_are_built_in(self):
         # dot-slp: docket-nwi.10's capacity set and capacity order join the built-in owner commands.
         # A pipe into a script never refuses them: neither is a read, and bare owner commands are docket's to refuse.
