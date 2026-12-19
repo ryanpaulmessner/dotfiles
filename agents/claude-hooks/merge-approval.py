@@ -85,9 +85,20 @@ def require_approval(url, cwd, pin):
         approved_head = record.get('approved_head')
         if not isinstance(approved_head, str) or not re.fullmatch('[0-9a-f]{40}', approved_head):
             refuse(failure)
+    elif reason == 'blocked':
+        required.add('blockers')
     if (set(record) - {'approved_at'} != required or not valid_approved_at(record.get('approved_at'))
             or type(record['version']) is not int or record['version'] != 1 or record['pull'] != url):
         refuse(failure)
+    if reason == 'blocked':
+        blockers = record['blockers']
+        if (record['approved'] is not False or 'approved_at' not in record or record['approved_at'] is not None
+                or not isinstance(blockers, list) or not blockers
+                or not all(isinstance(ticket, str) and ticket.strip() and ticket.isprintable()
+                           for ticket in blockers)):
+            refuse(failure)
+        refuse(f'{url} is blocked. Close or resolve the blocking tickets: {", ".join(blockers)}. '
+               'Then retry with a fresh pin.')
     # docket-0my: records_only allows a pull changing only tickets/ into the work branch of a
     # project with records_merge on, once its required checks pass. No owner time applies.
     if reason == 'records_only' and record.get('approved_at') is not None:
