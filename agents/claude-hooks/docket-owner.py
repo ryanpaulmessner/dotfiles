@@ -9,6 +9,13 @@ import re
 import shlex
 import subprocess
 import sys
+import time
+
+# Both start through mise shims, which a loaded machine can delay by seconds. Waits only time
+# out to refuse, so they are generous but leave room in the 15-second hook budget for the
+# git query (3 seconds) and the shell wrapper: one docket query, one parser limit per run.
+PATHS_LIMIT = 4
+PARSER_LIMIT = 3
 
 
 def config_home():
@@ -63,7 +70,7 @@ def read_inventory():
     env.update(XDG_CONFIG_HOME=str(config_home()), XDG_DATA_HOME=str(data_home()))
     try:
         raw = subprocess.check_output(['docket', 'guard', 'paths', '--json'], env=env,
-                                      stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+                                      stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=PATHS_LIMIT)
         result = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_object)
     except (OSError, subprocess.SubprocessError, ValueError, RecursionError) as error:
         raise QueryFailure from error
@@ -226,11 +233,20 @@ def check_ambiguous(command):
     shell_tree(source, visit)
 
 
+@cache
+def parser_deadline():
+    return time.monotonic() + PARSER_LIMIT
+
+
 def shell_tree(source, visit=None):
     for dialect in ('bash', 'zsh'):
         try:
-            tree = subprocess.check_output(['shfmt', '-ln', dialect, '--to-json'], input=source,
-                                           cwd=Path(__file__).resolve().parent, timeout=1, stderr=subprocess.DEVNULL)
+            # Every parse in this hook run shares one limit, so a second dialect cannot double the wait.
+            remaining = parser_deadline() - time.monotonic()
+            if remaining <= 0:
+                raise QueryFailure
+            tree = subprocess.check_output(['shfmt', '-ln', dialect, '--to-json'], input=source, timeout=remaining,
+                                           cwd=Path(__file__).resolve().parent, stderr=subprocess.DEVNULL)
             parsed = json.loads(tree, object_hook=visit)
             if parsed.get('Type') != 'File':
                 raise QueryFailure
