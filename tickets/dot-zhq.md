@@ -2,7 +2,7 @@
 id: dot-zhq
 title: "task doctor prints only its results"
 type: bug
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 132: the doctor task is silent, so task doctor prints only its results."
+stage: "end"
 ---
 
 ## For you
