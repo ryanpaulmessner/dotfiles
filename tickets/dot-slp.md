@@ -2,7 +2,7 @@
 id: dot-slp
 title: "Add docket's capacity commands to the guard's built-in list"
 type: task
-status: in_progress
+status: closed
 priority: 3
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 125: MINIMUM owner_commands includes capacity set and capacity order. owner_commands doesn't refuse owner commands piped into scripts; that would be a new rule."
+stage: "end"
 ---
 
 ## For you

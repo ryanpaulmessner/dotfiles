@@ -670,6 +670,29 @@ def inline_heredoc(match, quoted):
     return interpreter + ' -c ' + shlex.quote(body) + ' ' + match['tail']
 
 
+def copy_destination(args):
+    """The cp or mv destination operand, or None.
+
+    With -t the final operand is an input. Otherwise skip trailing flags and
+    redirects when finding the destination.
+    """
+    destination = None
+    options = True
+    for j, arg in enumerate(args):
+        if options and arg == '--':
+            options = False
+            continue
+        if options and arg in ('-t', '--target-directory') and j + 1 < len(args):
+            return args[j + 1]
+        if options and arg.startswith(('-t', '--target-directory=')):
+            return arg.removeprefix('--target-directory=').removeprefix('-t') or None
+        if arg.isdecimal() and j + 1 < len(args) and args[j + 1].startswith(('>', '<')):
+            continue
+        if not arg.startswith(('-', '>', '<', '&')) and not (j and re.fullmatch(r'[<>&|]+', args[j - 1])):
+            destination = arg
+    return destination
+
+
 def destinations(words):
     """Literal output operands. Do not mistake a protected input for a write."""
     for i, word in enumerate(words):
@@ -681,25 +704,8 @@ def destinations(words):
         if not args:
             continue
         if name == 'cp':
-            # With -t the final operand is an input. Otherwise skip trailing
-            # flags and redirects when finding the destination.
-            destination = None
-            options = True
-            for j, arg in enumerate(args):
-                if options and arg == '--':
-                    options = False
-                    continue
-                if options and arg in ('-t', '--target-directory') and j + 1 < len(args):
-                    destination = args[j + 1]
-                    break
-                if options and arg.startswith(('-t', '--target-directory=')):
-                    destination = arg.removeprefix('--target-directory=').removeprefix('-t')
-                    break
-                if arg.isdecimal() and j + 1 < len(args) and args[j + 1].startswith(('>', '<')):
-                    continue
-                if not arg.startswith(('-', '>', '<', '&')) and not (j and re.fullmatch(r'[<>&|]+', args[j - 1])):
-                    destination = arg
-            if destination:
+            destination = copy_destination(args)
+            if destination is not None:
                 yield destination
         elif name in ('sed', 'perl', 'ruby'):
             if any(re.match(r'-[a-zA-Z]*i|--in-place', a) for a in args):
@@ -710,6 +716,72 @@ def destinations(words):
             if name == 'find' and not {'-delete', '-exec'} & set(args):
                 continue
             yield from args
+
+
+REMOVERS = {'rm', 'rmdir', 'unlink', 'shred'}
+
+
+def removals(words):
+    """Operands a command deletes or moves away. A folder among them takes everything inside with it."""
+    for i, word in enumerate(words):
+        name = os.path.basename(word)
+        args = words[i + 1:]
+        if 'git' in map(os.path.basename, words[:i]):
+            return  # Git's rm and mv never touch the Git folder.
+        if name in REMOVERS:
+            yield from args
+        elif name == 'mv':
+            sources = list(args)
+            destination = copy_destination(args)
+            if destination is not None:
+                # Moving into a folder leaves the folder in place.
+                del sources[len(sources) - 1 - sources[::-1].index(destination)]
+            yield from sources
+        elif name == 'find' and '-delete' in args:
+            # Start points follow the -H/-L/-P/-D/-O options and come before the first expression.
+            j = 0
+            while j < len(args) and (args[j] in ('-H', '-L', '-P', '-D') or re.fullmatch(r'-O\d*', args[j])):
+                j += 2 if args[j] == '-D' else 1
+            for arg in args[j:]:
+                if arg.startswith(('-', '!', '(')):
+                    break
+                yield arg
+
+
+@cache
+def configured_stores():
+    """Git stores of every configured repo, or None without a readable repo list."""
+    try:
+        commons = configured()
+    except GitTimeout:
+        raise
+    except (KeyError, ValueError, TypeError, OSError, subprocess.SubprocessError):
+        return None
+    return git_stores(commons)
+
+
+def git_stores(commons):
+    stores = {c / name for c in commons for name in facts()['git_common']}
+    return stores | {store.resolve() for store in stores}
+
+
+def check_holder(path):
+    """Refuse a removal target that is, or contains, the data root or a configured repo's Git store."""
+    if not path.is_dir():
+        return  # Paths at or inside a store have their own checks; only a folder can hold one.
+    root = facts()['data_root']
+    stores = configured_stores()
+    if stores is None:
+        # Without the repo list, protect the repo the target sits in, as a write there would be.
+        folder = path
+        while not folder.is_dir() and folder != folder.parent:
+            folder = folder.parent
+        try:
+            stores = git_stores({common(folder)})
+        except (OSError, subprocess.SubprocessError):
+            stores = set()
+    if any(store.is_relative_to(path) for store in {root, root.resolve(), *stores}):
+        raise ValueError
 
 
 def checkout_record(context, *, follow=True):
@@ -828,6 +900,7 @@ def file_write(path, cwd):
 
 
 def writes(words, cwd, piped, scratch_cd):
+    removed = set(removals(words))
     for word, text in outputs(words, cwd, piped, scratch_cd):
         context = os.path.normpath(word if word.startswith('/') else f'{cwd}/{word}')
         candidate = Path(expand_home(word))
@@ -840,6 +913,9 @@ def writes(words, cwd, piped, scratch_cd):
         check_approval_path(resolved)
         check_data_path(lexical)
         check_data_path(resolved)
+        if word in removed:
+            check_holder(lexical)
+            check_holder(resolved)
         # A literal cat redirect may name an ordinary-looking link to a record.
         if words[:1] == ['cat'] and lexical.is_absolute() and lexical != resolved:
             file_write(candidate, '/')

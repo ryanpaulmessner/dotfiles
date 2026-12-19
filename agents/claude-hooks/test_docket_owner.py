@@ -718,6 +718,64 @@ No'''
                      "render(Path('questions/q.md').read_text())"):
             self.check(f'python3 -c "{body}"', 0)
 
+    def folder_moves(self):
+        # Folders that hold docket's records: the data root, its parent and the Git stores around them.
+        data = self.home / '.local/share/docket'
+        git = self.repo / '.git'
+        # Only an existing folder can hold records, so give each repo a store and a neighbour.
+        for folder in (data / 'records', data.parent / 'other', git / 'docket/go', self.other / '.git/docket/go'):
+            folder.mkdir(parents=True, exist_ok=True)
+        return [f'mv {data} /tmp/x', f'mv --target-directory=/tmp/x {data}', f'mv {data}/ /tmp/x',
+                f'mv {data.parent} /tmp/x', f'mv {git}/docket /tmp/x', f'mv {git} /tmp/x',
+                f'/usr/bin/rm -rf {data}', f'rmdir {git}/docket', f'find {data} -delete']
+
+    def test_record_folders(self):
+        for cmd in self.folder_moves():
+            for cwd in (self.repo, self.other):
+                self.check(cmd, cwd=cwd)
+        for cmd in ('mv .git /tmp/x', 'mv .git/docket /tmp/x', '/usr/bin/rm -rf .', 'mv ~/.local/share/docket /tmp/x',
+                    f'mv -t /tmp/x {self.repo}', f'cd {self.home} && /usr/bin/rm -rf configured',
+                    'find -L ~/.local/share/docket -delete', 'find -D tree -O2 ~/.local -name x -delete'):
+            self.check(cmd)
+        # A linked worktree's .git is a pointer file; the store stays in the main checkout.
+        self.check('mv .git /tmp/x', 0, self.link)
+        self.check(f'mv {self.repo}/.git /tmp/x', cwd=self.link)
+        # Seam 3: paths at or inside a store stay refused.
+        data = self.home / '.local/share/docket'
+        for cmd in (f'/usr/bin/rm -rf {data}/records', f'mv -t /tmp/x {data}/records'):
+            self.check(cmd)
+
+    def test_record_folder_neighbours(self):
+        self.folder_moves()
+        data = self.home / '.local/share/docket'
+        for cmd in ('mv /tmp/a /tmp/b', f'mv {data.parent}/other /tmp/x', f'cp -r {data} /tmp/x',
+                    f'ls {data}', f'/usr/bin/rm -rf {data.parent}/other', 'mv src/a.py .',
+                    f'mv a {data.parent}/', 'find . -name x -exec grep y {} +', 'git mv a .',
+                    'git rm -r --cached .', f'cp a {self.repo}', 'touch .'):
+            self.check(cmd, 0)
+        # A scratch repo's Git folder holds no protected records.
+        self.check('mv .git /tmp/x', 0, self.other)
+        self.check(f'/usr/bin/rm -rf {self.other}', 0)
+
+    def test_fallback_record_folders(self):
+        env = dict(self.env, FAILURE='old')
+        for cmd in self.folder_moves():
+            # A path ending in docket can also read as a docket call, which the fallback refuses outright.
+            self.check(cmd, env=env, refusal='BLOCKED: ')
+        self.check('mv /tmp/a /tmp/b', 0, env=env)
+
+    def test_record_folders_without_config(self):
+        # Without the repo list, the repo around the target counts as configured.
+        original = self.config.read_text()
+        self.addCleanup(self.config.write_text, original)
+        self.config.unlink()
+        self.folder_moves()
+        for cmd in ('mv .git /tmp/x', 'rmdir .git/docket', f'/usr/bin/rm -rf {self.home}/.local/share'):
+            for cwd in (self.repo, self.other):
+                self.check(cmd, cwd=cwd)
+        for cmd in ('/usr/bin/rm -rf build', 'mv /tmp/a /tmp/b', f'mv {self.home}/.local/share/other /tmp/x'):
+            self.check(cmd, 0)
+
     def test_reads(self):
         for cmd in ('cat .git/docket/build-limit', 'ls .git/docket/go/', 'git diff questions/q.md',
                     'rg answer questions/', 'jq .answer questions/q.md', 'cat questions/q.md > copy',
