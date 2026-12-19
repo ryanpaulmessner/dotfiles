@@ -927,7 +927,7 @@ def main():
         check(tool.get('command') or tool.get('cmd') or '', Path(payload.get('cwd') or os.getcwd()))
     except GitTimeout as error:
         print(error, file=sys.stderr)
-        return 1  # As before the limit: the shell wrapper refuses an unclear target.
+        return 6  # The shell wrapper says git did not answer; it does not pass this stderr through.
     except QueryFailure as error:
         print(error, file=sys.stderr)
         return 5

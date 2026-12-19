@@ -319,6 +319,31 @@ class HcRm(unittest.TestCase):
                 self.assertEqual(run(command), 2)
 
 
+class PatternKill(unittest.TestCase):
+    refusal = ('BLOCKED: pkill -f, pkill --full and killall match processes by name or command line; '
+               'stop a process by its recorded PID with kill <pid>.')
+
+    def test_pattern_and_name_kills_are_refused(self):
+        for command in [
+            'pkill -f closeout', 'pkill --full x', 'pkill -fx y', 'killall node',
+            'true && pkill -f x', "bash -c 'pkill -f x'", 'pkill node -f', 'pkill -9 -f x',
+            'find . -exec pkill -f x {} +', 'xargs pkill -f', 'sudo killall node', '/usr/bin/pkill -f x',
+        ]:
+            with self.subTest(command=command):
+                result = invoke(command)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertTrue(result.stderr.startswith(self.refusal), result.stderr)
+                self.assertEqual(result.stderr, self.refusal + f'\nCommand: {command}\n')
+
+    def test_recorded_pid_and_inspection_are_allowed(self):
+        for command in [
+            'kill 12345', 'pkill node', 'pgrep -f x', "echo 'pkill -f x'", 'hc kill t1',
+            'echo killall node', 'pkill -x node',
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(run(command), 0)
+
+
 PARSER_LIMIT = 3
 PARSER_TIMEOUT = 'BLOCKED: the shell parser (shfmt) did not answer within 3 seconds; the removal check refuses'
 

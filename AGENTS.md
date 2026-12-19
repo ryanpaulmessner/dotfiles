@@ -114,13 +114,15 @@ text: the guard still refuses an unquoted `rm` argument to catch wrappers it doe
 For `docket step create` and `ask.py step` with `--machine`, the guard requires literal machine and run values.
 Each `--run` may contain at most 60 characters and no `&&`, `|` or `;`.
 
-The same walk blocks Claude plugin and marketplace changes but allows inspection, help and quoted messages.
+The same walk blocks Claude plugin and marketplace changes but allows inspection, help and quoted messages. It also refuses `pkill -f`/`--full` and `killall` (stop a process by its recorded PID with `kill <pid>`); plain `pkill <name>` stays allowed.
 
 The shell guard refuses `gh pr merge` from sessions labelled `scope=<epic id>` before checking approval.
 Scoped coordinators hand approved pull requests to the repo coordinator with a docket note.
 
-Wait for the owner to select **Approve** for the current head on docket's **Pull requests** screen. Never ask for
-merge approval. A changed or unrecorded head needs fresh approval. Get the full SHA with
+Wait for the owner to select **Approve** for the current head on docket's **Pull requests** screen.
+Exception: where the project sets `records_merge = true`, a PR changing only `tickets/` into the work branch may merge
+without Approve once `docket pull show URL --json` returns `reason: records_only`; docket decides which PRs qualify.
+Never ask for merge approval. A changed or unrecorded head needs fresh approval. Get the full SHA with
 `gh pr view <number> --repo <owner/name> --json headRefOid`. Run
 `gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>` alone from any directory. Never use `--auto`.
 Without a repo flag or PR URL, the hook resolves the repo with `gh repo view` in the working directory.
