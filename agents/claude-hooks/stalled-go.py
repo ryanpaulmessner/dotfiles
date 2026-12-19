@@ -82,6 +82,16 @@ def go_state(repo, timeout):
     return holds, reports
 
 
+def not_queued(tickets, repo, deadline):
+    """Drop tickets docket's capacity queue holds; until docket-nwi.13, stalled can count them as stalled."""
+    try:
+        waiting = json.loads(probe('docket', 'capacity', '--json', cwd=repo, timeout=remaining(deadline)))['waiting']
+        queued = {w['ticket'] for w in waiting}
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, TimeoutError):
+        return tickets  # An unreadable queue explains nothing.
+    return [t for t in tickets if t['id'] not in queued]
+
+
 def main():
     event = json.load(sys.stdin)
     if (event.get('hook_event_name') != 'Stop' or event.get('agent_id')
@@ -116,6 +126,8 @@ def main():
                 warnings.add('docket skipped checks; the stalled list could not be trusted.')
             else:
                 tickets = [t for t in result['tickets'] if t['accounted']['kind'] == 'stalled']
+                if tickets:
+                    tickets = not_queued(tickets, repo, deadline)
                 if global_session:
                     if any(not isinstance(t['id'], str) or not t['id'] for t in tickets):
                         raise ValueError

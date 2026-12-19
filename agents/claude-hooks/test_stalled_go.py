@@ -264,6 +264,25 @@ esac''')
             self.assertIn(text, response['reason'].lower())
         self.assertNotIn('demo-2', response['reason'])
 
+    def test_waiting_for_slot_is_accounted(self):
+        # Until docket-nwi.13, docket stalled can call a prepared ticket stalled while capacity queues it.
+        self.fixture('stalled', 'stalled')
+        self.tool('docket', '''case "$*" in
+  'stalled --json') cat stalled.json ;;
+  'capacity --json') echo '{"waiting":[{"ticket":"demo-1","place":13}]}' ;;
+  *) exit 2 ;;
+esac''')
+        out, err = self.stop()
+        self.assertEqual(err, '')
+        reason = json.loads(out)['reason']
+        self.assertIn('demo-2', reason)
+        self.assertNotIn('demo-1', reason)
+
+    def test_unreadable_capacity_keeps_stalled(self):
+        self.fixture('stalled')
+        out, _ = self.stop()  # The fixture's docket refuses capacity.
+        self.assertIn('demo-1', json.loads(out)['reason'])
+
     def test_accounted(self):
         self.fixture('building', 'asked', 'held', 'in_review', 'blocked_by')
         self.assertEqual(self.stop(), ('', ''))
@@ -331,7 +350,8 @@ with open(os.environ['HOME'] + '/calls', 'a') as log:
                 self.assertCountEqual((self.home / 'calls').read_text().splitlines(), [
                     'hc ls --label role=coordinator --json', 'hc get repo --json',
                     *(f'hc get {t} --json' for t in live),
-                    f'docket stalled --json{scope}', f'go-state.py {terminal} []'])
+                    f'docket stalled --json{scope}', f'go-state.py {terminal} []',
+                    *(['docket capacity --json'] if expected else [])])
 
     def test_no_unique_initiative_owner_keeps_unfiltered_query(self):
         self.initiatives('repo', 'AB')
