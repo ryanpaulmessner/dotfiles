@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -10,6 +11,7 @@ import unittest
 
 HOOK = Path(__file__).resolve().with_name('block-dangerous-shell.sh')
 GO = 'docket go demo-1 --owner'
+SHFMT = shutil.which('shfmt')
 
 
 def stub_paths(home, env):
@@ -27,6 +29,7 @@ def stub_paths(home, env):
 echo call >> "$HOME/queries"
 case "$FAILURE" in
     slow) exec sleep 10 ;;
+    sluggish) sleep 2.2 ;;
     old) exit 2 ;;
 esac
 echo "$FACTS" | sed "s|DATA_ROOT|${XDG_DATA_HOME:-$HOME/.local/share}/docket|g"
@@ -188,6 +191,10 @@ class DocketOwner(unittest.TestCase):
         self.check('touch ordinary', 0, env=env)
         self.check('docket ready', env=env, refusal='task docket:install')
 
+    def test_slow_paths_query(self):
+        # A loaded machine can take seconds to start docket; an answer within the limit still counts.
+        self.check('docket dep rm a b', 0, env=dict(self.env, FAILURE='sluggish'))
+
     def test_failed_paths_query(self):
         for failure in ('old', 'slow'):
             env = dict(self.env, FAILURE=failure)
@@ -244,11 +251,39 @@ class DocketOwner(unittest.TestCase):
                         "cat <<'EOF'\ndocket ready\nEOF\ndocket ready"):
             self.check(command, env=env, refusal='task docket:install')
 
-    def test_ambiguous_docket_requires_parser(self):
+    def parser(self, body):
         parser = self.home / 'shfmt'
-        parser.write_text('#!/bin/sh\nexit 1\n')
+        parser.write_text(f'#!/bin/sh\nshfmt={shlex.quote(SHFMT)}\n{body}\n')
         parser.chmod(0o755)
         self.addCleanup(parser.unlink)
+
+    def test_ambiguous_docket_requires_parser(self):
+        self.parser('exit 1')
+        self.check('echo ok # try docket ready', env=dict(self.env, FAILURE='old'), refusal='task docket:install')
+
+    def test_missing_parser(self):
+        tools = self.home / 'no-shfmt'
+        tools.mkdir()
+        self.addCleanup(shutil.rmtree, tools)
+        for name in ('bash', 'cat', 'dirname', 'jq', 'python3', 'sh', 'sed', 'echo'):
+            (tools / name).symlink_to(shutil.which(name))
+        env = dict(self.env, FAILURE='old', PATH=f'{self.home}:{tools}')
+        self.check('echo ok # try docket ready', env=env, refusal='task docket:install')
+        (tools / 'shfmt').symlink_to(SHFMT)
+        self.check('echo ok # try docket ready', 0, env=env)
+
+    def test_slow_parser(self):
+        # Seconds to start under load is an answer, not an outage.
+        self.parser('sleep 1.2\nexec "$shfmt" "$@"')
+        self.check('echo ok # try docket ready', 0, env=dict(self.env, FAILURE='old'))
+
+    def test_hung_parser(self):
+        self.parser('exec sleep 30')
+        self.check('echo ok # try docket ready', env=dict(self.env, FAILURE='old'), refusal='task docket:install')
+
+    def test_parser_dialects_share_one_limit(self):
+        # Bash fails slowly, then zsh answers slowly: together they exceed the one parser limit.
+        self.parser('sleep 1.6\n[ "$2" = zsh ] || exit 1\nexec "$shfmt" "$@"')
         self.check('echo ok # try docket ready', env=dict(self.env, FAILURE='old'), refusal='task docket:install')
 
     def test_fallback_never_authorizes_docket(self):

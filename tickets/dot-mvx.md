@@ -2,7 +2,7 @@
 id: dot-mvx
 title: "Stop the guards refusing commands when the shell parser starts slowly"
 type: bug
-status: open
+status: in_progress
 priority: 2
 parent: null
 blocked_by: []
@@ -13,6 +13,7 @@ labels: []
 created: 2026-12-19
 closed: null
 close_reason: null
+stage: "build"
 ---
 
 ## For you
@@ -32,3 +33,4 @@ No
 
 ## Notes
 - 2026-12-19 docket: Backlog: Created without an approved epic
+- 2026-12-19 user: Scope widened by coordinator on 2026-12-19 after the build's reproduction: the observed refusal comes from read_inventory's 2-second limit on 'docket guard paths --json' (a slow docket start gives the same 'Check docket guard paths' refusal), not shfmt, which only runs after that query fails. Option A: raise both limits within one budget well inside the hook's 15 seconds, still failing closed, with slow, hang and missing tests at both seams.
