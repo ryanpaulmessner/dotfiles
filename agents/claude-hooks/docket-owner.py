@@ -412,7 +412,7 @@ def invocation(words, cwd, command):
 
 
 WRITERS = set('touch mkdir tee mv rm rmdir unlink truncate install ln dd patch ed ex vim nvim '
-              'rsync sponge shred chmod chown git find apply_patch'.split())
+              'rsync sponge shred chmod chown git find apply_patch trash trash-put'.split())
 SCRIPT = r'python[\d.]*|ruby|perl|node'
 
 
@@ -693,13 +693,87 @@ def copy_destination(args):
     return destination
 
 
+# Programs whose arguments are data, never a command to run. The writers and removers
+# take paths; find runs its -exec command and is handled in heads().
+OPERANDS = set('echo printf grep egrep fgrep rg ag ack cat bat less head tail wc sort uniq cut tr jq ls tree '
+               'stat file readlink realpath basename dirname which type test [ diff cmp cp sed fd'.split())
+# Wrappers that run the command after their options: (options taking a value, options without one).
+# Value options follow the shell guard's option_values. An option in neither set leaves the rest
+# unclassified, as do ssh, watch and parallel, which join a command string.
+WRAPPERS = {
+    'sudo': ({'-u', '-g', '-C', '-D', '-h', '-p', '-T', '-U', '-r', '-t', '--user', '--group', '--chdir',
+              '--host', '--prompt', '--close-from', '--command-timeout', '--other-user', '--role', '--type'},
+             {'-A', '-b', '-E', '-H', '-i', '-k', '-n', '-P', '-S', '-s', '-B', '-N', '--askpass', '--background',
+              '--bell', '--preserve-env', '--set-home', '--login', '--non-interactive', '--stdin', '--shell'}),
+    'doas': ({'-C', '-u'}, {'-n', '-s'}),
+    'env': ({'-u', '-C', '--unset', '--chdir'}, {'-', '-i', '-0', '-v', '--ignore-environment', '--null', '--debug'}),
+    'xargs': ({'-n', '-I', '-L', '-P', '-s', '-a', '-d', '-E', '--max-args', '--max-lines', '--max-procs',
+               '--max-chars', '--arg-file', '--delimiter', '--process-slot-var'},
+              {'-0', '-r', '-t', '-p', '-x', '-o', '--null', '--no-run-if-empty', '--verbose', '--interactive',
+               '--exit', '--open-tty'}),
+    'nice': ({'-n', '--adjustment'}, set()),
+    'timeout': ({'-k', '-s', '--kill-after', '--signal'}, {'-v', '--verbose', '--preserve-status', '--foreground'}),
+    'command': (set(), {'-p'}),
+    'exec': ({'-a'}, {'-c', '-l'}),
+    'nohup': (set(), set()),
+    'time': ({'-f', '-o', '--format', '--output'}, {'-p', '-v', '-a', '--portability', '--verbose', '--append'}),
+}
+ASSIGNMENT = re.compile(r'[A-Za-z_]\w*=')
+
+
+def wrapped_command(name, words, i):
+    """Index of the command a wrapper runs, or None for an option this cannot classify."""
+    values, flags = WRAPPERS[name]
+    while i < len(words) and words[i].startswith('-'):
+        option = words[i]
+        i += 1
+        if option == '--':
+            break
+        if option in values:
+            i += 1
+        elif not (option in flags or option.split('=', 1)[0] in values
+                  or (option[1:2] != '-' and option[:2] in values)
+                  or (name == 'nice' and re.fullmatch(r'-\d+', option))):
+            return None
+    while name in ('env', 'sudo') and i < len(words) and ASSIGNMENT.match(words[i]):
+        i += 1
+    return i + 1 if name == 'timeout' else i  # Skip the duration.
+
+
+def heads(words, start=0):
+    """Indices of words in command position: the program, and any command a known wrapper or
+    find -exec runs. After a program this cannot classify, every later word counts, so an unknown
+    wrapper cannot hide a remover."""
+    i = start
+    while i < len(words) and ASSIGNMENT.match(words[i]):
+        i += 1
+    if i >= len(words):
+        return
+    yield i
+    name = os.path.basename(words[i])
+    args = words[i + 1:]
+    if name in WRAPPERS and not (name == 'command' and args[:1] in (['-v'], ['-V'])):
+        command = wrapped_command(name, words, i + 1)
+        yield from range(i + 1, len(words)) if command is None else heads(words, command)
+    elif name == 'find':
+        for j in range(i + 1, len(words)):
+            if words[j] in ('-exec', '-execdir', '-ok', '-okdir'):
+                yield from heads(words, j + 1)
+    elif name == 'rg' and any(a == '--pre' or a.startswith('--pre=') for a in args):
+        yield from range(i + 1, len(words))
+    elif name == 'fd' and {'-x', '-X', '--exec', '--exec-batch'} & set(args):
+        yield from range(i + 1, len(words))
+    elif name not in OPERANDS | WRITERS | REMOVERS | {'command'}:
+        yield from range(i + 1, len(words))
+
+
 def destinations(words):
     """Literal output operands. Do not mistake a protected input for a write."""
     for i, word in enumerate(words):
         if re.fullmatch(r'[;&|()\n]*>[>|]?', word) and i + 1 < len(words):
             yield words[i + 1]
-    for i, word in enumerate(words):
-        name = os.path.basename(word)
+    for i in heads(words):
+        name = os.path.basename(words[i])
         args = words[i + 1:]
         if not args:
             continue
@@ -713,18 +787,19 @@ def destinations(words):
         elif name in WRITERS:
             if name == 'git' and not {'rm', 'mv', 'restore', 'checkout', 'apply'} & set(args):
                 continue
-            if name == 'find' and not {'-delete', '-exec'} & set(args):
+            if name == 'find' and not {'-delete', '-exec', '-execdir', '-ok', '-okdir'} & set(args):
                 continue
             yield from args
 
 
-REMOVERS = {'rm', 'rmdir', 'unlink', 'shred'}
+REMOVERS = {'rm', 'rmdir', 'unlink', 'shred', 'trash', 'trash-put'}
 
 
 def removals(words):
     """Operands a command deletes or moves away. A folder among them takes everything inside with it."""
-    for i, word in enumerate(words):
-        name = os.path.basename(word)
+    positions = list(heads(words))
+    for i in positions:
+        name = os.path.basename(words[i])
         args = words[i + 1:]
         if 'git' in map(os.path.basename, words[:i]):
             return  # Git's rm and mv never touch the Git folder.
@@ -737,7 +812,9 @@ def removals(words):
                 # Moving into a folder leaves the folder in place.
                 del sources[len(sources) - 1 - sources[::-1].index(destination)]
             yield from sources
-        elif name == 'find' and '-delete' in args:
+        elif name == 'find' and ('-delete' in args or any(
+                k > i and os.path.basename(words[k]) in REMOVERS | {'mv'} for k in positions)):
+            # A command run by -exec gets each match, so it can remove a start point too.
             # Start points follow the -H/-L/-P/-D/-O options and come before the first expression.
             j = 0
             while j < len(args) and (args[j] in ('-H', '-L', '-P', '-D') or re.fullmatch(r'-O\d*', args[j])):

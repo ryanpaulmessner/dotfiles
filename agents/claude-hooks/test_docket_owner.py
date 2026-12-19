@@ -776,6 +776,53 @@ No'''
         for cmd in ('/usr/bin/rm -rf build', 'mv /tmp/a /tmp/b', f'mv {self.home}/.local/share/other /tmp/x'):
             self.check(cmd, 0)
 
+    def owner(self, command, code, cwd=None):
+        # The owner guard alone: the shell guard refuses any unquoted rm word on its own.
+        with self.subTest(command=command, cwd=cwd):
+            python = subprocess.run([HOOK.with_name('hook-python.sh'), '--resolve'], env=self.env, text=True,
+                                    capture_output=True, check=True).stdout.strip()
+            payload = {'cwd': str(cwd or self.repo), 'tool_input': {'command': command}}
+            result = subprocess.run([python, '-I', DOCKET_OWNER], cwd=self.home, env=self.env, text=True,
+                                    capture_output=True, input=json.dumps(payload))
+            self.assertEqual(result.returncode, code, result.stderr)
+
+    def test_remover_words_as_data(self):
+        # Seam 1: a remover or writer name is data unless it is the command being run.
+        self.folder_moves()
+        searches = ('grep -r unlink .', 'grep -r trash .', 'grep -r touch .git', 'rg -n shred .',
+                    'echo mv .git /tmp/x', 'grep -rn rmdir .git/docket')
+        for cmd in (*searches, 'rg -n rm .', 'echo rm .', "printf '%s' rm .", 'command -v rm .',
+                    'git grep -n rm .', 'find . -name rm -print'):
+            self.owner(cmd, 0)
+        for cmd in searches:
+            self.check(cmd, 0)
+        # The shell guard still refuses an unquoted rm word, with its own message.
+        for cmd in ('rg -n rm .', 'echo rm .'):
+            self.check(cmd, refusal='bare rm is blocked')
+
+    def test_removers_in_command_position(self):
+        # Seam 2: wrappers, compound commands and unknown programs never hide a remover.
+        self.folder_moves()
+        for cmd in ('rm -rf .', 'sudo rm -rf .', 'env X=1 rm -rf .', 'nice -n 5 rm -rf .', 'timeout 5 rm -rf .',
+                    'command rm -rf .', 'xargs rm -rf <<< .', 'find . -delete', 'find . -exec rm -rf {} +',
+                    'trash .', 'true && rm -rf .', '(rm -rf .)', "bash -c 'rm -rf .'",
+                    'X=1 /usr/bin/rm -rf .', 'sudo -u root -E env -i nice timeout -s KILL 5 rm -rf .',
+                    'xargs -0 -n 1 rm -rf <<< .', 'nohup unlink .', 'exec -a x rmdir .git/docket',
+                    'find . -execdir /usr/bin/rm -rf {} \\;', 'find . -name x -ok rm -rf . \\;',
+                    'mywrap rm -rf .', 'sudo --unknown echo rm -rf .', 'timeout --what 5 echo rm -rf .',
+                    'echo x | sudo trash-put .', '> out rm -rf .', 'grep x; rm -rf .',
+                    'echo $(rm -rf .)', 'mv .git /tmp/x', 'sudo mv .git /tmp/x', 'sudo -En echo rm -rf .',
+                    'timeout --signal=KILL 5 rm -rf .', 'nice -5 rm -rf .', 'xargs -I{} rm -rf {} <<< .',
+                    'rg --pre rm .', 'fd -x rm -rf . .', 'sudo - echo rm -rf .', 'time -p command -- rm -rf .'):
+            self.owner(cmd, 1)
+            self.check(cmd)
+        # Writers also count only in command position.
+        for cmd in ('echo touch .git/docket/go/x', 'grep -r tee questions/q.md'):
+            self.owner(cmd, 0)
+        for cmd in ('sudo touch .git/docket/go/x', 'env X=1 tee questions/q.md', 'mywrap touch steps/s',
+                    'xargs touch .git/docket/go/x'):
+            self.owner(cmd, 1)
+
     def test_reads(self):
         for cmd in ('cat .git/docket/build-limit', 'ls .git/docket/go/', 'git diff questions/q.md',
                     'rg answer questions/', 'jq .answer questions/q.md', 'cat questions/q.md > copy',
