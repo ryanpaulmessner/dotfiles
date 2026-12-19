@@ -2,7 +2,7 @@
 id: dot-1kz
 title: "Guard docket's new review record"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 130: MINIMUM git_common includes docket/review; review verdicts were already covered (docket/questions, owner-only window answer). docket/jev is still missing from MINIMUM."
+stage: "end"
 ---
 
 ## For you
