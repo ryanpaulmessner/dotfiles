@@ -2,7 +2,7 @@
 id: dot-nnx
 title: "Codex hooks task reports a dead app server instead of a broken pipe"
 type: bug
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "publish"
+closed: 2026-12-19
+close_reason: "Merged in PR 131: codex-hooks.py treats BrokenPipeError on send as the app server exiting; test_broken_app_server_fails passed 60/60 (was ~1 in 15 failing)."
+stage: "end"
 ---
 
 ## For you
