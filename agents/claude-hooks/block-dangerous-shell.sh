@@ -80,6 +80,8 @@ parser_timeout = (f'the shell parser (shfmt) did not answer within {PARSER_LIMIT
                   'the removal check refuses what it cannot parse.')
 bare = 'bare rm is blocked; use /usr/bin/rm only for explicit, intentional throwaway deletes.'
 plugin_refusal = 'leave Claude plugin installs to the owner, with no sessions open'
+pattern_kill = ('pkill -f, pkill --full and killall match processes by name or command line; '
+                'stop a process by its recorded PID with kill <pid>.')
 
 step_refusal = 'Use one short tracked command on that machine, or ticket it first.'
 
@@ -257,6 +259,8 @@ def check(args, raw, shell, indirect=False):
     if name == 'rm':
         sys.exit(bare)
     program = os.path.basename(name)
+    if program == 'killall' or (program == 'pkill' and any(re.fullmatch(r'--full|-[A-Za-z]*f[A-Za-z]*', a) for a in rest)):
+        sys.exit(pattern_kill)
     if steps and unsafe_step(program, [step_words[w] for w in raw[1:]]):
         refuse_step = True  # Finish the walk so existing refusals take precedence.
     if program == 'claude':
@@ -376,7 +380,7 @@ try:
         sys.path.insert(0, str(hook_dir))
         import role_commands
         role_check = role_commands.checker(payload.get('cwd') or os.getcwd(), request)
-    if role_check or merge or plugins or steps or re.search(r'\brm\b', plain):
+    if role_check or merge or plugins or steps or re.search(r'\b(rm|pkill|killall)\b', plain):
         parse(command, shell=False)
     if refuse_step:
         sys.exit(step_refusal)
