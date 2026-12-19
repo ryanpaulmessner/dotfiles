@@ -2,7 +2,7 @@
 id: dot-qlz
 title: "Treat trash as a remover in the owner guard"
 type: bug
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "publish"
+closed: 2026-12-19
+close_reason: "Merged in PR 129: trash and trash-put count as writers and removers in the owner guard."
+stage: "end"
 ---
 
 ## For you
