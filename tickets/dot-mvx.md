@@ -2,7 +2,7 @@
 id: dot-mvx
 title: "Stop the guards refusing commands when the shell parser starts slowly"
 type: bug
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 117 at the owner-approved head 3a44a31; checks, ci:hooks (206) and ci:run passed. Reproduced the false refusal from the 2 s docket guard paths limit; guard paths now waits 4 s and every shfmt parse in a run shares one 3 s deadline, still failing closed (both hanging refuses in 7.04 s). house-guard test passed 10/10 under ci:hooks load. Live via the linked hook file. Follow-up dot-dci for the removal walk parser."
+stage: "end"
 ---
 
 ## For you
