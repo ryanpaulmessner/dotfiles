@@ -2,7 +2,7 @@
 id: dot-fhe
 title: "Give the recheck watcher time to finish a pass when it stops"
 type: chore
-status: in_progress
+status: closed
 priority: 3
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-18
-closed: null
-close_reason: null
+closed: 2026-12-18
+close_reason: "Merged in PR 110 (5203a03). Owner reinstalled on the desktop: TimeoutStopUSec=30s, and the 14:09:17 restart stopped the watcher cleanly in 0.44 s (Stopping then Stopped, no stop-sigterm timeout or SIGKILL), service active with no restarts. Transient-unit comparison in the PR: a 5 s SIGTERM handler is killed at 2 s by default and exits cleanly with 30 s."
 ---
 
 ## For you
@@ -32,3 +32,4 @@ No
 
 ## Notes
 - 2026-12-18 docket: Backlog: Created without an approved epic
+- 2026-12-18 user: Merged in PR 110; the installed unit keeps the 2 s timeout until the enable task reruns.

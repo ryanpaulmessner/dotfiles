@@ -1,0 +1,35 @@
+# Loop: dot-sj8
+
+- Build name: dotfiles-house-guard-gate
+- Tickets: dot-sj8
+- Worktree: ~/dev/dotfiles-house-guard-gate
+- Branch: ci/dot-sj8-house-guard-test
+- Base SHA: eb509c5581013d2e07541abdd7fedb11e68dc620
+- Harness: pi
+- Model: anthropic/claude-haiku-5-5
+- Model policy: default
+- Stage log: {"at": "2026-12-19T05:35:06Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-house-guard-gate --branch ci/dot-sj8-house-guard-test", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T05:35:06Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-house-guard-gate --branch ci/dot-sj8-house-guard-test", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T05:35:08Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-haiku-5-5", "evidence": "terminal t2x2", "foreman": "t2j8"}
+- Coordinator: t2j8
+- Brief: ~/dev/dotfiles/builds/dot-sj8/brief-r2.md
+- Report: ~/dev/dotfiles/builds/dot-sj8/report-r2.md
+- Fix rounds: 1
+- Round HEAD: c3bd5199131d0b945c913205b2780fe5c61ef5c3
+- Previous terminal: t2x2
+- Launch: attempted
+- Terminal: t2x2
+- Startup: state=live status=working turn=1
+- Stage log: {"at": "2026-12-19T05:56:02Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review findings sent as a fix round", "evidence": "~/dev/dotfiles/builds/dot-sj8/brief-r2.md", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T05:56:02Z", "kind": "stage", "from": "review", "to": "correct", "graph": "allowed", "reason": "review findings sent as a fix round", "evidence": "~/dev/dotfiles/builds/dot-sj8/brief-r2.md", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-sj8/report-r2.md at 2026-12-19T06:17:49Z
+- Stage log: {"at": "2026-12-19T06:19:17Z", "kind": "stage", "from": "correct", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 010b8f856f0b82259ed99acd5eb7273ce2e3e848", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T06:19:17Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 010b8f856f0b82259ed99acd5eb7273ce2e3e848", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T06:19:23Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/115 at 010b8f856f0b82259ed99acd5eb7273ce2e3e848", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T06:23:24Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/115 at 010b8f856f0b82259ed99acd5eb7273ce2e3e848", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T06:24:37Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/115", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T06:24:38Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 115 at the owner-approved head 010b8f8; checks, ci:hooks, ci:run and ci:fmt:check passed. ci:hooks and staged-hook ci:run now run skills pi/house-guard/test.ts against the checkout own agents/claude-hooks; a removed protected name fails 3 checks, and missing node or skills checkout skips with one line. On main after merge task ci:house-guard:test prints all ok. Slow-shfmt flake filed as dot-mvx.", "foreman": "t2j8"}
