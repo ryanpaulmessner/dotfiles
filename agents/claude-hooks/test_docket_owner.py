@@ -232,6 +232,19 @@ class DocketOwner(unittest.TestCase):
         self.check('touch .git/docket/work-branch', env=fallback)
         self.check(f'touch {self.repo}/.git/docket/work-branch/a', cwd=self.link, env=fallback)
 
+    def test_review_record_is_built_in(self):
+        # dot-1kz: docket-u0h's docket/review record, from an answer that omits it, on fallback and from a linked worktree.
+        # Agents may run docket review report (not owner-only), so the command stays allowed.
+        facts = json.loads(self.env['FACTS'])
+        facts['git_common'] = [v for v in facts['git_common'] if v != 'docket/review']
+        env = dict(self.env, FACTS=json.dumps(facts))
+        self.check('docket ready', 0, env=env)
+        self.check('touch .git/docket/review', env=env)
+        fallback = dict(self.env, FAILURE='old')
+        self.check('touch .git/docket/review', env=fallback)
+        self.check(f'touch {self.repo}/.git/docket/review/a', cwd=self.link, env=fallback)
+        self.check('docket review report demo-1 --note notes/a.md', 0, env=env)
+
     def test_capacity_commands_are_built_in(self):
         # dot-slp: docket-nwi.10's capacity set and capacity order join the built-in owner commands.
         # A pipe into a script never refuses them: neither is a read, and bare owner commands are docket's to refuse.
@@ -744,6 +757,17 @@ No'''
         data = self.home / '.local/share/docket'
         for cmd in (f'/usr/bin/rm -rf {data}/records', f'mv -t /tmp/x {data}/records'):
             self.check(cmd)
+
+    def test_trash_record_folders(self):
+        # Seam 1: trash front ends delete their operands like rm does.
+        self.folder_moves()
+        data = self.home / '.local/share/docket'
+        (data / 'records/x').touch()
+        for cmd in (f'trash {data}', f'trash {data}/records/x', f'trash-put {self.repo}/.git/docket',
+                    f'trash -- {data}'):
+            self.check(cmd)
+        for cmd in ('trash /tmp/x', 'trash-put /tmp/x'):
+            self.check(cmd, 0)
 
     def test_record_folder_neighbours(self):
         self.folder_moves()
