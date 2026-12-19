@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -252,7 +253,7 @@ class DocketOwner(unittest.TestCase):
 
     def parser(self, body):
         parser = self.home / 'shfmt'
-        parser.write_text(f'#!/bin/sh\nshfmt={SHFMT}\n{body}\n')
+        parser.write_text(f'#!/bin/sh\nshfmt={shlex.quote(SHFMT)}\n{body}\n')
         parser.chmod(0o755)
         self.addCleanup(parser.unlink)
 
