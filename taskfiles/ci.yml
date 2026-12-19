@@ -4,6 +4,11 @@ version: 3
 env:
   PYTHONDONTWRITEBYTECODE: '1'
 
+vars:
+  # Skills checkout for house-guard:test; override with SKILLS_DIR=/path on the command line.
+  SKILLS_DIR:
+    sh: echo "${SKILLS_DIR:-$HOME/dev/utils/skills}"
+
 tasks:
   fmt:check:
     desc: Checks formatting
@@ -29,7 +34,28 @@ tasks:
 
   hooks:
     desc: Run all Claude guard tests
+    deps:
+      - task: house-guard:test
     cmd: python3 -B -m unittest discover -s agents/claude-hooks -v
+
+  house-guard:test:
+    desc: Run pi's house-guard test against this checkout's Claude hooks (skips when node or the skills checkout is missing)
+    cmd: |
+      if ! command -v node >/dev/null 2>&1; then
+        echo "skip house-guard:test: node is not on PATH"
+      elif [ ! -f "{{.SKILLS_DIR}}/pi/house-guard/test.ts" ]; then
+        echo "skip house-guard:test: no skills checkout (missing {{.SKILLS_DIR}}/pi/house-guard/test.ts; set SKILLS_DIR)"
+      else
+        HOUSE_GUARD_HOOKS_DIR="{{.ROOT_DIR}}/agents/claude-hooks" node "{{.SKILLS_DIR}}/pi/house-guard/test.ts"
+      fi
+
+  house-guard:when-hooks-staged:
+    internal: true
+    # Root-qualified name: a bare name does not resolve from a shell command in an included file.
+    cmd: |
+      if git diff --cached --name-only | grep -Eq '^agents/claude-hooks(/|\.json$)'; then
+        task ci:house-guard:test
+      fi
 
   hook-file:
     internal: true
@@ -58,6 +84,9 @@ tasks:
         silent: true
 
       - task: claude-hooks:test
+        silent: true
+
+      - task: house-guard:when-hooks-staged
         silent: true
 
       # Keep the commit checks parallel. GitHub runs full discovery via ci:hooks.
