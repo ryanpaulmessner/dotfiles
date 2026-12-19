@@ -162,6 +162,23 @@ echo '{"url":"https://github.com/example/local"}'
         self.output.write_text(json.dumps(dict(signed, head=MOVED)))
         self.check(f'{MERGE} {PIN}', 2, 'Wrong head pin')
 
+    def test_records_only_verdict(self):
+        # docket-0my: docket allows a tickets-only pull into the work branch without Approve.
+        records = dict(APPROVED, reason='records_only', approved_at=None)
+        for record in (records, {k: v for k, v in records.items() if k != 'approved_at'}):
+            with self.subTest(record=record):
+                self.output.write_text(json.dumps(record))
+                self.check(f'{MERGE} {PIN}', 0)
+                self.check(f'{MERGE} --match-head-commit {MOVED}', 2, 'Wrong head pin')
+                self.check(f'{MERGE} {PIN} --auto', 2, 'Remove --auto')
+        for change, reason in ((dict(approved_at='2026-12-17T14:32:00Z'), 'Unexpected approval response'),
+                               (dict(head=MOVED), 'Wrong head pin'), (dict(approved=False), 'No approval on record'),
+                               (dict(reason='records'), 'No approval on record'),
+                               (dict(reason='RECORDS_ONLY'), 'No approval on record')):
+            with self.subTest(change=change):
+                self.output.write_text(json.dumps(dict(records, **change)))
+                self.check(f'{MERGE} {PIN}', 2, reason)
+
     def test_invalid_approved_at(self):
         for value in (123, True, '', 'yesterday', '2026-12-17', '2026-12-17T02:23:59',
                       '2026-12-17 02:23:59Z', '2026-12-17T02:23Z', '2026-12-17T02:23:59+0000',
