@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 HOOK = Path(__file__).resolve().with_name('block-dangerous-shell.sh')
+DOCKET_OWNER = Path(__file__).resolve().with_name('docket-owner.py')
 GO = 'docket go demo-1 --owner'
 SHFMT = shutil.which('shfmt')
 
@@ -230,6 +231,25 @@ class DocketOwner(unittest.TestCase):
         fallback = dict(self.env, FAILURE='old')
         self.check('touch .git/docket/work-branch', env=fallback)
         self.check(f'touch {self.repo}/.git/docket/work-branch/a', cwd=self.link, env=fallback)
+
+    def test_capacity_commands_are_built_in(self):
+        # dot-slp: docket-nwi.10's capacity set and capacity order join the built-in owner commands.
+        # A pipe into a script never refuses them: neither is a read, and bare owner commands are docket's to refuse.
+        facts = json.loads(self.env['FACTS'])
+        facts['owner_commands'] = [v for v in facts['owner_commands'] if v not in ('capacity set', 'capacity order')]
+        env = dict(self.env, FACTS=json.dumps(facts))
+        self.check('docket capacity --json | python3 -c "print(1)"', 0, env=env)
+        hook = DOCKET_OWNER
+        probe = (f'import importlib.util as u, json; s = u.spec_from_file_location("d", {str(hook)!r}); '
+                 'm = u.module_from_spec(s); s.loader.exec_module(m); print(json.dumps(sorted(m.facts()["owner_commands"])))')
+        for case, source in (('live', env), ('fallback', dict(self.env, FAILURE='old'))):
+            with self.subTest(answer=case):
+                result = subprocess.run([sys.executable, '-c', probe], env=source, cwd=self.home,
+                                        capture_output=True, text=True, timeout=30)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                commands = json.loads(result.stdout.strip().splitlines()[-1])
+                self.assertIn('capacity set', commands)
+                self.assertIn('capacity order', commands)
 
     def test_fallback_docket_operands(self):
         env = dict(self.env, FAILURE='old')
