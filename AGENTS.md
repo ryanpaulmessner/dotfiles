@@ -128,7 +128,7 @@ A changed or unrecorded head needs fresh approval unless `docket pull show URL -
 `reason: approval_carried` for the pinned head after only clean merges of the base branch.
 Never ask for merge approval. Get the full SHA with
 `gh pr view <number> --repo <owner/name> --json headRefOid`. Run
-`gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>` alone from any directory. Never use `--auto`.
+`gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>` alone from any directory. Never use `--auto`. The guard refuses `--squash`, `--rebase` and their short or `=true`/`=false` spellings; merge with `--merge`.
 Without a repo flag or PR URL, the hook resolves the repo with `gh repo view` in the working directory.
 `docket pull checkout URL --json` must return `tracked` and an absolute checkout path. Watch-only repos
 cannot merge. Only `docket pull show URL --json` in that checkout can confirm approval for the exact URL and pin.
@@ -225,7 +225,7 @@ Never run `bd`. Use `docket` for this repo. Keep the ignores for local Beads sta
 
 ## Tickets
 
-Use `docket` in dotfiles, skills, docket and form-engine. Other repos with `tickets/` keep foreman's ticket verbs until cutover.
+Use `docket` in dotfiles, skills, docket and form-engine. A repo still on foreman tickets: its first work is migrating it to docket, before anything else.
 The `tickets` skill has the commands for both.
 Same verbs: `ready`, `show`, `new`, `update`, `note`, `close --reason`, `dep`, `check`, `doc path`.
 Run `task docket:install` to install from `~/dev/utils/docket` (override with `DOCKET_DIR`); run `docket check` after edits.

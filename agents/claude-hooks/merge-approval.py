@@ -124,7 +124,9 @@ def target(args, cwd):
         elif flag in ('-A', '--author-email', '-b', '--body', '-F', '--body-file', '-t', '--subject'):
             if not equals and next(words, None) is None:
                 raise ValueError(f'Missing value for {flag}.')
-        elif re.fullmatch(r'(-[dmrs]+|--(admin|delete-branch|disable-auto|merge|rebase|squash))(=(true|false))?', word):
+        elif re.fullmatch(r'--(squash|rebase)(=(true|false))?|-[dmrs]*[sr][dmrs]*', word):
+            raise ValueError(f'Use --merge, not {word}. Squash and rebase rewrite the pull request commits.')
+        elif re.fullmatch(r'(-[dm]+|--(admin|delete-branch|disable-auto|merge))(=(true|false))?', word):
             continue
         elif word.startswith('-') or selector is not None:
             raise ValueError('Unsupported flags or ambiguous pull request.')
