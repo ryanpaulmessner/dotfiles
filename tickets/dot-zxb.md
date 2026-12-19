@@ -2,7 +2,7 @@
 id: dot-zxb
 title: "Put time limits on the guards' git calls"
 type: task
-status: in_progress
+status: closed
 priority: 3
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 121 (2d57e66): docket-owner.py and branch-ticket.py bound each git call with a shared deadline and name git when it times out."
+stage: "end"
 ---
 
 ## For you
