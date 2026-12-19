@@ -1,0 +1,22 @@
+# dotfiles' differences from the shared house factory (skills factory/), read by dispatch.
+# Check: python3 ~/dev/utils/skills/skills/dispatch/scripts/repo_factory.py --require
+source: rpmessner/skills
+path: factory
+workers:
+  include:
+    - coordinator
+    - builder
+
+x-house:
+  repo:
+    owner: rpmessner
+    name: dotfiles
+  differences:
+    - stage: build
+      note: "Gates: task ci:run (it includes the format check), plus task ci:hooks when agents/claude-hooks changes. ci:hooks also runs skills' pi/house-guard/test.ts against this checkout's hooks (needs node and ~/dev/utils/skills, else it prints one skip line; a skip is not a pass)."
+    - stage: build
+      note: "Files are live through links into the home folder. After a shell or git config edit, check zsh -ic 'echo ok' and git config --get user.email. Machine-specific lines and secrets go in untracked .local files, never the repo."
+    - stage: review
+      note: 'The repo is public: run task dot:leaks on the branch before publishing.'
+    - stage: integrate
+      note: 'Hook script edits under agents/claude-hooks are live at merge, because ~/.claude/hooks links to the repo files. Only when agents/claude-hooks.json (the registrations) changes: run task claude:hooks and task doctor from the main checkout and tell the owner to restart Claude Code.'
