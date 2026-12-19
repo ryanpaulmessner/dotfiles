@@ -2,7 +2,7 @@
 id: dot-j59
 title: "Guard docket's jev record in the built-in list"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 136: MINIMUM git_common includes docket/jev. The owner_commands gap is filed as dot-jk5."
+stage: "end"
 ---
 
 ## For you
