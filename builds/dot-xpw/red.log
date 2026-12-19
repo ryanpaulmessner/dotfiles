@@ -1,0 +1,238 @@
+FFFFFFFFFFFFFFFFFFFFFFF
+======================================================================
+FAIL: test_fallback_covers_owner_records (test_docket_owner.DocketOwner.test_fallback_covers_owner_records) (path=PosixPath('/tmp/tmp2cfjm5b0/.local/share/docket/records'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 336, in file_check
+    self.assertEqual(result.returncode, code)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_fallback_covers_owner_records (test_docket_owner.DocketOwner.test_fallback_covers_owner_records) (path=PosixPath('/tmp/tmp2cfjm5b0/.local/share/docket/records/configured-abc123/go/demo-1'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 336, in file_check
+    self.assertEqual(result.returncode, code)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_fallback_covers_owner_records (test_docket_owner.DocketOwner.test_fallback_covers_owner_records) (path=PosixPath('/tmp/tmp2cfjm5b0/.local/share/docket/records/other-def456/new'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 336, in file_check
+    self.assertEqual(result.returncode, code)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_fallback_covers_owner_records (test_docket_owner.DocketOwner.test_fallback_covers_owner_records) (command='touch ~/.local/share/docket/records/configured-abc123/go', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2 : 
+
+======================================================================
+FAIL: test_fallback_covers_owner_records (test_docket_owner.DocketOwner.test_fallback_covers_owner_records) (command='touch /tmp/tmp2cfjm5b0/.local/share/docket/records/a', cwd=PosixPath('/tmp/tmp2cfjm5b0/scratch'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2 : 
+
+======================================================================
+FAIL: test_invalid_owner_records_answer (test_docket_owner.DocketOwner.test_invalid_owner_records_answer) (command='docket ready', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: Check docket guard paths --json and run task docket:install if outdated.
+Command: docket ready
+
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (command='docket ready', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: Check docket guard paths --json and run task docket:install if outdated.
+Command: docket ready
+
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (command='docket future act', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : BLOCKED: Check docket guard paths --json and run task docket:install if outdated.
+Command: docket future act
+
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (command='docket ui send confirm', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 67, in check
+    self.assertIn(refusal, result.stderr)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'ask the owner through a docket question' not found in 'BLOCKED: Check docket guard paths --json and run task docket:install if outdated.\nCommand: docket ui send confirm\n'
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (path=PosixPath('/tmp/tmp2cfjm5b0/.local/share/docket/records/configured-abc123/go'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 335, in file_check
+    self.assertEqual(result.stderr, '')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Docket: guard paths unavailable; using built-in protections.\n' != ''
+- Docket: guard paths unavailable; using built-in protections.
+
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (path=PosixPath('/tmp/tmp2cfjm5b0/.local/share/docket/records/configured-abc123/go/demo-1'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 335, in file_check
+    self.assertEqual(result.stderr, '')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Docket: guard paths unavailable; using built-in protections.\n' != ''
+- Docket: guard paths unavailable; using built-in protections.
+
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (path=PosixPath('/tmp/tmp2cfjm5b0/.local/share/docket/records/configured-abc123/new'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 335, in file_check
+    self.assertEqual(result.stderr, '')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Docket: guard paths unavailable; using built-in protections.\n' != ''
+- Docket: guard paths unavailable; using built-in protections.
+
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (path=PosixPath('/tmp/tmp2cfjm5b0/.local/share/docket/records/configured-abc123'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 335, in file_check
+    self.assertEqual(result.stderr, '')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Docket: guard paths unavailable; using built-in protections.\n' != ''
+- Docket: guard paths unavailable; using built-in protections.
+
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (path=PosixPath('/tmp/tmp2cfjm5b0/.local/share/docket/records'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 335, in file_check
+    self.assertEqual(result.stderr, '')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Docket: guard paths unavailable; using built-in protections.\n' != ''
+- Docket: guard paths unavailable; using built-in protections.
+
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (path='.git/docket/go/demo')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 335, in file_check
+    self.assertEqual(result.stderr, '')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Docket: guard paths unavailable; using built-in protections.\n' != ''
+- Docket: guard paths unavailable; using built-in protections.
+
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (path='.git/docket/future/a')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 335, in file_check
+    self.assertEqual(result.stderr, '')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Docket: guard paths unavailable; using built-in protections.\n' != ''
+- Docket: guard paths unavailable; using built-in protections.
+
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (path=PosixPath('/tmp/tmp2cfjm5b0/linked/steps/s'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 335, in file_check
+    self.assertEqual(result.stderr, '')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Docket: guard paths unavailable; using built-in protections.\n' != ''
+- Docket: guard paths unavailable; using built-in protections.
+
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (path='README.md')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 335, in file_check
+    self.assertEqual(result.stderr, '')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Docket: guard paths unavailable; using built-in protections.\n' != ''
+- Docket: guard paths unavailable; using built-in protections.
+
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (path=PosixPath('/tmp/tmp2cfjm5b0/.local/share/docket/records-old/a'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 335, in file_check
+    self.assertEqual(result.stderr, '')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Docket: guard paths unavailable; using built-in protections.\n' != ''
+- Docket: guard paths unavailable; using built-in protections.
+
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (command='touch ~/.local/share/docket/records/configured-abc123/hold/demo-1', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2 : 
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (command='touch $XDG_DATA_HOME/docket/records/configured-abc123/go', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2 : 
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (command='touch .git/docket/future/a', cwd=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2 : 
+
+======================================================================
+FAIL: test_owner_records_answer (test_docket_owner.DocketOwner.test_owner_records_answer) (command='touch /tmp/tmp2cfjm5b0/.local/share/docket/records/other-def456/go', cwd=PosixPath('/tmp/tmp2cfjm5b0/scratch'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/dev/dotfiles-owner-records/agents/claude-hooks/test_docket_owner.py", line 65, in check
+    self.assertEqual(result.returncode, code, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 2 : 
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.274s
+
+FAILED (failures=23)

@@ -29,7 +29,7 @@ case "$FAILURE" in
     slow) exec sleep 10 ;;
     old) exit 2 ;;
 esac
-echo "$FACTS" | sed "s|DATA_ROOT|${XDG_DATA_HOME:-$HOME/.local/share}/docket|"
+echo "$FACTS" | sed "s|DATA_ROOT|${XDG_DATA_HOME:-$HOME/.local/share}/docket|g"
 ''')
     stub.chmod(0o755)
 
@@ -65,6 +65,65 @@ class DocketOwner(unittest.TestCase):
             self.assertEqual(result.returncode, code, result.stderr)
             if code:
                 self.assertIn(refusal, result.stderr)
+
+    def owner_records_env(self, **change):
+        # The answer from docket with owner records moved under the data root.
+        facts = json.loads(self.env['FACTS'])
+        facts['legacy_git_common'] = facts.pop('git_common')
+        facts.update(owner_records='DATA_ROOT/records', owner_record_names=[
+            'approvals', 'build-limit', 'go', 'hold', 'kept', 'migrated', 'questions', 'steps'])
+        facts.update(change)
+        return dict(self.env, FACTS=json.dumps(facts))
+
+    def test_owner_records_answer(self):
+        env = self.owner_records_env()
+        self.check('docket ready', 0, env=env)
+        self.check('docket future act', 0, env=env)
+        self.check('docket ui send confirm', env=env)
+        records = self.home / '.local/share/docket/records'
+        for path in (records / 'configured-abc123/go', records / 'configured-abc123/go/demo-1',
+                     records / 'configured-abc123/new', records / 'configured-abc123', records,
+                     '.git/docket/go/demo', '.git/docket/future/a', self.link / 'steps/s'):
+            self.file_check(path, env=env)
+        self.file_check('README.md', 0, env=env)
+        self.file_check(self.home / '.local/share/docket/records-old/a', 0, env=env)
+        for path in ('~/.local/share/docket/records/configured-abc123/hold/demo-1',
+                     '$XDG_DATA_HOME/docket/records/configured-abc123/go', '.git/docket/go/demo-1',
+                     '.git/docket/future/a'):
+            self.check(f'touch {path}', env=env)
+        self.check(f'touch {records}/other-def456/go', cwd=self.other, env=env)
+        self.check('touch README.md', 0, env=env)
+
+    def test_invalid_owner_records_answer(self):
+        self.check('docket ready', 0, env=self.owner_records_env())
+        facts = json.loads(self.owner_records_env()['FACTS'])
+        legacy = facts['legacy_git_common']
+        for env in (self.owner_records_env(git_common=legacy), self.owner_records_env(extra=True),
+                    dict(self.env, FACTS=json.dumps({k: v for k, v in facts.items() if k != 'owner_record_names'})),
+                    dict(self.env, FACTS=json.dumps({k: v for k, v in facts.items() if k != 'owner_records'})),
+                    dict(self.env, FACTS=json.dumps({k: v for k, v in facts.items() if k != 'legacy_git_common'})),
+                    dict(self.env, FACTS=json.dumps(dict(facts, git_common=legacy, legacy_git_common=None))),
+                    self.owner_records_env(owner_records='DATA_ROOT/other'),
+                    self.owner_records_env(owner_records='DATA_ROOT/records/'),
+                    self.owner_records_env(owner_records='records'), self.owner_records_env(owner_records=None),
+                    self.owner_records_env(owner_records=['DATA_ROOT/records']),
+                    self.owner_records_env(owner_record_names='go'),
+                    self.owner_records_env(owner_record_names=[1]),
+                    self.owner_records_env(owner_record_names=['../escape']),
+                    self.owner_records_env(owner_record_names=['go/..']),
+                    self.owner_records_env(owner_record_names=['bad name']),
+                    self.owner_records_env(legacy_git_common=['docket/../x'])):
+            self.check('touch ordinary', 0, env=env)
+            self.check('docket ready', env=env, refusal='task docket:install')
+
+    def test_fallback_covers_owner_records(self):
+        env = dict(self.env, FAILURE='old')
+        records = self.home / '.local/share/docket/records'
+        for path in (records, records / 'configured-abc123/go/demo-1', records / 'other-def456/new'):
+            self.file_check(path, env=env)
+        self.file_check('README.md', 0, env=env)
+        self.check('touch ~/.local/share/docket/records/configured-abc123/go', env=env)
+        self.check(f'touch {records}/a', cwd=self.other, env=env)
 
     def test_inventory_only_records(self):
         for path in ('.git/docket/future/a', 'decisions/a', '~/.local/share/docket/future/a',
@@ -258,7 +317,7 @@ class DocketOwner(unittest.TestCase):
                     'python3 -c \'Path(".git/docket/approvals/a").read_text()\''):
             self.check(cmd, 0)
 
-    def file_check(self, path, code=1):
+    def file_check(self, path, code=1, *, env=None):
         probe = """
 import runpy, sys
 from pathlib import Path
@@ -270,8 +329,10 @@ except (ValueError, OSError, RuntimeError):
 """
         with self.subTest(path=path):
             result = subprocess.run([sys.executable, '-I', '-c', probe, HOOK.with_name('docket-owner.py'),
-                                     path, self.repo], cwd=self.home, env=self.env, text=True, capture_output=True)
-            self.assertEqual(result.stderr, '')
+                                     path, self.repo], cwd=self.home, env=env or self.env, text=True,
+                                    capture_output=True)
+            if env is None or 'FAILURE' not in env:
+                self.assertEqual(result.stderr, '')
             self.assertEqual(result.returncode, code)
 
     def test_file_destinations(self):

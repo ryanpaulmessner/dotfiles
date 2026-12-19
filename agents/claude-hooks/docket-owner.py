@@ -34,7 +34,7 @@ MINIMUM = {
     'git_common': {'docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit', 'docket/migrated',
                    'docket/kept', 'docket/questions', 'docket/steps'},
     'checkout': {'questions', 'steps'},
-    'data': {'approvals', 'signed-approval', 'pulls', 'remote', 'requests.json', 'sent-back'},
+    'data': {'approvals', 'signed-approval', 'pulls', 'remote', 'requests.json', 'sent-back', 'records'},
     'owner_flags': {'--owner', '--ryan'}, 'owner_commands': {'build-limit'},
     'owner_ui_send': {'answer', 'go', 'ungo'},
 }
@@ -67,22 +67,39 @@ def read_inventory():
         result = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_object)
     except (OSError, subprocess.SubprocessError, ValueError, RecursionError) as error:
         raise QueryFailure from error
-    if not isinstance(result, dict) or set(result) != {*MINIMUM, 'config', 'data_root'}:
+    if not isinstance(result, dict):
         raise QueryFailure
-    for key, expected in (('config', config_home() / 'docket/config.toml'), ('data_root', data_home() / 'docket')):
-        if result[key] != str(expected):
+    keys = {*MINIMUM, 'config', 'data_root'}
+    expected = {'config': config_home() / 'docket/config.toml', 'data_root': data_home() / 'docket'}
+    # Docket that keeps owner records under the data root renames git_common to legacy_git_common.
+    if set(result) == keys - {'git_common'} | {'legacy_git_common', 'owner_records', 'owner_record_names'}:
+        result['git_common'] = result.pop('legacy_git_common')
+        name_list(result.pop('owner_record_names'), NAME)
+        expected['owner_records'] = expected['data_root'] / 'records'
+    elif set(result) != keys:
+        raise QueryFailure
+    for key, path in expected.items():
+        if result[key] != str(path):
             raise QueryFailure
-        result[key] = expected
+        result[key] = path
+    # Data's built-in 'records' entry protects everything under owner_records.
+    result.pop('owner_records', None)
     for key, minimum in MINIMUM.items():
-        values = result[key]
         pattern = {'owner_commands': r'[\w-]+(?: [\w-]+)*', 'owner_flags': r'--[\w-]+',
-                   'owner_ui_send': r'[\w-]+'}.get(key, r'[\w.-]+(?:/[\w.-]+)*')
-        if not isinstance(values, list) or any(
-                not isinstance(v, str) or not re.fullmatch(pattern, v) or {'.', '..'} & set(v.split('/'))
-                for v in values):
-            raise QueryFailure
-        result[key] = set(values) | minimum
+                   'owner_ui_send': r'[\w-]+'}.get(key, NAME)
+        result[key] = name_list(result[key], pattern) | minimum
     return result
+
+
+NAME = r'[\w.-]+(?:/[\w.-]+)*'
+
+
+def name_list(values, pattern):
+    if not isinstance(values, list) or any(
+            not isinstance(v, str) or not re.fullmatch(pattern, v) or {'.', '..'} & set(v.split('/'))
+            for v in values):
+        raise QueryFailure
+    return set(values)
 
 
 def alternatives(names):
