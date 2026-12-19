@@ -68,7 +68,7 @@ def unique_object(pairs):
 # so an older docket's shorter inventory is accepted but cannot grant access.
 MINIMUM = {
     'git_common': {'docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit', 'docket/migrated',
-                   'docket/kept', 'docket/questions', 'docket/steps', 'docket/work-branch'},
+                   'docket/kept', 'docket/questions', 'docket/review', 'docket/steps', 'docket/work-branch'},
     'checkout': {'questions', 'steps'},
     'data': {'approvals', 'signed-approval', 'pulls', 'remote', 'requests.json', 'sent-back', 'records'},
     'owner_flags': {'--owner', '--ryan'}, 'owner_commands': {'build-limit', 'capacity order', 'capacity set', 'work-branch'},
