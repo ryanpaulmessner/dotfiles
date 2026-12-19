@@ -354,6 +354,21 @@ echo '{"url":"https://github.com/example/local"}'
         self.check(f'gh pr view {URL} --json headRefOid,state', 0)
         self.check('cd .; gh pr view 42 --json mergeStateStatus', 0)
 
+    def test_squash_and_rebase_refused_before_lookup(self):
+        # No approval is on file: a refusal must come from the flag, not from the approval check.
+        for flag in ('--squash', '--rebase', '-s', '-r', '-sd', '-dr', '-ms', '--squash=false',
+                     '--rebase=true', '--squash=true', '--rebase=false'):
+            with self.subTest(flag=flag):
+                self.check(f'{MERGE} {PIN} {flag}', 2, 'Use --merge')
+                self.assertFalse((self.home / 'lookups').exists())
+
+    def test_plain_merge_flags_allowed(self):
+        self.approve(self.project)
+        for flags in ('--merge', '-m', '-md', '-d', '--delete-branch', '--admin', '--merge=true',
+                      '-dm', '--disable-auto=false'):
+            with self.subTest(flags=flags):
+                self.check(f'gh pr merge 42 --repo example/project {flags} {PIN}', 0)
+
     def test_disabled(self):
         self.switch.unlink()
         self.check(f'gh pr merge {URL}', 0)
