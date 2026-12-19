@@ -76,6 +76,13 @@ MINIMUM = {
 }
 
 
+PROJECT_CONFIG_FILES = {'projects': 'projects.toml', 'projects_local': 'projects.local.toml'}
+
+
+def project_config_paths(config):
+    return {key: config.parent / name for key, name in PROJECT_CONFIG_FILES.items()}
+
+
 @cache
 def inventory():
     # Cache the outcome, not an exception: nested commands must not retry a timeout.
@@ -91,7 +98,8 @@ def facts():
     if result is not None:
         return result
     print('Docket: guard paths unavailable; using built-in protections.', file=sys.stderr)
-    return dict(MINIMUM, config=config_home() / 'docket/config.toml', data_root=data_home() / 'docket')
+    config = config_home() / 'docket/config.toml'
+    return dict(MINIMUM, config=config, data_root=data_home() / 'docket', **project_config_paths(config))
 
 
 def read_inventory():
@@ -105,7 +113,7 @@ def read_inventory():
         raise QueryFailure from error
     if not isinstance(result, dict):
         raise QueryFailure
-    keys = {*MINIMUM, 'config', 'data_root'}
+    keys = {*MINIMUM, 'config', 'data_root'} | (result.keys() & PROJECT_CONFIG_FILES.keys())
     expected = {'config': config_home() / 'docket/config.toml', 'data_root': data_home() / 'docket'}
     # Docket that keeps owner records under the data root renames git_common to legacy_git_common.
     if set(result) == keys - {'git_common'} | {'legacy_git_common', 'owner_records', 'owner_record_names'}:
@@ -114,7 +122,11 @@ def read_inventory():
         expected['owner_records'] = expected['data_root'] / 'records'
     elif set(result) != keys:
         raise QueryFailure
-    for key, path in expected.items():
+    # Older docket versions do not list project settings. New ones must name the same files.
+    projects = project_config_paths(expected['config'])
+    for key, path in projects.items():
+        result.setdefault(key, str(path))
+    for key, path in (expected | projects).items():
         if result[key] != str(path):
             raise QueryFailure
         result[key] = path
@@ -623,6 +635,15 @@ def mentions_record(source, cwd):
             or (inventory() is not None and any('docket/' + name in source for name in facts()['data']))
             or ('tickets/' in source and re.search(r'\bgo\b', source))):
         return True
+    project_names = alternatives({'docket', *PROJECT_CONFIG_FILES.values()})
+    quoted_path = rf'''["']([^"'\n]*\b{project_names})["']'''
+    bare_path = rf'([\w./~${{}}-]*\b{project_names})(?![\w./-])'
+    for match in re.finditer(f'{quoted_path}|{bare_path}', source):
+        path = Path(expand_home(match[1] or match[2]))
+        if cwd is not None:
+            path = cwd / path
+        if project_config_target(Path(os.path.normpath(path))) or project_config_target(path.resolve()):
+            return True
     names = alternatives(facts()['checkout'])
     for match in re.finditer(rf'(?<![\w.-])([\w./-]*\b{names})\b', source):
         if cwd is None or checkout_record(os.path.normpath(os.path.join(cwd, match[1]))):
@@ -927,6 +948,8 @@ def expand_home(word):
         return str(Path.home() / rest.lstrip('/'))
     if prefix in ('$XDG_DATA_HOME', '${XDG_DATA_HOME}'):
         return str(data_home() / rest.lstrip('/'))
+    if prefix in ('$XDG_CONFIG_HOME', '${XDG_CONFIG_HOME}'):
+        return str(config_home() / rest.lstrip('/'))
     return word
 
 
@@ -954,6 +977,18 @@ def check_data_path(path):
             raise ValueError
 
 
+@cache
+def protected_project_config():
+    rules = facts()
+    paths = {rules['config'].parent, *(rules[key] for key in PROJECT_CONFIG_FILES)}
+    return paths | {path.resolve() for path in paths}
+
+
+def project_config_target(path, *, removal=False):
+    protected = protected_project_config()
+    return path in protected or (removal and any(target.is_relative_to(path) for target in protected))
+
+
 def file_write(path, cwd):
     """Check a file tool's destination without interpreting its contents as shell input."""
     path = Path(cwd) / path
@@ -964,7 +999,7 @@ def file_write(path, cwd):
     resolved = Path(os.path.realpath(path, strict=os.path.ALLOW_MISSING))
     check_approval_path(resolved)
     for target in {Path(os.path.normpath(path)), resolved}:
-        if target == config or target == config.resolve():
+        if target == config or target == config.resolve() or project_config_target(target):
             raise ValueError
         check_data_path(target)
         if store(str(target)):
@@ -990,7 +1025,10 @@ def writes(words, cwd, piped, scratch_cd):
         check_approval_path(resolved)
         check_data_path(lexical)
         check_data_path(resolved)
-        if word in removed:
+        removing = word in removed
+        if project_config_target(lexical, removal=removing) or project_config_target(resolved, removal=removing):
+            raise ValueError
+        if removing:
             check_holder(lexical)
             check_holder(resolved)
         # A literal cat redirect may name an ordinary-looking link to a record.

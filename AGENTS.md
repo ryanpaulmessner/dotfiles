@@ -143,9 +143,10 @@ controls in the running window. `agents/claude-hooks/docket-owner.py` reads reco
 and window actions from `docket guard paths --json` once when needed. Listed commands can have non-owner
 forms. Owner flags count even on unknown commands. Linked worktrees share Git's common directory.
 `block-file-write.py` calls `docket-owner.py`'s `file_write` with the destination, never the edit text.
-Both guards protect Git records, checkout records and docket's data under `$XDG_DATA_HOME` (default
-`~/.local/share`). Only the docket window writes approvals. If `guard paths` fails, writes use the built-in
-protections and docket commands are refused. Merges still require both pull queries. For missing queries,
+Both guards protect Git records, checkout records, docket's data under `$XDG_DATA_HOME` (default `~/.local/share`),
+and `projects.toml`, `projects.local.toml` and their `docket` folder under `$XDG_CONFIG_HOME` (default `~/.config`).
+Only the docket window writes approvals. If `guard paths` fails, writes use the built-in protections and docket
+commands are refused. Merges still require both pull queries. For missing queries,
 run `task docket:install`.
 For owner tests use an unregistered Git repo and separate XDG config, data and runtime directories. Unknown targets
 are refused. This deters mistakes; it isn't proof of identity and doesn't cover arbitrary programs or MCP tools.

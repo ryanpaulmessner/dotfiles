@@ -827,15 +827,110 @@ No'''
         for cmd in ('/usr/bin/rm -rf build', 'mv /tmp/a /tmp/b', f'mv {self.home}/.local/share/other /tmp/x'):
             self.check(cmd, 0)
 
-    def owner(self, command, code, cwd=None):
+    def owner(self, command, code, cwd=None, *, env=None):
         # The owner guard alone: the shell guard refuses any unquoted rm word on its own.
+        env = self.env if env is None else env
         with self.subTest(command=command, cwd=cwd):
-            python = subprocess.run([HOOK.with_name('hook-python.sh'), '--resolve'], env=self.env, text=True,
+            python = subprocess.run([HOOK.with_name('hook-python.sh'), '--resolve'], env=env, text=True,
                                     capture_output=True, check=True).stdout.strip()
             payload = {'cwd': str(cwd or self.repo), 'tool_input': {'command': command}}
-            result = subprocess.run([python, '-I', DOCKET_OWNER], cwd=self.home, env=self.env, text=True,
+            result = subprocess.run([python, '-I', DOCKET_OWNER], cwd=self.home, env=env, text=True,
                                     capture_output=True, input=json.dumps(payload))
             self.assertEqual(result.returncode, code, result.stderr)
+
+    def project_config_homes(self):
+        yield self.config.parent, self.env
+        custom = self.home / 'custom-config'
+        folder = custom / 'docket'
+        folder.mkdir(parents=True, exist_ok=True)
+        facts = dict(json.loads(self.env['FACTS']), config=str(folder / 'config.toml'))
+        yield folder, dict(self.env, XDG_CONFIG_HOME=str(custom), FACTS=json.dumps(facts))
+
+    def test_project_config_shell_mutations(self):
+        for folder, env in self.project_config_homes():
+            for name in ('projects.toml', 'projects.local.toml'):
+                path = folder / name
+                for cmd in (f'echo x > {path}', f'echo x >> {path}', f'echo x | tee {path}',
+                            f'sed -i s/a/b/ {path}', f'cp source {path}', f'mv source {path}',
+                            f'install source {path}', f'ln -s source {path}', f'mv {path} away',
+                            f'/usr/bin/rm {path}', f'trash {path}', f'cp {name} {folder}',
+                            f"cat > {path} <<'EOF'\nx\nEOF", f'cd {folder} && touch {name}',
+                            f"python3 -c 'open(\"{path}\", \"w\")'"):
+                    self.owner(cmd, 1, env=env)
+                if 'XDG_CONFIG_HOME' in env:
+                    self.owner(f'echo x > "$XDG_CONFIG_HOME/docket/{name}"', 1, env=env)
+                else:
+                    self.owner(f'echo x > ~/.config/docket/{name}', 1, env=env)
+            for cmd in (f'mv {folder} away', f'/usr/bin/rm -rf {folder}/', f'trash {folder}',
+                        f'mv {folder.parent} away'):
+                self.owner(cmd, 1, env=env)
+
+    def project_edit(self, tool, path, code, env):
+        with self.subTest(tool=tool, path=path):
+            payload = {'cwd': str(self.repo), 'tool_name': tool, 'tool_input': {'file_path': str(path)}}
+            result = subprocess.run([sys.executable, '-I', HOOK.with_name('block-file-write.py')],
+                                    cwd=self.home, env=env, input=json.dumps(payload), text=True, capture_output=True)
+            self.assertEqual(result.returncode, code, result.stderr)
+            if code:
+                self.assertIn('ask the owner through a docket question', result.stderr)
+            else:
+                self.assertEqual(result.stderr, '')
+
+    def test_project_config_file_tools(self):
+        for folder, env in self.project_config_homes():
+            for path in (folder / 'projects.toml', folder / 'projects.local.toml', folder):
+                for tool in ('Edit', 'Write'):
+                    self.project_edit(tool, path, 2, env)
+
+    def test_project_config_aliases(self):
+        for folder, env in self.project_config_homes():
+            link = folder.parent / 'alias'
+            link.symlink_to(folder, target_is_directory=True)
+            for name in ('projects.toml', 'projects.local.toml'):
+                self.owner(f'tee {link / name}', 1, env=env)
+                self.owner(f'cat {link / name}', 0, env=env)
+                self.project_edit('Edit', link / name, 2, env)
+                body = f'p = "{folder / name}"; open(p, "w")'
+                self.owner(f'python3 -c {shlex.quote(body)}', 3, env=env)
+
+    def test_project_config_reads_and_unrelated_writes(self):
+        for folder, env in self.project_config_homes():
+            for name in ('projects.toml', 'projects.local.toml'):
+                path = folder / name
+                other = self.repo / 'docket' / name
+                for cmd in (f'cat {path}', f'rg project {path}', f'cp {path} copy',
+                            f'echo x > {other}', f'mv {other} away'):
+                    self.owner(cmd, 0, env=env)
+                self.project_edit('Write', other, 0, env)
+                if 'XDG_CONFIG_HOME' in env:
+                    self.owner(f'echo x > ~/.config/docket/{name}', 0, env=env)
+                    self.project_edit('Write', self.config.parent / name, 0, env)
+            for cmd in ('docket ready', 'docket guard paths --json'):
+                self.owner(cmd, 0, env=env)
+
+    def test_valid_project_config_paths(self):
+        for folder, env in self.project_config_homes():
+            for schema in (env, self.owner_records_env()):
+                facts = json.loads(schema['FACTS'])
+                facts.update(config=str(folder / 'config.toml'), projects=str(folder / 'projects.toml'),
+                             projects_local=str(folder / 'projects.local.toml'))
+                current = dict(env, FACTS=json.dumps(facts))
+                self.owner('docket ready', 0, env=current)
+                for key in ('projects', 'projects_local'):
+                    self.owner(f'echo x > {facts[key]}', 1, env=current)
+                    partial = dict(env, FACTS=json.dumps({k: v for k, v in facts.items() if k != key}))
+                    self.owner('docket ready', 0, env=partial)
+                    self.owner(f'echo x > {facts[key]}', 1, env=partial)
+
+    def test_invalid_project_config_paths(self):
+        for folder, env in self.project_config_homes():
+            for key, name in (('projects', 'projects.toml'), ('projects_local', 'projects.local.toml')):
+                for path in (name, str(folder.parent / name), str(folder / name) + '/', None):
+                    facts = dict(json.loads(env['FACTS']), **{key: path})
+                    invalid = dict(env, FACTS=json.dumps(facts))
+                    self.owner('docket ready', 5, env=invalid)
+                    self.owner(f'touch {folder / name}', 1, env=invalid)
+                    self.project_edit('Write', folder / name, 2, invalid)
 
     def test_remover_words_as_data(self):
         # Seam 1: a remover or writer name is data unless it is the command being run.
