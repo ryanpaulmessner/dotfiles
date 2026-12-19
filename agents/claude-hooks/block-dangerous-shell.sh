@@ -19,6 +19,9 @@ block() {
   if [[ $status == 5 ]]; then
     block 'Check docket guard paths --json and run task docket:install if outdated.'
   fi
+  if [[ $status == 6 ]]; then
+    block 'git did not answer within 2 seconds, so the guard could not tell whether this command writes a docket record. Try again once git responds.'
+  fi
   if [[ $status == 3 ]]; then
     block 'The guard could not tell where this script writes. Write the file with the file tool or split the command so the destination is a literal path.'
   fi

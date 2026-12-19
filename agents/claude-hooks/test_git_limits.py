@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
@@ -107,11 +108,12 @@ exec {GIT} "$@"
         self.assertEqual(result.returncode, 2, result.stderr)
         self.assertIn('git did not answer within 1 second', result.stderr)
 
-    def test_hung_git_refuses_shell_record_write(self):
+    def test_hung_git_refuses_shell_record_write_naming_git(self):
         result, elapsed = self.shell('touch questions/a', self.git_env('hang'))
         self.assertEqual(result.returncode, 2, result.stderr)
-        self.assertIn(UNCLEAR, result.stderr)
-        self.assertLess(elapsed, 3.5)
+        self.assertIn('BLOCKED: git did not answer within 2 seconds', result.stderr)
+        self.assertNotIn(UNCLEAR, result.stderr)
+        self.assertLess(elapsed, 3)
 
     def test_slow_git_keeps_verdicts(self):
         env = self.git_env('0.2')
@@ -136,6 +138,34 @@ exec {GIT} "$@"
         self.assertVerdict(self.write('questions/a', env, cwd=self.scratch), 2, UNCLEAR)
         self.assertVerdict(self.shell('touch questions/a', env), 2, UNCLEAR)
         self.assertVerdict(self.shell('git push origin docs/guide:docs/guide', env), 0)
+
+    # Every docket-owner status keeps its message; only the git timeout (status 6) is new.
+    def refusal(self, command, env=None, cwd=None):
+        result, _ = self.shell(command, env or self.env, cwd)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        return result.stderr
+
+    def test_shell_wording_matches_git_limit(self):
+        # block-dangerous-shell.sh hard-codes the number in its message; keep it equal to the hook's limit.
+        self.assertEqual(runpy.run_path(str(FILE_WRITE.with_name('docket-owner.py')))['GIT_LIMIT'], 2)
+
+    def test_status_1_generic(self):
+        self.assertEqual(self.refusal('docket go demo-1 --owner'),
+                         'BLOCKED: Owner action or unclear target: ask the owner through a docket question.\n'
+                         'Command: docket go demo-1 --owner\n')
+
+    def test_status_3_unknown_destination(self):
+        command = "python -c \"open(dest, 'w').write('questions/q.md')\""
+        self.assertIn('The guard could not tell where this script writes.', self.refusal(command))
+
+    def test_status_4_approval_write(self):
+        self.assertIn('Approvals come only from the owner selecting Approve', self.refusal('touch .git/docket/approvals/a'))
+
+    def test_status_5_query_failure(self):
+        env = dict(self.env, FAILURE='old')
+        self.assertEqual(self.refusal('docket note demo-1 hi', env),
+                         'BLOCKED: Check docket guard paths --json and run task docket:install if outdated.\n'
+                         'Command: docket note demo-1 hi\n')
 
 
 if __name__ == '__main__':
