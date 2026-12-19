@@ -95,6 +95,10 @@ tasks:
     desc: Merge the tracked Claude Code hooks into user settings
     cmd: agents/claude-hooks/hook-python.sh scripts/claude-hooks.py
 
+  pi:settings:
+    desc: Merge the tracked Pi harness settings into ~/.pi/agent/settings.json
+    cmd: python3 -B scripts/pi-settings.py
+
   docket:install:
     desc: Install docket from DOCKET_DIR (defaults to ~/dev/utils/docket)
     env:
@@ -250,6 +254,12 @@ tasks:
 
           echo "Claude Code hooks"
           if ! agents/claude-hooks/hook-python.sh scripts/claude-hooks.py --check; then
+            FAILURES=$((FAILURES + 1))
+          fi
+          echo ""
+
+          echo "Pi settings"
+          if ! python3 -B scripts/pi-settings.py --check; then
             FAILURES=$((FAILURES + 1))
           fi
           echo ""

@@ -65,6 +65,9 @@ tasks:
   claude-hooks:test:
     cmd: python3 -B scripts/test_claude_hooks.py
 
+  pi-settings:test:
+    cmd: python3 -B scripts/test_pi_settings.py
+
   backup:test:
     desc: Run the Omarchy backup tests against scratch directories
     status:
@@ -84,6 +87,9 @@ tasks:
         silent: true
 
       - task: claude-hooks:test
+        silent: true
+
+      - task: pi-settings:test
         silent: true
 
       - task: house-guard:when-hooks-staged

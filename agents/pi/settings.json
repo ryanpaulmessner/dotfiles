@@ -1,0 +1,7 @@
+{
+  "defaultModel": "gpt-6-astra",
+  "defaultProvider": "openai-codex",
+  "theme": "omarchy-system",
+  "quietStartup": true,
+  "collapseChangelog": true
+}

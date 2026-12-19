@@ -125,6 +125,7 @@ tasks:
       - task: :docket:install
         if: test -d /usr/share/omarchy
       - task: :claude:hooks
+      - task: :pi:settings
       - task: bat:sync
       - task: :nvim:restore
       - task: tmux:plugins:install
@@ -159,6 +160,7 @@ tasks:
       - task: :docket:install
         if: test -d /usr/share/omarchy
       - task: :claude:hooks
+      - task: :pi:settings
       - task: bat:sync
       - task: :nvim:restore
       - task: tmux:sync
