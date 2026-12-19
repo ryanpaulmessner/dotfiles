@@ -2,7 +2,7 @@
 id: dot-27u
 title: "Let the merge guard accept docket's records-only verdict"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 123: the merge guard accepts docket's records_only verdict (no owner time, pinned head); AGENTS files name the opt-in exception."
+stage: "end"
 ---
 
 ## For you

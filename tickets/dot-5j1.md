@@ -2,7 +2,7 @@
 id: dot-5j1
 title: "Refuse pkill -f and killall in the shell guard"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 122 (a614c8d): the shell guard refuses pkill -f/--full and killall; plain pkill <name> and pgrep -f stay allowed."
+stage: "end"
 ---
 
 ## For you
