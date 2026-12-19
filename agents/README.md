@@ -22,7 +22,10 @@ After approval, run `gh pr merge <number> --merge --repo <owner/name> --match-he
 The hook runs `docket pull show URL --json` in the one checkout in docket's `repos` whose GitHub origin
 matches the PR. Watch-only repos cannot merge. Docket checks that the PR is open and the owner approved
 its current head. The hook accepts only a successful version 1 response for the exact URL and pinned SHA
-with `approved: true` and `reason: owner_approved`. A changed or unrecorded head needs fresh approval.
+with `approved: true` and `reason: owner_approved` or `records_only`. A changed or unrecorded head needs fresh approval.
+Docket returns `records_only` for a pull request changing only `tickets/` into the work branch of a project with
+`records_merge = true`, once its required checks pass. That response must have `approved_at` null or absent;
+one with an owner time is refused as unexpected.
 
 Use a literal URL or number. For a number without `--repo`, the hook asks `gh repo view --json url` for the repo.
 If lookup fails, supply the full URL. Branch names, implicit targets and ambiguous commands are blocked.
