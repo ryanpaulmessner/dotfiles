@@ -90,7 +90,7 @@ Also cleared the stale `~/.local/share/nvim/lazy/blink.cmp/target/` directory so
 ```bash
 # 1. asdf set works
 task rust:install
-asdf current rust   # → 1.96.0  /Users/ryanmessner/.tool-versions  true
+asdf current rust   # → 1.96.0  ~/.tool-versions  true
 
 # 2. tmux Enter copies on macOS
 tmux source-file ~/.config/tmux/tmux.conf

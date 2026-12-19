@@ -39,8 +39,8 @@ Rollback with the app closed: verify each link points to the expected main check
 ### Before: ls -la
 
 ```text
-ls: cannot access '/home/rpmessner/.config/herdr-core': No such file or directory
-/home/rpmessner/.config/herdr:
+ls: cannot access '~/.config/herdr-core': No such file or directory
+~/.config/herdr:
 total 92
 drwxr-xr-x 1 rpmessner rpmessner   116 Dec  4 22:00 .
 drwxr-xr-x 1 rpmessner rpmessner  1710 Dec 13 12:23 ..
@@ -49,7 +49,7 @@ drwxr-xr-x 1 rpmessner rpmessner  1710 Dec 13 12:23 ..
 -rw-r--r-- 1 rpmessner rpmessner     0 Nov 21 11:06 .plugins.lock
 -rw-r--r-- 1 rpmessner rpmessner  1221 Nov 21 16:36 release-notes.json
 
-/home/rpmessner/.config/herdr-app:
+~/.config/herdr-app:
 total 968
 drwxr-xr-x 1 rpmessner rpmessner    422 Dec 13 16:20 .
 drwxr-xr-x 1 rpmessner rpmessner   1710 Dec 13 12:23 ..
@@ -78,8 +78,8 @@ drwxr-xr-x 1 rpmessner rpmessner    512 Dec 12 14:15 update-notes-media
 ### After: ls -la
 
 ```text
-ls: cannot access '/home/rpmessner/.config/herdr-core': No such file or directory
-/home/rpmessner/.config/herdr:
+ls: cannot access '~/.config/herdr-core': No such file or directory
+~/.config/herdr:
 total 92
 drwxr-xr-x 1 rpmessner rpmessner   116 Dec  4 22:00 .
 drwxr-xr-x 1 rpmessner rpmessner  1710 Dec 13 12:23 ..
@@ -88,7 +88,7 @@ drwxr-xr-x 1 rpmessner rpmessner  1710 Dec 13 12:23 ..
 -rw-r--r-- 1 rpmessner rpmessner     0 Nov 21 11:06 .plugins.lock
 -rw-r--r-- 1 rpmessner rpmessner  1221 Nov 21 16:36 release-notes.json
 
-/home/rpmessner/.config/herdr-app:
+~/.config/herdr-app:
 total 968
 drwxr-xr-x 1 rpmessner rpmessner    422 Dec 13 16:23 .
 drwxr-xr-x 1 rpmessner rpmessner   1710 Dec 13 12:23 ..

@@ -185,7 +185,7 @@ git clone git@github.com:rpmessner/dotfiles.git
 
 ## File Location Reference
 
-Current README: `/home/rpmessner/.dotfiles/README.md`
+Current README: `~/.dotfiles/README.md`
 Git remote: `git@github.com:rpmessner/dotfiles.git`
 Package.json: Only commitlint devDeps, yarn is optional
 
