@@ -2,7 +2,7 @@
 
 Keep the blueprint manual and finish coordinator startup before building a runner. The six stranded Go marks trace to one dead address and one stale claim, and `capacity.next` already lists what fits without reserving a slot. Record five dispatch decisions in dotfiles, then try a read-only skills helper only if the same comparison mistake recurs twice.
 
-Note: `/home/rpmessner/dev/dotfiles-runner/notes/2026-12-13-research-runner-revisit.md`
+Note: `~/dev/dotfiles-runner/notes/2026-12-13-research-runner-revisit.md`
 
 ## Draft docket question for dot-dev, choice
 

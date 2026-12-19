@@ -2,7 +2,7 @@
 
 Keep one coordinator per active repo and parallelize approved tickets as child builds. Two equally eligible coordinators in one checkout stop docket notices under PR #74, and separate spaces do not protect shared records during sync. If integration becomes a bottleneck, give a temporary lead build one approved ticket and keep publication with the repo coordinator.
 
-Note: /home/rpmessner/dev/dotfiles-coordres/notes/2026-12-13-research-coordinator-per-initiative.md
+Note: ~/dev/dotfiles-coordres/notes/2026-12-13-research-coordinator-per-initiative.md
 
 Commit: 5cf3ed4f3a5e5b07ea57e75fa7a19939e9138b7a on docs/dot-ie2-coordinator-per-initiative.
 
