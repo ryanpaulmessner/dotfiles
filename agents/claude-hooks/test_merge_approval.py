@@ -179,6 +179,30 @@ echo '{"url":"https://github.com/example/local"}'
                 self.output.write_text(json.dumps(dict(records, **change)))
                 self.check(f'{MERGE} {PIN}', 2, reason)
 
+    def test_approval_carried_verdict(self):
+        carried = dict(APPROVED, reason='approval_carried', approved_at='2026-12-15T00:00:00Z', approved_head=MOVED)
+        for fields, code, reason in (({}, 0, ''), (dict(head=MOVED), 2, 'Wrong head pin'),
+                                     (dict(approved=False), 2, 'No approval on record')):
+            with self.subTest(fields=fields):
+                self.output.write_text(json.dumps(dict(carried, **fields)))
+                self.check(f'{MERGE} {PIN}', code, reason)
+
+    def test_approval_carried_requires_valid_approved_head(self):
+        carried = dict(APPROVED, reason='approval_carried', approved_at='2026-12-15T00:00:00Z')
+        for fields in ({}, dict(approved_head=None), dict(approved_head=True), dict(approved_head='b' * 39),
+                       dict(approved_head='g' * 40), dict(approved_head=MOVED.upper())):
+            with self.subTest(fields=fields):
+                self.output.write_text(json.dumps(dict(carried, **fields)))
+                self.check(f'{MERGE} {PIN}', 2, 'Unexpected approval response')
+
+    def test_approved_head_is_exclusive_to_approval_carried(self):
+        for reason in ('owner_approved', 'records_only', 'other'):
+            with self.subTest(reason=reason):
+                self.output.write_text(json.dumps(dict(APPROVED, reason=reason, approved_head=MOVED)))
+                self.check(f'{MERGE} {PIN}', 2, 'Unexpected approval response')
+        self.output.write_text(json.dumps(dict(APPROVED, reason='other')))
+        self.check(f'{MERGE} {PIN}', 2, 'No approval on record')
+
     def test_invalid_approved_at(self):
         for value in (123, True, '', 'yesterday', '2026-12-17', '2026-12-17T02:23:59',
                       '2026-12-17 02:23:59Z', '2026-12-17T02:23Z', '2026-12-17T02:23:59+0000',
