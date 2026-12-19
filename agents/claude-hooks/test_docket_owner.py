@@ -758,6 +758,17 @@ No'''
         for cmd in (f'/usr/bin/rm -rf {data}/records', f'mv -t /tmp/x {data}/records'):
             self.check(cmd)
 
+    def test_trash_record_folders(self):
+        # Seam 1: trash front ends delete their operands like rm does.
+        self.folder_moves()
+        data = self.home / '.local/share/docket'
+        (data / 'records/x').touch()
+        for cmd in (f'trash {data}', f'trash {data}/records/x', f'trash-put {self.repo}/.git/docket',
+                    f'trash -- {data}'):
+            self.check(cmd)
+        for cmd in ('trash /tmp/x', 'trash-put /tmp/x'):
+            self.check(cmd, 0)
+
     def test_record_folder_neighbours(self):
         self.folder_moves()
         data = self.home / '.local/share/docket'

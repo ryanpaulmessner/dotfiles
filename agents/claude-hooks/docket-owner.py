@@ -412,7 +412,7 @@ def invocation(words, cwd, command):
 
 
 WRITERS = set('touch mkdir tee mv rm rmdir unlink truncate install ln dd patch ed ex vim nvim '
-              'rsync sponge shred chmod chown git find apply_patch'.split())
+              'rsync sponge shred chmod chown git find apply_patch trash trash-put'.split())
 SCRIPT = r'python[\d.]*|ruby|perl|node'
 
 
@@ -718,7 +718,7 @@ def destinations(words):
             yield from args
 
 
-REMOVERS = {'rm', 'rmdir', 'unlink', 'shred'}
+REMOVERS = {'rm', 'rmdir', 'unlink', 'shred', 'trash', 'trash-put'}
 
 
 def removals(words):

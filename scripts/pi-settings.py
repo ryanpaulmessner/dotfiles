@@ -1,7 +1,9 @@
 """Merge the tracked Pi harness settings into ~/.pi/agent/settings.json without owning other keys.
 
-The keys in agents/pi/settings.json are owned here. Everything else in the live file
-(packages, Pi's changelog state, unknown keys) is kept by value.
+The keys in agents/pi/settings.json are owned here, each value outright (the packages list is
+exactly what's tracked). Everything else in the live file (Pi's changelog state, unknown keys)
+is kept by value. --check also notes npm installs under ~/.pi/agent/npm that the tracked
+packages don't load; it never removes them.
 """
 import argparse
 import json
@@ -13,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FRAGMENT = ROOT / 'agents/pi/settings.json'
 AGENT = Path.home() / '.pi/agent'
 SETTINGS = AGENT / 'settings.json'
+NPM_MANIFEST = AGENT / 'npm/package.json'
 
 
 def unique_object(pairs):
@@ -29,6 +32,23 @@ def same(left, right):
 
 def drifted(settings, owned):
     return [key for key, value in owned.items() if key not in settings or not same(settings[key], value)]
+
+
+def npm_name(source):
+    # npm:name@version or npm:@scope/name@version -> name or @scope/name
+    spec = source.removeprefix('npm:')
+    at = spec.find('@', 1)
+    return spec if at < 0 else spec[:at]
+
+
+def unloaded_npm(owned):
+    if not NPM_MANIFEST.is_file():
+        return []
+    manifest = json.loads(NPM_MANIFEST.read_text(encoding='utf-8'))
+    installed = manifest.get('dependencies', {}) if isinstance(manifest, dict) else {}
+    loaded = {npm_name(source) for source in owned.get('packages', [])
+              if isinstance(source, str) and source.startswith('npm:')}
+    return sorted(name for name in installed if name not in loaded)
 
 
 def save(settings):
@@ -62,6 +82,14 @@ def main():
     owned = json.loads(FRAGMENT.read_text(encoding='utf-8'), object_pairs_hook=unique_object)
     changed = drifted(settings, owned)
     if args.check:
+        try:
+            stray = unloaded_npm(owned)
+        except (OSError, ValueError, AttributeError) as error:
+            stray = []
+            print(f'Pi settings: note: could not read {NPM_MANIFEST}: {error}')
+        if stray:
+            print(f"Pi settings: note: installed in {NPM_MANIFEST.parent} but not loaded: {', '.join(stray)}"
+                  ' (prune with npm uninstall there)')
         if changed:
             raise ValueError(f"{', '.join(changed)} out of date; run task pi:settings")
         print('Pi settings: current')
