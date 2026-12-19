@@ -2,7 +2,7 @@
 id: dot-jhv
 title: "Adopt the skills factory file for dotfiles builds"
 type: task
-status: in_progress
+status: closed
 priority: 3
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 119 at the owner-approved head bf10d22; checks and ci:run passed. .factory/imports/house.yaml (skills sk-xr6.5) passes repo_factory.py --require on main: gates ci:run plus ci:hooks for hook changes, live files, public-repo leak scan, and claude:hooks only for registration changes."
+stage: "end"
 ---
 
 ## For you

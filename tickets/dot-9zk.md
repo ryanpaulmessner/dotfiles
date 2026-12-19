@@ -2,7 +2,7 @@
 id: dot-9zk
 title: "Track the Pi harness settings in dotfiles"
 type: task
-status: in_progress
+status: closed
 priority: 3
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "correct"
+closed: 2026-12-19
+close_reason: "Merged in PR 118 at the owner-approved head 8a3f16e; checks, ci:run and ci:fmt:check passed. agents/pi/settings.json holds the five owned Pi keys; task pi:settings (in dot:install and dot:sync) merges them keeping packages and Pi state, and doctor reports drift. On main after merge, pi-settings.py --check prints current against the live file. Packages stay with dot-wzh."
+stage: "end"
 ---
 
 ## For you

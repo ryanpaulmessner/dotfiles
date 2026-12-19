@@ -2,7 +2,7 @@
 id: dot-dci
 title: "Put a time limit on the removal check's shell parser"
 type: task
-status: in_progress
+status: closed
 priority: 3
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 120 at the owner-approved head e0cbcb4; checks, ci:hooks (211) and ci:run passed. The removal check shell parser now shares one 3 s deadline per hook run and refuses a hang with a named message in about 3.1 s; verdicts unchanged when shfmt answers; measured full-hook worst case 10.05 s. Live via the linked hook. Follow-up dot-zxb for git limits."
+stage: "end"
 ---
 
 ## For you

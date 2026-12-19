@@ -12,10 +12,13 @@ import sys
 import time
 
 # Both start through mise shims, which a loaded machine can delay by seconds. Waits only time
-# out to refuse, so they are generous but leave room in the 15-second hook budget for the
-# git query (3 seconds) and the shell wrapper: one docket query, one parser limit per run.
+# out to refuse, so they are generous but leave room in the 15-second hook budget for git,
+# branch-ticket.py and the shell wrapper: one docket query, one parser limit per run.
 PATHS_LIMIT = 4
 PARSER_LIMIT = 3
+# Every git lookup in a run shares this limit. rev-parse answers in milliseconds, so the limit
+# only ends a hang, and a run with several targets cannot add up to the hook's timeout.
+GIT_LIMIT = 2
 
 
 def config_home():
@@ -26,6 +29,32 @@ def config_home():
 class QueryFailure(ValueError):
     def __init__(self):
         super().__init__('Check docket guard paths --json and run task docket:install if outdated.')
+
+
+class GitTimeout(QueryFailure):
+    # A QueryFailure, so block-file-write.py shows the message; main() keeps the exit status apart.
+    def __init__(self):
+        ValueError.__init__(self, f'git did not answer within {GIT_LIMIT} seconds, so the guard could not tell '
+                                  'whether this path is a docket record. Try again once git responds.')
+
+
+@cache
+def git_deadline():
+    return time.monotonic() + GIT_LIMIT
+
+
+def git(directory, *args):
+    remaining = git_deadline() - time.monotonic()
+    if remaining <= 0:
+        raise GitTimeout
+    try:
+        # Don't let a calling commit hook redirect git to its own checkout.
+        return subprocess.check_output(
+            ['git', '-C', str(directory), *args],
+            env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')},
+            stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=remaining, text=True).rstrip('\n')
+    except subprocess.TimeoutExpired:
+        raise GitTimeout from None
 
 
 def unique_object(pairs):
@@ -129,12 +158,7 @@ def owner_text(text):
 
 @cache
 def common(directory):
-    # Don't let a calling commit hook redirect git to its own checkout.
-    result = subprocess.check_output(
-        ['git', '-C', directory, 'rev-parse', '--path-format=absolute', '--git-common-dir'],
-        env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')},
-        stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3, text=True)
-    return Path(result.rstrip('\n')).resolve(strict=True)
+    return Path(git(directory, 'rev-parse', '--path-format=absolute', '--git-common-dir')).resolve(strict=True)
 
 
 @cache
@@ -701,11 +725,8 @@ def checkout_record(context, *, follow=True):
     while not parent.is_dir() and parent != parent.parent:
         parent = parent.parent
     try:
-        top = subprocess.check_output(
-            ['git', '-C', str(parent), 'rev-parse', '--show-toplevel'],
-            env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')},
-            stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3, text=True).rstrip('\n')
-    except (OSError, subprocess.SubprocessError):
+        top = git(parent, 'rev-parse', '--show-toplevel')
+    except (OSError, subprocess.CalledProcessError):
         return True
     location = os.path.realpath(context) if follow else Path(context).parent.resolve() / Path(context).name
     relative = os.path.relpath(location, os.path.realpath(top))
@@ -904,6 +925,9 @@ def main():
     tool = payload.get('tool_input') or {}
     try:
         check(tool.get('command') or tool.get('cmd') or '', Path(payload.get('cwd') or os.getcwd()))
+    except GitTimeout as error:
+        print(error, file=sys.stderr)
+        return 1  # As before the limit: the shell wrapper refuses an unclear target.
     except QueryFailure as error:
         print(error, file=sys.stderr)
         return 5
