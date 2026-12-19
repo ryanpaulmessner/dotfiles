@@ -344,6 +344,23 @@ class DocketOwner(unittest.TestCase):
         self.assertEqual(calls.read_text(), 'call\n')
         self.check('docket ready', 0)
 
+    def test_fallback_refuses_newer_owner_commands(self):
+        # dot-jk5: docket's live answer lists these 12 commands. On fallback every docket command
+        # at command head is refused, so none of these depends on the built-in list.
+        env = dict(self.env, FAILURE='old')
+        for command in ('docket check', 'docket check --clean-closed demo-1', 'docket go demo-1 --owner',
+                        'docket go demo-1', 'docket park --owner', 'docket park',
+                        'docket pull unpair t --epoch 1 --owner', 'docket pull unpair t --epoch 1',
+                        'docket question answer q --owner --accept', 'docket question answer q --accept',
+                        'docket question reopen q --owner', 'docket question reopen q',
+                        'docket remote act x', 'docket remote act x --owner',
+                        'docket repo add --owner', 'docket repo add',
+                        'docket step cannot-do s --reason x --owner', 'docket step cannot-do s --reason x',
+                        'docket step done s --owner', 'docket step done s',
+                        'docket triage --list', 'docket triage demo-1 park --owner', 'docket triage demo-1 park',
+                        'docket unpark --owner', 'docket unpark'):
+            self.check(command, env=env, refusal='task docket:install')
+
     def test_invalid_paths_response(self):
         facts = json.loads(self.env['FACTS'])
         for value in ('junk', '{}', '{"data": [],' + self.env['FACTS'][1:],
