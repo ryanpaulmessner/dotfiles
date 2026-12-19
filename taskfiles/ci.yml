@@ -39,14 +39,14 @@ tasks:
     cmd: python3 -B -m unittest discover -s agents/claude-hooks -v
 
   house-guard:test:
-    desc: Run pi's house-guard test against the live Claude hooks (skips when node or the skills checkout is missing)
+    desc: Run pi's house-guard test against this checkout's Claude hooks (skips when node or the skills checkout is missing)
     cmd: |
       if ! command -v node >/dev/null 2>&1; then
         echo "skip house-guard:test: node is not on PATH"
       elif [ ! -f "{{.SKILLS_DIR}}/pi/house-guard/test.ts" ]; then
         echo "skip house-guard:test: no skills checkout (missing {{.SKILLS_DIR}}/pi/house-guard/test.ts; set SKILLS_DIR)"
       else
-        node "{{.SKILLS_DIR}}/pi/house-guard/test.ts"
+        HOUSE_GUARD_HOOKS_DIR="{{.ROOT_DIR}}/agents/claude-hooks" node "{{.SKILLS_DIR}}/pi/house-guard/test.ts"
       fi
 
   house-guard:when-hooks-staged:

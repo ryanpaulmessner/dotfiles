@@ -58,7 +58,7 @@ For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup
 - `task ci:run`: commit-msg checks (format, lint, parallel guard subset, hook registration, Omarchy backup and recheck
   service tests). Runs `ci:house-guard:test` only when `agents/claude-hooks/` or `agents/claude-hooks.json` is staged.
 - `task ci:hooks`: GitHub's full guard suite. Discovers tests in `agents/claude-hooks` and prints skip reasons. Also runs
-  skills' `pi/house-guard/test.ts` against the live `~/.claude/hooks` (the main checkout, not this worktree). It reads
+  skills' `pi/house-guard/test.ts` against this checkout's `agents/claude-hooks` (via `HOUSE_GUARD_HOOKS_DIR`). It reads
   `~/dev/utils/skills` (override with `SKILLS_DIR=`) and prints one skip line when node or that checkout is missing.
   Install shfmt for shell guard coverage. Both tasks disable Python bytecode writes.
   Strip inherited `GIT_*` variables from every scratch Git subprocess. With `GIT_DIR` set by a hook, even
