@@ -128,6 +128,12 @@ class PiSettings(unittest.TestCase):
             self.assertEqual(result[key], value)
         self.assertEqual(self.invoke('--check').strip(), 'Pi settings: current')
 
+    def test_omarchy_and_superwhisper_skills_are_excluded(self):
+        self.write_live({'packages': TODAY, 'skills': ['./my-skills'], **STATE})
+        self.invoke()
+        result = json.loads(self.path.read_text())
+        self.assertEqual(result['skills'], ['!skills/omarchy*', '!skills/superwhisper'])
+
     def test_check_reports_an_extra_package(self):
         self.write_live({**FRAGMENT, 'packages': [HOUSE_GUARD, 'npm:pi-jev@0.7.0']})
         run = self.run_script('--check')
