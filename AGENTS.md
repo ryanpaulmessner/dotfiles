@@ -124,7 +124,9 @@ Scoped coordinators hand approved pull requests to the repo coordinator with a d
 Wait for the owner to select **Approve** for the current head on docket's **Pull requests** screen.
 Exception: where the project sets `records_merge = true`, a PR changing only `tickets/` into the work branch may merge
 without Approve once `docket pull show URL --json` returns `reason: records_only`; docket decides which PRs qualify.
-Never ask for merge approval. A changed or unrecorded head needs fresh approval. Get the full SHA with
+A changed or unrecorded head needs fresh approval unless `docket pull show URL --json` returns
+`reason: approval_carried` for the pinned head after only clean merges of the base branch.
+Never ask for merge approval. Get the full SHA with
 `gh pr view <number> --repo <owner/name> --json headRefOid`. Run
 `gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>` alone from any directory. Never use `--auto`. The guard refuses `--squash`, `--rebase` and their short or `=true`/`=false` spellings; merge with `--merge`.
 Without a repo flag or PR URL, the hook resolves the repo with `gh repo view` in the working directory.

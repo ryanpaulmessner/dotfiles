@@ -74,16 +74,25 @@ def require_approval(url, cwd, pin):
     except ValueError:
         refuse(f'Could not read approval for {url}. Check docket pull show {url} --json in {cwd} and retry.')
 
+    failure = f'Unexpected approval response for {url}. Check the installed docket version and PR URL.'
+    if not isinstance(record, dict):
+        refuse(failure)
+    reason = record.get('reason')
     required = {'version', 'pull', 'head', 'approved', 'reason'}
-    if (not isinstance(record, dict) or set(record) - {'approved_at'} != required
-            or not valid_approved_at(record.get('approved_at'))
+    if reason == 'approval_carried':
+        # Docket verifies the intervening clean merges; the pin still binds to the current head.
+        required.add('approved_head')
+        approved_head = record.get('approved_head')
+        if not isinstance(approved_head, str) or not re.fullmatch('[0-9a-f]{40}', approved_head):
+            refuse(failure)
+    if (set(record) - {'approved_at'} != required or not valid_approved_at(record.get('approved_at'))
             or type(record['version']) is not int or record['version'] != 1 or record['pull'] != url):
-        refuse(f'Unexpected approval response for {url}. Check the installed docket version and PR URL.')
+        refuse(failure)
     # docket-0my: records_only allows a pull changing only tickets/ into the work branch of a
     # project with records_merge on, once its required checks pass. No owner time applies.
-    if record['reason'] == 'records_only' and record.get('approved_at') is not None:
-        refuse(f'Unexpected approval response for {url}. Check the installed docket version and PR URL.')
-    if record['approved'] is not True or record['reason'] not in ('owner_approved', 'records_only'):
+    if reason == 'records_only' and record.get('approved_at') is not None:
+        refuse(failure)
+    if record['approved'] is not True or reason not in ('owner_approved', 'records_only', 'approval_carried'):
         refuse(f'No approval on record for {url}. Wait for owner approval of the current head.')
     if record['head'] != pin:
         refuse(f'Wrong head pin for {url}. Check the current head and retry with a fresh pin.')
