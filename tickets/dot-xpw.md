@@ -2,7 +2,7 @@
 id: dot-xpw
 title: "Guard owner records in their new docket location"
 type: task
-status: in_progress
+status: closed
 priority: 1
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-18
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-18
+close_reason: "Merged in PR 113 at the owner-approved head 5ffb738; checks, ci:hooks (200) and ci:run passed. The live guard (~/.claude/hooks/docket-owner.py links to the repo file) now accepts both guard paths schemas and protects <data_root>/records; verified against the sh3.7 debug binary with no fallback, record writes refused and docket ready allowed. docket-sh3.7 can install once skills sk-em2 is in."
+stage: "end"
 ---
 
 ## For you

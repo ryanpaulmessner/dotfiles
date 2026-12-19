@@ -212,6 +212,18 @@ class DocketOwner(unittest.TestCase):
             self.check(f'touch {self.repo}/.git/docket/{name}/a', cwd=self.link, env=env)
         self.check('touch README.md', 0, env=env)
 
+    def test_work_branch_is_built_in(self):
+        # docket-a03's work-branch record and command, from an answer that omits them and on fallback.
+        facts = json.loads(self.env['FACTS'])
+        facts['git_common'] = [v for v in facts['git_common'] if v != 'docket/work-branch']
+        facts['owner_commands'] = [v for v in facts['owner_commands'] if v != 'work-branch']
+        env = dict(self.env, FACTS=json.dumps(facts))
+        self.check('docket ready', 0, env=env)
+        self.check('touch .git/docket/work-branch', env=env)
+        fallback = dict(self.env, FAILURE='old')
+        self.check('touch .git/docket/work-branch', env=fallback)
+        self.check(f'touch {self.repo}/.git/docket/work-branch/a', cwd=self.link, env=fallback)
+
     def test_fallback_docket_operands(self):
         env = dict(self.env, FAILURE='old')
         for command in ('cd /tmp/docket', 'gh pr list --repo org/docket', 'mkdir -p .git/docket',
