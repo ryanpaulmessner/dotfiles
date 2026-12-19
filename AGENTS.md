@@ -114,7 +114,7 @@ text: the guard still refuses an unquoted `rm` argument to catch wrappers it doe
 For `docket step create` and `ask.py step` with `--machine`, the guard requires literal machine and run values.
 Each `--run` may contain at most 60 characters and no `&&`, `|` or `;`.
 
-The same walk blocks Claude plugin and marketplace changes but allows inspection, help and quoted messages.
+The same walk blocks Claude plugin and marketplace changes but allows inspection, help and quoted messages. It also refuses `pkill -f`/`--full` and `killall` (stop a process by its recorded PID with `kill <pid>`); plain `pkill <name>` stays allowed.
 
 The shell guard refuses `gh pr merge` from sessions labelled `scope=<epic id>` before checking approval.
 Scoped coordinators hand approved pull requests to the repo coordinator with a docket note.
