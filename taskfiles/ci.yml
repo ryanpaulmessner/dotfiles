@@ -65,6 +65,9 @@ tasks:
   claude-hooks:test:
     cmd: python3 -B scripts/test_claude_hooks.py
 
+  codex-hooks:test:
+    cmd: python3 -B scripts/test_codex_hooks.py
+
   pi-settings:test:
     cmd: python3 -B scripts/test_pi_settings.py
 
@@ -87,6 +90,9 @@ tasks:
         silent: true
 
       - task: claude-hooks:test
+        silent: true
+
+      - task: codex-hooks:test
         silent: true
 
       - task: pi-settings:test
