@@ -235,6 +235,11 @@ class Registration(unittest.TestCase):
             self.assertIn('codex not found', self.invoke(*args, env=env).stdout)
         self.assertFalse(self.path.exists())
 
+    def test_broken_app_server_fails(self):
+        (self.bin / 'codex').write_text('#!/bin/sh\nexit 1\n')
+        self.assertIn('app-server exited', self.invoke(success=False).stderr)
+        self.assertIn('app-server exited', self.invoke('--check', success=False).stderr)
+
     def test_invalid_file_untouched(self):
         for data in ('{', '{"hooks": []}', '{"hooks": {}, "hooks": {}}'):
             self.path.write_text(data)

@@ -99,14 +99,21 @@ class AppServer:
         self.buffer = b''
         self.deadline = time.monotonic() + APP_SERVER_TIMEOUT
         self.next_id = 0
-        self.call('initialize', {'clientInfo': {'name': 'dotfiles-codex-hooks', 'version': '1'}})
-        self.send({'method': 'initialized'})
+        try:
+            self.call('initialize', {'clientInfo': {'name': 'dotfiles-codex-hooks', 'version': '1'}})
+            self.send({'method': 'initialized'})
+        except BaseException:
+            self.__exit__()
+            raise
 
     def __enter__(self):
         return self
 
     def __exit__(self, *exc):
-        self.proc.stdin.close()
+        try:
+            self.proc.stdin.close()
+        except OSError:
+            pass
         try:
             self.proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
