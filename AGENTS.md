@@ -77,6 +77,8 @@ merges `agents/claude-hooks.json` into `~/.claude/settings.json`. It owns only t
 that fragment and retires the three former `python3 -I` commands. `task doctor` checks for drift. Run these from
 the main checkout. Restart Claude Code after changes.
 
+`task codex:hooks` (also in install and sync) merges `agents/codex-hooks.json`, the two shell guards on `^Bash$`, into `$CODEX_HOME/hooks.json` (default `~/.codex`), owning only its exact commands, and records Codex trust for those two via `codex app-server`. Codex skips untrusted hooks and runs the tool call when a hook can't run, so `task doctor` runs the guards and asks Codex they are registered, enabled and trusted. `apply_patch` edits stay unguarded: Codex sends patch text, not a path.
+
 `task pi:settings` (also in install and sync) merges `agents/pi/settings.json` into `~/.pi/agent/settings.json`, owning only the fragment's keys; `task doctor` reports drift.
 
 Guards need Python 3.14 or newer. `hook-python.sh` checks `python3.14` first (Homebrew on macOS), then
