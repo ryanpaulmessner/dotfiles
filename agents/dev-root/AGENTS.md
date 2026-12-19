@@ -59,7 +59,7 @@ This makes sure you find the real problem so your fix can actually solve it.
 
 - **`music/`** — Elixir live-coding suite; read each app's local `CLAUDE.md`. Durable boundaries: jazz/theory lives in `harmony`, scheduling in `Waveform.PatternScheduler`, parsing in `UzuPattern` — use them, don't rebuild. Unit-only tests often use `mix test --exclude integration` (the rest need SuperCollider).
 - **`games/wow-addons/`** — WoW addon workspace; the parent `AGENTS.md` is mandatory. Each addon may be its own repo (workspace root is not git). Deploy loop: `luajit -bl <file>` syntax-check → `cp` to client AddOns → user `/reload`s → read SavedVariables. Never deploy during raid/combat.
-  - **`ui-o-matic`** — active monolith effort ("port the knowledge, rewrite the code"). Its local `PARITY.md` is the source of truth for feature coverage — don't rely on memory. Issue tracking: foreman ticket files (`tickets/`, ids `wow-###`) since 2026-11-21; Linear team WOW is a frozen archive.
+  - **`ui-o-matic`** — active monolith effort ("port the knowledge, rewrite the code"). Its local `PARITY.md` is the source of truth for feature coverage — don't rely on memory. Issue tracking: foreman ticket files (`tickets/`, ids `wow-###`) since 2026-11-21; under the migrate-first rule, any new work there starts by moving them to docket. Linear team WOW is a frozen archive.
   - **`we_go_next_dev`** — Phoenix combat-log BI/diagnostic tool. Read its `CLAUDE.md` for the medallion/layer boundaries.
 - **`games/gw2`** — Phoenix app (GW2 progress & economy). `mix precommit` is the done gate; `Req` for HTTP.
 
