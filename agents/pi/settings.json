@@ -3,5 +3,7 @@
   "defaultProvider": "openai-codex",
   "theme": "omarchy-system",
   "quietStartup": true,
-  "collapseChangelog": true
+  "collapseChangelog": true,
+  "packages": ["../../dev/utils/skills/pi/house-guard"],
+  "defaultTools": ["read", "bash", "edit", "write", "grep", "find", "ls"]
 }
