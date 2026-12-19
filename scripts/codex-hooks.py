@@ -121,8 +121,12 @@ class AppServer:
             self.proc.wait()
 
     def send(self, message):
-        self.proc.stdin.write(json.dumps({'jsonrpc': '2.0', **message}).encode() + b'\n')
-        self.proc.stdin.flush()
+        try:
+            self.proc.stdin.write(json.dumps({'jsonrpc': '2.0', **message}).encode() + b'\n')
+            self.proc.stdin.flush()
+        except BrokenPipeError:
+            # A server that died at start closes its stdin before we read its exit.
+            raise ValueError(f"codex app-server exited during {message.get('method')}") from None
 
     def read_line(self, method):
         # Unbuffered reads: a buffered readline can hold a whole reply that select() no longer sees.
