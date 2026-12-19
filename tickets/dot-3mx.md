@@ -2,7 +2,7 @@
 id: dot-3mx
 title: "Name git in the shell guard's refusal when git times out"
 type: task
-status: in_progress
+status: closed
 priority: 3
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 124: docket-owner exits 6 on a git timeout and the shell guard names git in its refusal."
+stage: "end"
 ---
 
 ## For you

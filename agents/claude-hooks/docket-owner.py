@@ -71,7 +71,7 @@ MINIMUM = {
                    'docket/kept', 'docket/questions', 'docket/steps', 'docket/work-branch'},
     'checkout': {'questions', 'steps'},
     'data': {'approvals', 'signed-approval', 'pulls', 'remote', 'requests.json', 'sent-back', 'records'},
-    'owner_flags': {'--owner', '--ryan'}, 'owner_commands': {'build-limit', 'work-branch'},
+    'owner_flags': {'--owner', '--ryan'}, 'owner_commands': {'build-limit', 'capacity order', 'capacity set', 'work-branch'},
     'owner_ui_send': {'answer', 'go', 'ungo'},
 }
 
