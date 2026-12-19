@@ -767,6 +767,8 @@ def git_stores(commons):
 
 def check_holder(path):
     """Refuse a removal target that is, or contains, the data root or a configured repo's Git store."""
+    if not path.is_dir():
+        return  # Paths at or inside a store have their own checks; only a folder can hold one.
     root = facts()['data_root']
     stores = configured_stores()
     if stores is None:

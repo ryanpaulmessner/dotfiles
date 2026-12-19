@@ -702,6 +702,9 @@ No'''
         # Folders that hold docket's records: the data root, its parent and the Git stores around them.
         data = self.home / '.local/share/docket'
         git = self.repo / '.git'
+        # Only an existing folder can hold records, so give each repo a store and a neighbour.
+        for folder in (data / 'records', data.parent / 'other', git / 'docket/go', self.other / '.git/docket/go'):
+            folder.mkdir(parents=True, exist_ok=True)
         return [f'mv {data} /tmp/x', f'mv --target-directory=/tmp/x {data}', f'mv {data}/ /tmp/x',
                 f'mv {data.parent} /tmp/x', f'mv {git}/docket /tmp/x', f'mv {git} /tmp/x',
                 f'/usr/bin/rm -rf {data}', f'rmdir {git}/docket', f'find {data} -delete']
@@ -723,6 +726,7 @@ No'''
             self.check(cmd)
 
     def test_record_folder_neighbours(self):
+        self.folder_moves()
         data = self.home / '.local/share/docket'
         for cmd in ('mv /tmp/a /tmp/b', f'mv {data.parent}/other /tmp/x', f'cp -r {data} /tmp/x',
                     f'ls {data}', f'/usr/bin/rm -rf {data.parent}/other', 'mv src/a.py .',
@@ -745,6 +749,7 @@ No'''
         original = self.config.read_text()
         self.addCleanup(self.config.write_text, original)
         self.config.unlink()
+        self.folder_moves()
         for cmd in ('mv .git /tmp/x', 'rmdir .git/docket', f'/usr/bin/rm -rf {self.home}/.local/share'):
             for cwd in (self.repo, self.other):
                 self.check(cmd, cwd=cwd)
