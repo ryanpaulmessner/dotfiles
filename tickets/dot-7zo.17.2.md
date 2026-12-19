@@ -2,7 +2,7 @@
 id: dot-7zo.17.2
 title: "Dev-root and dotfiles AGENTS.md: migrate foreman repos to docket first"
 type: task
-status: open
+status: closed
 priority: 0
 parent: dot-7zo.17
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 139: dev-root and dotfiles AGENTS.md require moving a foreman-ticket repo to docket as its first work; ui-o-matic's line states the rule without scheduling a move."
+stage: "end"
 ---
 
 ## For you
