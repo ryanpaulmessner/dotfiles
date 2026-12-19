@@ -1,0 +1,30 @@
+# Loop: dot-xpw
+
+- Build name: dotfiles-owner-records
+- Tickets: dot-xpw
+- Worktree: ~/dev/dotfiles-owner-records
+- Branch: fix/dot-xpw-owner-records
+- Base SHA: 850674c677cac3b3d6ee4e686cca6a7265342f12
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-opus-5-5
+- Brief: ~/dev/dotfiles/builds/dot-xpw/brief.md
+- Report: ~/dev/dotfiles/builds/dot-xpw/report.md
+- Fix rounds: 0
+- Model policy: complex
+- Stage log: {"at": "2026-12-19T04:02:54Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-owner-records --branch fix/dot-xpw-owner-records", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T04:02:54Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-owner-records --branch fix/dot-xpw-owner-records", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t2wf
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T04:02:56Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-opus-5-5", "evidence": "terminal t2wf", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-xpw/report.md at 2026-12-19T04:12:34Z
+- Stage log: {"at": "2026-12-19T04:13:06Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 5ffb738ad54ab6517da9288b04520047b220adf2", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T04:13:06Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 5ffb738ad54ab6517da9288b04520047b220adf2", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T04:13:11Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/113 at 5ffb738ad54ab6517da9288b04520047b220adf2", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T04:16:38Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/113 at 5ffb738ad54ab6517da9288b04520047b220adf2", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T04:17:00Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/113", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T04:17:01Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 113 at the owner-approved head 5ffb738; checks, ci:hooks (200) and ci:run passed. The live guard (~/.claude/hooks/docket-owner.py links to the repo file) now accepts both guard paths schemas and protects <data_root>/records; verified against the sh3.7 debug binary with no fallback, record writes refused and docket ready allowed. docket-sh3.7 can install once skills sk-em2 is in.", "foreman": "t2j8"}

@@ -2,7 +2,7 @@
 id: dot-sj8
 title: "Run skills' house-guard test when Claude hook files change"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-18
-closed: null
-close_reason: null
-stage: "correct"
+closed: 2026-12-19
+close_reason: "Merged in PR 115 at the owner-approved head 010b8f8; checks, ci:hooks, ci:run and ci:fmt:check passed. ci:hooks and staged-hook ci:run now run skills pi/house-guard/test.ts against the checkout own agents/claude-hooks; a removed protected name fails 3 checks, and missing node or skills checkout skips with one line. On main after merge task ci:house-guard:test prints all ok. Slow-shfmt flake filed as dot-mvx."
+stage: "end"
 ---
 
 ## For you
