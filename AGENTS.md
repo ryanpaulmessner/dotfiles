@@ -77,7 +77,7 @@ merges `agents/claude-hooks.json` into `~/.claude/settings.json`. It owns only t
 that fragment and retires the three former `python3 -I` commands. `task doctor` checks for drift. Run these from
 the main checkout. Restart Claude Code after changes.
 
-`task pi:settings` (also in install and sync) merges `config/pi/settings.json` into `~/.pi/agent/settings.json`, owning only the fragment's keys; `task doctor` reports drift.
+`task pi:settings` (also in install and sync) merges `agents/pi/settings.json` into `~/.pi/agent/settings.json`, owning only the fragment's keys; `task doctor` reports drift.
 
 Guards need Python 3.14 or newer. `hook-python.sh` checks `python3.14` first (Homebrew on macOS), then
 `python3` (Omarchy system Python). If neither works, run `task install` and `task doctor` from a human terminal.

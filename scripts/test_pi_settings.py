@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-FRAGMENT = json.loads((ROOT / 'config/pi/settings.json').read_text())
+FRAGMENT = json.loads((ROOT / 'agents/pi/settings.json').read_text())
 PACKAGES = ['npm:pi-subagents', {'name': 'local', 'enabled': True}]
 STATE = {'lastChangelogVersion': '0.9.1', 'extensionChangelogVersions': {'pi-jev-eye': '1.2.0'}}
 
@@ -74,6 +74,8 @@ class PiSettings(unittest.TestCase):
         after = self.path.stat()
         self.assertEqual(self.path.read_text(), raw)
         self.assertEqual(after.st_mtime_ns, before.st_mtime_ns)
+        # An atomic replace would change the inode even if mtime were restored.
+        self.assertEqual(after.st_ino, before.st_ino)
         self.assertIn('current', out)
 
     def test_invalid_or_non_object_json_is_refused_and_left_alone(self):

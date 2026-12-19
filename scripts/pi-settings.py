@@ -1,6 +1,6 @@
 """Merge the tracked Pi harness settings into ~/.pi/agent/settings.json without owning other keys.
 
-The keys in config/pi/settings.json are owned here. Everything else in the live file
+The keys in agents/pi/settings.json are owned here. Everything else in the live file
 (packages, Pi's changelog state, unknown keys) is kept by value.
 """
 import argparse
@@ -10,7 +10,7 @@ from pathlib import Path
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-FRAGMENT = ROOT / 'config/pi/settings.json'
+FRAGMENT = ROOT / 'agents/pi/settings.json'
 AGENT = Path.home() / '.pi/agent'
 SETTINGS = AGENT / 'settings.json'
 
