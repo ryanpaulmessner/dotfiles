@@ -126,7 +126,7 @@ Exception: where the project sets `records_merge = true`, a PR changing only `ti
 without Approve once `docket pull show URL --json` returns `reason: records_only`; docket decides which PRs qualify.
 Never ask for merge approval. A changed or unrecorded head needs fresh approval. Get the full SHA with
 `gh pr view <number> --repo <owner/name> --json headRefOid`. Run
-`gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>` alone from any directory. Never use `--auto`.
+`gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>` alone from any directory. Never use `--auto`. The guard refuses `--squash`, `--rebase` and their short or `=true`/`=false` spellings; merge with `--merge`.
 Without a repo flag or PR URL, the hook resolves the repo with `gh repo view` in the working directory.
 `docket pull checkout URL --json` must return `tracked` and an absolute checkout path. Watch-only repos
 cannot merge. Only `docket pull show URL --json` in that checkout can confirm approval for the exact URL and pin.

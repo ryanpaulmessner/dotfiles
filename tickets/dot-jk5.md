@@ -2,7 +2,7 @@
 id: dot-jk5
 title: "Gate docket's newer owner commands in the guard's built-in list"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 137: test pins that the 12 newer owner commands are refused on fallback. The guard was already correct: every docket command at command head is refused when guard paths fails."
+stage: "end"
 ---
 
 ## For you
