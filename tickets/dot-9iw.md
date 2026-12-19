@@ -2,7 +2,7 @@
 id: dot-9iw
 title: "Add docket's work-branch record and command to the guard's built-in list"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 114 at the owner-approved head ec875df; checks and ci:hooks/ci:run passed. MINIMUM now includes docket/work-branch (git_common) and work-branch (owner_commands); test_work_branch_is_built_in failed 3 checks before and all 42 guard tests pass after. Live via the linked hook file."
+stage: "end"
 ---
 
 ## For you
