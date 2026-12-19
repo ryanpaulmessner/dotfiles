@@ -2,7 +2,7 @@
 id: dot-y1m
 title: "Stop hook doesn't flag tickets waiting for a build slot"
 type: bug
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 135: stalled-go.py drops tickets docket capacity lists as waiting; stopgap until docket-nwi.13."
+stage: "end"
 ---
 
 ## For you

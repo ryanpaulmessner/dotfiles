@@ -2,7 +2,7 @@
 id: dot-f75
 title: "Remove the home path from tracked build notes and docs, and check for it"
 type: chore
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 134: tracked files use ~ instead of the absolute home path, and a pre-commit and ci:run check refuses new ones."
+stage: "end"
 ---
 
 ## For you
