@@ -158,6 +158,7 @@ tasks:
       - The dispatch recheck service, once installed, is running
 
       Use this to diagnose issues before or after installation.
+    silent: true
     cmds:
       - cmd: |
           echo "🔍 Dotfiles Health Check"
