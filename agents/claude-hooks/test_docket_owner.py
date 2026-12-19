@@ -244,7 +244,7 @@ class DocketOwner(unittest.TestCase):
                  'm = u.module_from_spec(s); s.loader.exec_module(m); print(json.dumps(sorted(m.facts()["owner_commands"])))')
         for case, source in (('live', env), ('fallback', dict(self.env, FAILURE='old'))):
             with self.subTest(answer=case):
-                result = subprocess.run([sys.executable, '-c', probe], env=source, cwd=self.home,
+                result = subprocess.run([sys.executable, '-c', probe], env=dict(source, PYTHONDONTWRITEBYTECODE='1'), cwd=self.home,
                                         capture_output=True, text=True, timeout=30)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 commands = json.loads(result.stdout.strip().splitlines()[-1])
