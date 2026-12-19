@@ -2,7 +2,7 @@
 id: dot-l7a
 title: "Keep version-manager shims behind cargo on the Mac recheck agent PATH"
 type: bug
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-18
-closed: null
-close_reason: null
+closed: 2026-12-18
+close_reason: "Merged in PR 112 at the owner-approved head e752e4e; checks, task ci:run and ci:fmt:check passed. Port of work Mac fork 05010ce: the launchd agent PATH skips shim folders and puts ~/.cargo/bin and ~/.local/bin first; the two PATH tests failed before and pass after. macOS behaviour was checked on a real Mac by the fork coordinator."
 ---
 
 ## For you
