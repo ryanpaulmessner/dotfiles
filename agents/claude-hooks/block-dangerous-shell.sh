@@ -63,14 +63,21 @@ fi
 # Parse from the hook directory so mise/asdf finds the pinned shfmt even outside this repo.
 if ! reason="$(
   "$python" -I - "$0" 3<<<"$input" 2>&1 <<'PY'
+from functools import cache
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 hook_dir = Path(sys.argv[1]).resolve().parent
+# One limit for every parse in this run. docket-owner.py's worst passing case (4 s docket query,
+# 3 s parser) plus this and start-up stays well inside the 15-second hook budget.
+PARSER_LIMIT = 3
+parser_timeout = (f'the shell parser (shfmt) did not answer within {PARSER_LIMIT} seconds; '
+                  'the removal check refuses what it cannot parse.')
 bare = 'bare rm is blocked; use /usr/bin/rm only for explicit, intentional throwaway deletes.'
 plugin_refusal = 'leave Claude plugin installs to the owner, with no sessions open'
 
@@ -297,13 +304,22 @@ def check(args, raw, shell, indirect=False):
         sys.exit(bare)
 
 
+@cache
+def parser_deadline():
+    return time.monotonic() + PARSER_LIMIT
+
+
 def parse(text, shell=True):
     # shfmt drops the opaque expansion marker when reparsing a shell string.
     indirect = request and shell and '\0' in text
     source = text.encode()
     for dialect in ('bash', 'zsh'):
+        # Nested shell strings and the second dialect share one limit, so they cannot multiply the wait.
+        remaining = parser_deadline() - time.monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired('shfmt', PARSER_LIMIT)
         try:
-            tree = subprocess.check_output(['shfmt', '-ln', dialect, '--to-json'], input=source,
+            tree = subprocess.check_output(['shfmt', '-ln', dialect, '--to-json'], input=source, timeout=remaining,
                                            cwd=hook_dir, stderr=subprocess.DEVNULL)
             break
         except subprocess.CalledProcessError:
@@ -364,7 +380,7 @@ try:
         parse(command, shell=False)
     if refuse_step:
         sys.exit(step_refusal)
-except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError, RecursionError):
+except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError, RecursionError) as error:
     if request:
         sys.exit(role_commands.REQUEST_REFUSAL)
     if merge:
@@ -373,6 +389,8 @@ except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, T
         sys.exit(plugin_refusal)
     if steps:
         sys.exit(step_refusal)
+    if isinstance(error, subprocess.TimeoutExpired):
+        sys.exit(parser_timeout)
     sys.exit('could not parse shell command for removal checks.')
 PY
 )"; then

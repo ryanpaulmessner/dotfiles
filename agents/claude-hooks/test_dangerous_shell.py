@@ -4,9 +4,11 @@
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
 from test_docket_owner import stub_paths
@@ -315,6 +317,78 @@ class HcRm(unittest.TestCase):
         ]:
             with self.subTest(command=command):
                 self.assertEqual(run(command), 2)
+
+
+PARSER_LIMIT = 3
+PARSER_TIMEOUT = 'BLOCKED: the shell parser (shfmt) did not answer within 3 seconds; the removal check refuses'
+
+
+class ParserLimit(unittest.TestCase):
+    """A stand-in shfmt first on PATH; the real one stays reachable as $shfmt."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tools = Path(tmp.name)
+        self.env = dict(HOOK_ENV, PATH=f'{self.tools}:{HOOK_ENV["PATH"]}')
+
+    def parser(self, body):
+        stub = self.tools / 'shfmt'
+        stub.write_text(f'#!/bin/sh\nshfmt={shlex.quote(shutil.which("shfmt", path=HOOK_ENV["PATH"]))}\n{body}\n')
+        stub.chmod(0o755)
+
+    def hook(self, command, env=None):
+        payload = json.dumps({'cwd': os.path.expanduser('~'), 'tool_input': {'command': command}})
+        start = time.monotonic()
+        result = subprocess.run(['bash', HOOK], input=payload, env=env or self.env, text=True,
+                                capture_output=True, timeout=20)
+        return result, time.monotonic() - start
+
+    def assertTimedOut(self, command):
+        result, elapsed = self.hook(command)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertTrue(result.stderr.startswith(PARSER_TIMEOUT), result.stderr)
+        self.assertEqual(result.stderr, result.stderr.split('\n', 1)[0] + f'\nCommand: {command}\n')
+        self.assertNotIn('Traceback', result.stderr)
+        return elapsed
+
+    def test_slow_parser_keeps_verdicts(self):
+        # Seconds to start under load is an answer, not an outage.
+        self.parser('sleep 1.2\nexec "$shfmt" "$@"')
+        result, _ = self.hook('/usr/bin/rm /tmp/x')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result, _ = self.hook('rm x')
+        self.assertEqual(result.returncode, 2)
+        self.assertTrue(result.stderr.startswith('BLOCKED: bare rm is blocked'), result.stderr)
+
+    def test_hung_parser_refuses_promptly(self):
+        self.parser('exec sleep 30')
+        elapsed = self.assertTimedOut('/usr/bin/rm /tmp/x')
+        self.assertLess(elapsed, PARSER_LIMIT + 2)
+
+    def test_parses_share_one_limit(self):
+        # Each parse answers within the limit; four nested parses together do not.
+        self.parser('sleep 1.2\nexec "$shfmt" "$@"')
+        self.assertTimedOut('''bash -c "bash -c 'bash -c /usr/bin/rm\\ /tmp/x'"''')
+
+    def test_dialects_share_one_limit(self):
+        # Bash fails slowly, then zsh answers slowly: together they exceed the one limit.
+        self.parser('sleep 1.6\n[ "$2" = zsh ] || exit 1\nexec "$shfmt" "$@"')
+        self.assertTimedOut('/usr/bin/rm /tmp/x')
+
+    def test_missing_or_failing_parser_still_refuses(self):
+        tools = self.tools / 'no-shfmt'
+        tools.mkdir()
+        for name in ('bash', 'cat', 'dirname', 'grep', 'jq', 'python3', 'docket'):
+            (tools / name).symlink_to(shutil.which(name, path=HOOK_ENV['PATH']))
+        for env in (dict(self.env, PATH=str(tools)), None):
+            if env is None:
+                self.parser('exit 1')
+            with self.subTest(missing=env is not None):
+                result, _ = self.hook('/usr/bin/rm /tmp/x', env)
+                self.assertEqual(result.returncode, 2)
+                self.assertTrue(result.stderr.startswith(
+                    'BLOCKED: could not parse shell command for removal checks.'), result.stderr)
 
 
 if __name__ == "__main__":
