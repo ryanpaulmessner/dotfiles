@@ -2,7 +2,7 @@
 id: dot-qot
 title: "Merge guard refuses squash and rebase merges"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 138: merge guard refuses gh pr merge --squash/--rebase/-s/-r before any approval lookup."
+stage: "end"
 ---
 
 ## For you
