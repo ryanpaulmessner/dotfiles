@@ -2,7 +2,7 @@
 id: dot-djo
 title: "Owner guard counts removers only in command position"
 type: bug
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 133: the docket-records guard counts removers and writers only in command position, and refuses find -exec/-execdir/-ok removals of records."
+stage: "end"
 ---
 
 ## For you
