@@ -99,11 +99,11 @@ def require_approval(url, cwd, pin):
             refuse(failure)
         refuse(f'{url} is blocked. Close or resolve the blocking tickets: {", ".join(blockers)}. '
                'Then retry with a fresh pin.')
-    # docket-0my: records_only allows a pull changing only tickets/ into the work branch of a
-    # project with records_merge on, once its required checks pass. No owner time applies.
-    if reason == 'records_only' and record.get('approved_at') is not None:
+    # Docket decides eligibility for these verdicts; none records an owner's approval time.
+    docket_allowed = reason in ('records_only', 'type_personal', 'type_prototyping')
+    if docket_allowed and record.get('approved_at') is not None:
         refuse(failure)
-    if record['approved'] is not True or reason not in ('owner_approved', 'records_only', 'approval_carried'):
+    if record['approved'] is not True or not (docket_allowed or reason in ('owner_approved', 'approval_carried')):
         refuse(f'No approval on record for {url}. Wait for owner approval of the current head.')
     if record['head'] != pin:
         refuse(f'Wrong head pin for {url}. Check the current head and retry with a fresh pin.')

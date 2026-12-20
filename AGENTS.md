@@ -124,10 +124,10 @@ The shell guard refuses `gh pr merge` from sessions labelled `scope=<epic id>` b
 Scoped coordinators hand approved pull requests to the repo coordinator with a docket note.
 
 Wait for the owner to select **Approve** for the current head on docket's **Pull requests** screen.
-Exception: where the project sets `records_merge = true`, a PR changing only `tickets/` into the work branch may merge
-without Approve once `docket pull show URL --json` returns `reason: records_only`; docket decides which PRs qualify.
-A changed or unrecorded head needs fresh approval unless `docket pull show URL --json` returns
-`reason: approval_carried` for the pinned head after only clean merges of the base branch.
+Docket decides which PRs may merge without Approve. For the pinned head, the guard accepts
+`records_only` (only `tickets/` into the work branch with `records_merge = true`), `type_personal` or
+`type_prototyping`. An owner approval for an earlier head carries forward only if `docket pull show URL --json`
+returns `approval_carried` for the pinned head after only clean merges of the base branch.
 Never ask for merge approval. Get the full SHA with
 `gh pr view <number> --repo <owner/name> --json headRefOid`. Run
 `gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>` alone from any directory. Never use `--auto`. The guard refuses `--squash`, `--rebase` and their short or `=true`/`=false` spellings; merge with `--merge`.
