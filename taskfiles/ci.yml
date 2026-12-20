@@ -89,12 +89,19 @@ tasks:
     desc: Run the dispatch recheck service tests with stubbed service managers
     cmd: python3 -B -m unittest discover -s services/dispatch-recheck
 
+  herdr-contract:test:
+    desc: Run the Herdr contract check against a stub skills checkout
+    cmd: python3 -B scripts/test_herdr_contract.py
+
   run:
     deps:
       - task: backup:test
         silent: true
 
       - task: dispatch-recheck:test
+        silent: true
+
+      - task: herdr-contract:test
         silent: true
 
       - task: home-paths:test
