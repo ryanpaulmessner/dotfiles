@@ -43,7 +43,8 @@ tasks:
           if command -v herdr-app >/dev/null 2>&1; then
             echo "⏭️  Herdr is already available; leaving it untouched"
           else
-            omarchy pkg add herdr-app herdr-core
+            omarchy pkg add herdr-app herdr-core || exit $?
+            bash scripts/herdr-contract.sh || true
           fi
       - cmd: |
           echo "✅ Omarchy packages installed/updated successfully"

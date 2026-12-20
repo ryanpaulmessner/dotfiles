@@ -69,6 +69,8 @@ For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup
 - `task dot:leaks`: gitleaks over full history with `.gitleaks.toml`; `.gitleaksignore` is the history baseline.
 - `task doctor`: prerequisites, symlinks, that lefthook owns the git hooks, and that the dispatch recheck service
   runs once `task dot:dispatch-recheck-enable` installed it (`services/dispatch-recheck/`).
+  With `hc` on PATH it runs skills' `hc-contract.py` (`scripts/herdr-contract.sh`, `SKILLS_DIR` override) and
+  counts a failure on mismatch; a fresh Herdr install in `pacman.yml` runs it once without failing the install.
 
 ## Agent hooks
 
