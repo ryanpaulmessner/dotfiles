@@ -2,7 +2,7 @@
 id: dot-92g
 title: "Doctor checks the installed hc against dispatch's contract"
 type: task
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: ["sk-d0k"]
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 143; doctor runs the hc contract check"
+stage: "end"
 ---
 
 ## For you
