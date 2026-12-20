@@ -464,6 +464,9 @@ def literal_operands(node):
         yield node
 
 
+READ_MODES = ('r', 'rt', 'rb', 'br', 'tr')
+
+
 def targets(call):
     """Yield mutated operands, including the source of a move but not a copy."""
     name = call_name(call)
@@ -474,7 +477,7 @@ def targets(call):
         mode = argument(call, 0 if method else 1, 'mode')
         if mode is None and not any(kw.arg is None for kw in call.keywords):
             return  # Default is read-only.
-        if path_string(mode) in ('r', 'rt', 'rb', 'br', 'tr'):
+        if path_string(mode) in READ_MODES:
             return
         yield receiver if method else argument(call, 0, 'file')
     elif name in ('copy', 'copyfile', 'move') and (module == 'shutil' or receiver is None):
@@ -543,6 +546,63 @@ def json_lookups(tree):
                         yield call
 
 
+def read_only_python(tree, piped):
+    """Recognize simple data filters, not arbitrary Python without known writers."""
+    value_syntax = (ast.Module, ast.Expr, ast.Constant, ast.Load, ast.Store,
+                    ast.List, ast.Tuple, ast.Dict, ast.IfExp, ast.BoolOp, ast.And, ast.Or,
+                    ast.Compare, ast.Eq, ast.NotEq, ast.Subscript, ast.Slice, ast.ListComp, ast.DictComp)
+    reserved = {'json', 'sys', 'open', 'print', 'isinstance', 'dict', 'list'}
+    nodes = list(ast.walk(tree))
+    bindings = {node.id for node in nodes if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)}
+    if bindings & reserved:
+        return False
+    # Recognize attributes only in the calls that use them. A value obtained
+    # from arbitrary attribute access or an unknown call isn't plain data.
+    attributes = set()
+    for node in nodes:
+        match node:
+            case ast.Call(func=ast.Name(id='print'), keywords=[]):
+                pass
+            case ast.Call(func=ast.Name(id='isinstance'),
+                          args=[_, ast.Name(id='dict' | 'list')], keywords=[]):
+                pass
+            case ast.Call(func=ast.Name(id='open'), args=[_], keywords=[]):
+                pass
+            case (ast.Call(func=ast.Name(id='open'), args=[_, ast.Constant(value=mode)], keywords=[]) |
+                  ast.Call(func=ast.Name(id='open'), args=[_],
+                           keywords=[ast.keyword(arg='mode', value=ast.Constant(value=mode))])):
+                if mode not in READ_MODES:
+                    return False
+            case ast.Call(func=ast.Attribute(value=ast.Name(id=name), attr='get') as method,
+                          args=[_, *rest], keywords=[]) if name in bindings and len(rest) <= 1:
+                attributes.add(method)
+            case ast.Call(func=ast.Attribute(value=ast.Name(id='json'), attr='load') as method,
+                          args=[reader], keywords=[]):
+                match reader:
+                    case ast.Attribute(value=ast.Name(id='sys'), attr='stdin') if piped:
+                        attributes.add(reader)
+                    case ast.Call(func=ast.Name(id='open')):
+                        pass  # The walk checks the open's arguments separately.
+                    case _:
+                        return False
+                attributes.add(method)
+            case ast.Name(id=name) if name in bindings or name in reserved:
+                pass
+            case ast.Assign(targets=[ast.Name()]):
+                pass
+            case ast.comprehension(target=ast.Name(), is_async=0):
+                pass
+            case ast.Import(names=modules) if all(m.name in ('json', 'sys') and m.asname is None for m in modules):
+                pass
+            case ast.alias() | ast.keyword() | ast.Attribute():
+                pass  # The enclosing import or call checks aliases and keywords.
+            case _ if isinstance(node, value_syntax):
+                pass
+            case _:
+                return False
+    return all(not isinstance(node, ast.Attribute) or node in attributes for node in nodes)
+
+
 # On macOS cd resolves /tmp to /private/tmp. Normalize only that prefix:
 # links inside the Claude tree must still be visible to the checks below.
 REAL_TMP = Path('/tmp').resolve()
@@ -598,6 +658,8 @@ def script_destinations(source, cwd, piped, scratch_cd):
         tree = ast.parse(source)
     except SyntaxError:
         yield None
+        return
+    if not any(char in source for char in '$`') and read_only_python(tree, piped):
         return
     lookups = set(json_lookups(tree)) if piped else set()
     calls = [call for call in ast.walk(tree) if isinstance(call, ast.Call) and call not in lookups]

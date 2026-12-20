@@ -41,6 +41,65 @@ def run(command):
     return invoke(command).returncode
 
 
+class InlinePythonRecords(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        checkout = tempfile.TemporaryDirectory(dir=HOOK_ENV['HOME'])
+        cls.addClassCleanup(checkout.cleanup)
+        cls.repo = Path(checkout.name)
+        subprocess.run(['git', 'init', '-q', cls.repo], env=HOOK_ENV, check=True)
+        for name in ('questions', 'steps'):
+            (cls.repo / name).mkdir()
+
+    def check_script(self, source, *, prefix='', suffix='', code=0):
+        command = f'{prefix}python3 -c {shlex.quote(source)}{suffix}'
+        payload = {'hook_event_name': 'PreToolUse', 'tool_name': 'Bash',
+                   'cwd': str(self.repo), 'tool_input': {'command': command}}
+        result = subprocess.run(['bash', HOOK], input=json.dumps(payload), env=HOOK_ENV,
+                                text=True, capture_output=True)
+        self.assertEqual(result.returncode, code, result.stderr)
+        if code:
+            self.assertIn('BLOCKED:', result.stderr)
+
+    def test_inline_dict_lookup(self):
+        self.check_script('d={};d.get("questions",[])')
+
+    def test_filter_docket_json(self):
+        self.check_script('''
+import json, sys
+rows = json.load(sys.stdin)
+rows = rows if isinstance(rows, list) else rows.get("questions", [])
+[print(row.get("title")) for row in rows if row.get("state") == "open"]
+''', prefix='docket question ls --json 2>/dev/null | ')
+
+    def test_filter_scratch_json(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            data = Path(scratch) / 'questions.json'
+            data.write_text('{"questions": []}')
+            self.check_script(f'''
+import json
+path = {str(data)!r}
+rows = json.load(open(path))
+rows = rows if isinstance(rows, list) else rows.get("questions", [])
+[print({{key: row.get(key) for key in ("state", "title")}}) for row in rows]
+''')
+
+    def test_writes_or_unclear_actions_stay_refused(self):
+        for source in ('open("questions/q.md", "w")',
+                       'Path("steps/x").write_text("y")',
+                       'os.remove("questions/q.md")',
+                       'open("questions/q.md", mode)',
+                       'd={}; d.get("questions", []); open(dest, mode)',
+                       'd={}; d.get("questions", []); exec("pass")',
+                       'd={}; d.get("steps", []); eval("1")',
+                       'reader.get("questions", [])'):
+            with self.subTest(source=source):
+                self.check_script(source, code=2)
+
+    def test_read_only_script_does_not_exempt_shell_redirect(self):
+        self.check_script('d={};print(d.get("questions",[]))', suffix=' > steps/x', code=2)
+
+
 class RemoteSteps(unittest.TestCase):
     blocked = ("docket step create 'Apply links and check launcher' --machine work_mac "
                "--action 'Apply and check' --run 'cd ~/dev/skills-worktrees/adopt-upstream && "

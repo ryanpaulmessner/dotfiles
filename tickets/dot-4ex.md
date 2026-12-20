@@ -2,7 +2,7 @@
 id: dot-4ex
 title: "Stalled-go hook counts live slot grants as queued"
 type: bug
-status: open
+status: closed
 priority: 3
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-20
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-20
+close_reason: "Merged in PR 146; stalled-go counts unexpired grants as queued"
+stage: "end"
 ---
 
 ## For you
