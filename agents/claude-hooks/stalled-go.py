@@ -1,4 +1,5 @@
 """Claude Stop hook: surface stalled tickets, stale holds and reports once per coordinator turn."""
+from datetime import UTC, datetime
 import hashlib
 import json
 import os
@@ -83,10 +84,21 @@ def go_state(repo, timeout):
 
 
 def not_queued(tickets, repo, deadline):
-    """Drop tickets docket's capacity queue holds; until docket-nwi.13, stalled can count them as stalled."""
+    """Drop tickets waiting for a slot or holding a live grant."""
     try:
-        waiting = json.loads(probe('docket', 'capacity', '--json', cwd=repo, timeout=remaining(deadline)))['waiting']
-        queued = {w['ticket'] for w in waiting}
+        capacity = json.loads(probe('docket', 'capacity', '--json', cwd=repo, timeout=remaining(deadline)))
+        queued = {w['ticket'] for w in capacity['waiting']}
+        granted = capacity.get('granted', [])
+        if not isinstance(granted, list):
+            return tickets
+        now = datetime.now(UTC)
+        for grant in granted:
+            try:
+                expires = datetime.fromisoformat(grant['expires'])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if expires.tzinfo is not None and expires > now:
+                queued.add(grant['ticket'])
     except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, TimeoutError):
         return tickets  # An unreadable queue explains nothing.
     return [t for t in tickets if t['id'] not in queued]

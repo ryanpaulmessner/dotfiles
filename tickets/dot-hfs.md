@@ -2,7 +2,7 @@
 id: dot-hfs
 title: "Merge guard accepts typed merge verdicts"
 type: task
-status: open
+status: closed
 priority: 1
 parent: null
 blocked_by: ["docket-bzn"]
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-20
+close_reason: "Merged in PR 145; merge guard accepts type_personal and type_prototyping"
+stage: "end"
 ---
 
 ## For you

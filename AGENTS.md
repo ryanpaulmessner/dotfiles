@@ -177,7 +177,7 @@ with live initiative peers in the same checkout or an unreadable peer, and no fl
 work to the repo queue when an initiative coordinator exits. `go-state.py` reads `HC_TERMINAL_ID` itself.
 The checks cover:
 
-- `docket stalled --json` tickets marked `stalled`: launch a build, record a hold with a reason, or file the pending question or owner step. A ticket in `docket capacity --json` `waiting` is waiting for a slot, not stalled.
+- `docket stalled --json` tickets marked `stalled`: launch a build, record a hold with a reason, or file the pending question or owner step. Tickets in `docket capacity --json` `waiting` and tickets in `granted` with an unexpired slot are not stalled.
 - `stale_holds` from `$HOME/.claude/skills/dispatch/scripts/go-state.py`: do it yourself, check the fact directly, or file an owner step and re-hold with `--waits-on owner`.
 - `unreported` from the same script: read the report and review the build.
 
