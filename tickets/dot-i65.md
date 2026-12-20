@@ -2,7 +2,7 @@
 id: dot-i65
 title: "Merge guard accepts docket's approval_carried verdict"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: ["docket-p9m.8"]
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 140: merge-approval.py accepts approval_carried (approved true, 40-hex approved_head, head equal to the pin); every other answer judged as before."
+stage: "end"
 ---
 
 ## For you
