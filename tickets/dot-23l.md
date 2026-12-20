@@ -2,7 +2,7 @@
 id: dot-23l
 title: "Commit guard's --all diff stops rewriting the index"
 type: chore
-status: open
+status: closed
 priority: 3
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged in PR 144; commit-all guard read no longer writes the index"
+stage: "end"
 ---
 
 ## For you
