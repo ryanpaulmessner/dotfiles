@@ -203,6 +203,32 @@ echo '{"url":"https://github.com/example/local"}'
         self.output.write_text(json.dumps(dict(APPROVED, reason='other')))
         self.check(f'{MERGE} {PIN}', 2, 'No approval on record')
 
+    def test_blocked_verdict_names_tickets_to_resolve(self):
+        self.output.write_text(json.dumps(dict(APPROVED, reason='blocked', approved=False, approved_at=None,
+                                               blockers=['a-1', 'b-2'])))
+        self.check(f'{MERGE} {PIN}', 2,
+                   'Close or resolve the blocking tickets: a-1, b-2. Then retry with a fresh pin.')
+
+    def test_malformed_blocked_verdict_is_unexpected(self):
+        blocked = dict(APPROVED, reason='blocked', approved=False, approved_at=None, blockers=['a-1'])
+        for change in (dict(approved=True), dict(approved=0), dict(approved_at='2026-12-17T14:32:00Z'),
+                       dict(blockers=None), dict(blockers='a-1'), dict(blockers=[]), dict(blockers=['a-1', 7]),
+                       dict(blockers=['']), dict(blockers=['a-1\n'])):
+            with self.subTest(change=change):
+                self.output.write_text(json.dumps(dict(blocked, **change)))
+                self.check(f'{MERGE} {PIN}', 2, 'Unexpected approval response')
+        for key in ('blockers', 'approved_at'):
+            with self.subTest(missing=key):
+                self.output.write_text(json.dumps({k: v for k, v in blocked.items() if k != key}))
+                self.check(f'{MERGE} {PIN}', 2, 'Unexpected approval response')
+
+    def test_blockers_are_exclusive_to_blocked(self):
+        for reason, fields in (('owner_approved', {}), ('records_only', {}),
+                               ('approval_carried', dict(approved_head=MOVED)), ('missing', dict(approved=False))):
+            with self.subTest(reason=reason):
+                self.output.write_text(json.dumps(dict(APPROVED, reason=reason, blockers=['a-1'], **fields)))
+                self.check(f'{MERGE} {PIN}', 2, 'Unexpected approval response')
+
     def test_invalid_approved_at(self):
         for value in (123, True, '', 'yesterday', '2026-12-17', '2026-12-17T02:23:59',
                       '2026-12-17 02:23:59Z', '2026-12-17T02:23Z', '2026-12-17T02:23:59+0000',
@@ -234,7 +260,7 @@ echo '{"url":"https://github.com/example/local"}'
         for mode in ('fail', 'error', 'timeout'):
             with self.subTest(mode=mode):
                 self.env['MODE'] = mode
-                self.check(f'{MERGE} {PIN}', 2, 'Check docket pull show')
+                self.check(f'{MERGE} {PIN}', 2, 'Could not read approval')
 
     def test_approved_merge_does_not_require_guard_paths(self):
         self.approve(self.project)
