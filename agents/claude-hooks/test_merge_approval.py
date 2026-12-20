@@ -179,6 +179,30 @@ echo '{"url":"https://github.com/example/local"}'
                 self.output.write_text(json.dumps(dict(records, **change)))
                 self.check(f'{MERGE} {PIN}', 2, reason)
 
+    def test_typed_merge_verdict(self):
+        for reason in ('type_personal', 'type_prototyping'):
+            with self.subTest(reason=reason):
+                self.output.write_text(json.dumps(dict(APPROVED, reason=reason, approved_at=None)))
+                self.check(f'{MERGE} {PIN}', 0)
+
+    def test_invalid_typed_merge_verdict(self):
+        for reason in ('type_personal', 'type_prototyping'):
+            record = dict(APPROVED, reason=reason, approved_at=None)
+            for change, error in ((dict(approved=False), 'No approval on record'),
+                                  (dict(approved_at='2026-12-17T14:32:00Z'), 'Unexpected approval response'),
+                                  (dict(approved_head=MOVED), 'Unexpected approval response'),
+                                  (dict(blockers=['a-1']), 'Unexpected approval response'),
+                                  (dict(reason='type_production'), 'No approval on record')):
+                with self.subTest(reason=reason, change=change):
+                    self.output.write_text(json.dumps(dict(record, **change)))
+                    self.check(f'{MERGE} {PIN}', 2, error)
+
+    def test_typed_merge_verdict_requires_current_pin(self):
+        for reason in ('type_personal', 'type_prototyping'):
+            with self.subTest(reason=reason):
+                self.output.write_text(json.dumps(dict(APPROVED, reason=reason, approved_at=None)))
+                self.check(f'{MERGE} --match-head-commit {MOVED}', 2, 'Wrong head pin')
+
     def test_approval_carried_verdict(self):
         carried = dict(APPROVED, reason='approval_carried', approved_at='2026-12-15T00:00:00Z', approved_head=MOVED)
         for fields, code, reason in (({}, 0, ''), (dict(head=MOVED), 2, 'Wrong head pin'),
