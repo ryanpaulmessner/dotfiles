@@ -2,7 +2,7 @@
 id: dot-27g.2
 title: "Guard docket's projects.toml and projects.local.toml like config.toml"
 type: task
-status: open
+status: closed
 priority: 1
 parent: dot-27g
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-19
+close_reason: "Merged; guard verified by CI"
+stage: "end"
 ---
 
 ## For you

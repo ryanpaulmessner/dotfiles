@@ -156,6 +156,7 @@ tasks:
       - Symlink status
       - Git hooks are owned by lefthook
       - The dispatch recheck service, once installed, is running
+      - Herdr core matches the dispatch CLI contract, when the check is available
 
       Use this to diagnose issues before or after installation.
     silent: true
@@ -299,6 +300,9 @@ tasks:
           if ! bash services/dispatch-recheck/service.sh doctor; then
             FAILURES=$((FAILURES + 1))
           fi
+          echo ""
+
+          bash scripts/herdr-contract.sh || FAILURES=$((FAILURES + 1))
           echo ""
 
           # macOS specific checks
