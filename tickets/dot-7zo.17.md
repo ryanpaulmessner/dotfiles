@@ -2,7 +2,7 @@
 id: dot-7zo.17
 title: "Bring the remaining foreman projects onto docket"
 type: epic
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-13
-closed: null
-close_reason: null
+closed: 2026-12-21
+close_reason: "Owner accepted dot-q-348fbfb6a79bb08a on 2026-12-21: the wow-addons workspace is in the docket window (repo status Added, docket check valid), ui-o-matic never moves and foreman stays as an archive. README unchanged: it does not mention foreman or the wow-addons workspace, so nothing changed for a reader."
 ---
 
 ## For you
