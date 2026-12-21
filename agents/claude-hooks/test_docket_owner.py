@@ -126,7 +126,8 @@ class DocketOwner(unittest.TestCase):
         tools = self.home / 'tools'
         tools.mkdir()
         for name in ('bash', 'cat', 'dirname', 'jq', 'python3'):
-            (tools / name).symlink_to(shutil.which(name))
+            # The running interpreter, not whichever python3 is first on PATH.
+            (tools / name).symlink_to(sys.executable if name == 'python3' else shutil.which(name))
         env = dict(self.env, PATH=str(tools))
         self.check('touch ordinary', 0, env=env)
         self.check('docket ready', env=env, refusal='task docket:install')

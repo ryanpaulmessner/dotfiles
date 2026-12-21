@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -207,7 +208,8 @@ esac
         tools = self.home / 'tools'
         tools.mkdir()
         for name in ('bash', 'cat', 'dirname', 'git', 'grep', 'jq', 'python3'):
-            (tools / name).symlink_to(shutil.which(name))
+            # The running interpreter, not whichever python3 is first on PATH.
+            (tools / name).symlink_to(sys.executable if name == 'python3' else shutil.which(name))
         parser = tools / 'shfmt'
         parser.write_text('#!/bin/sh\nPATH="$ORIGINAL_PATH" exec shfmt "$@"\n')
         parser.chmod(0o755)
