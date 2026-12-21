@@ -87,6 +87,45 @@ pattern_kill = ('pkill -f, pkill --full and killall match processes by name or c
                 'stop a process by its recorded PID with kill <pid>.')
 
 step_refusal = 'Use one short tracked command on that machine, or ticket it first.'
+upstream_question_refusal = ('Solve it in docket or the skills, or record the gap on the ticket; '
+                             'do not ask the owner to request it upstream.')
+
+issue_kind = r'(?:issues?|(?:feature\s+)?requests?|bug\s+reports?)'
+herdr = r'herdr\b(?!-)'
+new_feature = r'(?:an?\s+)?(?:new\s+)?(?:feature|option)s?\b'
+herdr_upstream = re.compile(
+    r'\b(?:open(?:ing)?|fil(?:e|ing)|submit(?:ting)?|post(?:ing)?|rais(?:e|ing))\s+'
+    r'(?:(?:an?|the|new|upstream|github)\s+){0,3}'
+    rf'(?:{issue_kind}\s+(?:upstream\s+)?(?:on|in|with|to)\s+(?:the\s+)?{herdr}'
+    rf"|{herdr}(?:['’]s)?\s+(?:upstream\s+)?{issue_kind}\b)"
+    rf'|\brequest(?:ing)?\s+{new_feature}\s+(?:from|on|with)\s+{herdr}'
+    rf'|\bask(?:ing)?\s+{herdr}\s+for\s+{new_feature}',
+    re.IGNORECASE,
+)
+
+
+def herdr_upstream_question(program, args):
+    if program not in ('docket', 'docket-cli'):
+        return False
+    words = iter(args)
+    for verb in ('question', 'new'):
+        if next((arg for arg in words if arg != '--json'), None) != verb:
+            return False
+
+    matches = False
+    for arg in words:
+        if arg == '--':
+            break
+        if arg in ('-h', '--help'):
+            return False
+        if not arg.startswith('--') or arg == '--json':
+            continue
+        flag, equals, value = arg.partition('=')
+        if not equals:
+            value = next(words, '')
+        if flag in ('--title', '--ask') and herdr_upstream.search(value):
+            matches = True
+    return matches
 
 
 def unsafe_step(program, args):
@@ -253,7 +292,7 @@ def wrapped(program, rest, raw, shell, indirect):
 
 
 def check(args, raw, shell, indirect=False):
-    global refuse_step
+    global refuse_step, refuse_upstream_question
     if role_check:
         role_check(args, request_expansions and (indirect or any('\0' in step_words[w] for w in raw[1:])))
     if merge:
@@ -264,8 +303,11 @@ def check(args, raw, shell, indirect=False):
     program = os.path.basename(name)
     if program == 'killall' or (program == 'pkill' and any(re.fullmatch(r'--full|-[A-Za-z]*f[A-Za-z]*', a) for a in rest)):
         sys.exit(pattern_kill)
+    # Finish the walk so existing refusals take precedence.
     if steps and unsafe_step(program, [step_words[w] for w in raw[1:]]):
-        refuse_step = True  # Finish the walk so existing refusals take precedence.
+        refuse_step = True
+    if upstream_questions and herdr_upstream_question(program, rest):
+        refuse_upstream_question = True
     if program == 'claude':
         raw = check_plugins(rest, raw)
     if program == 'hc' and rest[:1] == ['rm']:
@@ -357,6 +399,7 @@ role_check = None
 request = request_expansions = False
 plugins = False
 steps = refuse_step = False
+refuse_upstream_question = False
 step_words = {}
 try:
     with open(3) as stream:
@@ -372,7 +415,9 @@ try:
         merge = approval['checker'](command, payload.get('cwd') or os.getcwd())
     plugins = bool(re.search(r'\bclaude\b', plain) and re.search(r'\bplugins?\b', plain))
     steps = '--machine' in plain and 'step' in plain and ('docket' in plain or 'ask.py' in plain)
-    # Cheap candidate filter only. The walk distinguishes commands from quoted data.
+    # Cheap candidate filters only. The walk distinguishes commands from quoted data.
+    upstream_questions = ('herdr' in plain.lower() and ('--title' in plain or '--ask' in plain)
+                          and all(token in plain for token in ('docket', 'question', 'new')))
     request = 'owner-request' in plain
     if request or 'HC_TERMINAL_ID' in os.environ and (
             'launch.py' in plain or 'closeout.py' in plain or
@@ -383,10 +428,12 @@ try:
         sys.path.insert(0, str(hook_dir))
         import role_commands
         role_check = role_commands.checker(payload.get('cwd') or os.getcwd(), request)
-    if role_check or merge or plugins or steps or re.search(r'\b(rm|pkill|killall)\b', plain):
+    if role_check or merge or plugins or steps or upstream_questions or re.search(r'\b(rm|pkill|killall)\b', plain):
         parse(command, shell=False)
     if refuse_step:
         sys.exit(step_refusal)
+    if refuse_upstream_question:
+        sys.exit(upstream_question_refusal)
 except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError, RecursionError) as error:
     if request:
         sys.exit(role_commands.REQUEST_REFUSAL)

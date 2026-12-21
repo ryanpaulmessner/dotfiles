@@ -2,7 +2,7 @@
 id: dot-yrj
 title: "Shell guard recurses forever on a backtick after < or > in quoted text"
 type: bug
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-20
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-20
+close_reason: "Merged in PR 148: the shell guard no longer recurses on a backtick after < or > in quoted text"
+stage: "end"
 ---
 
 ## For you
