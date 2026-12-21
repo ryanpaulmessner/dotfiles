@@ -149,7 +149,9 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
     assert (backups / 'leader.mod').is_symlink()
     assert not (config / 'herdr').exists() and not (config / 'herdr-core').exists()
     for name in tracked.splitlines():
-        if name.startswith('config/herdr-app/'):
+        if name.endswith('.mac.json'):
+            assert not (config / name.removeprefix('config/')).exists()
+        elif name.startswith('config/herdr-app/'):
             target = config / name.removeprefix('config/')
             assert target.is_symlink() and target.samefile(repo / name)
     (config / 'herdr').mkdir()

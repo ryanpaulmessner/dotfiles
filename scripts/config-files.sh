@@ -31,7 +31,7 @@ backup_dir() {
 # Only adopt known old links to this checkout, never arbitrary user symlinks.
 legacy_dir() {
   local rel=${1#"$config/"}
-  [[ -d /usr/share/omarchy && -d $1 && $1 -ef $root/$rel ]] || return 1
+  [[ -d $1 && $1 -ef $root/$rel ]] || return 1
   case $rel in
     herdr-app/mods/copy | herdr-app/mods/leader) return 0 ;;
     ghostty | tmux) [[ $action == migrate ]] ;;
@@ -78,12 +78,21 @@ migrate_dirs() {
       herdr-app/mods/*)
         staged=$backup/${rel##*/}.mod
         cp -a "$dest/." "$staged"
-        ln -sfnT "$root/$rel/main.js" "$staged/main.js"
-        ln -sfnT "$root/$rel/mod.json" "$staged/mod.json"
+        ln -sfn "$root/$rel/main.js" "$staged/main.js"
+        ln -sfn "$root/$rel/mod.json" "$staged/mod.json"
         ;;
     esac
-    # Either the old link or a complete directory is visible, never a gap.
-    mv --exchange --no-copy -T "$staged" "$dest"
+    if [[ -d /usr/share/omarchy ]]; then
+      # Either the old link or a complete directory is visible, never a gap.
+      mv --exchange --no-copy -T "$staged" "$dest"
+    else
+      # macOS mv has no exchange. Put the old link back if the directory can't take its place.
+      mv "$dest" "$backup/${rel##*/}.link"
+      mv "$staged" "$dest" || {
+        mv "$backup/${rel##*/}.link" "$dest"
+        stop "Could not replace $dest; the old link is back."
+      }
+    fi
   done
 }
 
@@ -188,7 +197,15 @@ app_files=$(git -c core.quotePath=false ls-files -- config/herdr-app)
 files() {
   local mode=$1 file
   while IFS= read -r file; do
-    manage "${file#config/}"
+    file=${file#config/}
+    # name.mac.json replaces name.json on macOS and is never linked under its own name.
+    if [[ $file == *.mac.json ]]; then
+      continue
+    elif [[ ! -d /usr/share/omarchy && -f $root/${file%.json}.mac.json ]]; then
+      manage "$file" "${file%.json}.mac.json"
+    else
+      manage "$file"
+    fi
   done <<<"$app_files"
   manage ghostty/house.conf
   if [[ -d /usr/share/omarchy ]]; then

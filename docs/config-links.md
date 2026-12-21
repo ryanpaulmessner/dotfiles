@@ -1,4 +1,6 @@
-# Migrate terminal configs on Omarchy
+# Migrate terminal configs
+
+## Omarchy
 
 Keep Herdr open. From the updated main dotfiles checkout, run **`task dot:migrate-links`**.
 
@@ -18,3 +20,12 @@ and the `copy` and `leader` mods. It prints each file or plugin checkout it move
 that same backup folder. It only moves originals with identical copies in the real directories.
 If a copy is missing or differs, the migration stops and leaves that original in place. Run the same
 command if you migrated before this cleanup was added.
+
+## macOS
+
+Run `bash scripts/config-files.sh link` from the main checkout. It links the tracked Herdr, Ghostty and tmux
+files, replaces an old whole-folder `copy` or `leader` mod link with a real directory, and prints a backup
+directory for anything it replaces. `task doctor` checks the result.
+
+Herdr shortcuts and settings differ by platform. macOS links `keys.mac.json` and `settings.mac.json` as
+`keys.json` and `settings.json`; Omarchy links the files without `.mac`.
