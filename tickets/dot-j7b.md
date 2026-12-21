@@ -2,7 +2,7 @@
 id: dot-j7b
 title: "Run the dispatch recheck watcher as a launchd agent on this Mac"
 type: feature
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-18
-closed: null
-close_reason: null
+closed: 2026-12-21
+close_reason: "Merged in PR 12 (1187781). The recheck watcher from sk-r2u is installed and the owner enabled it: launchd runs dotfiles.dispatch-recheck and task doctor reports it running."
 ---
 
 ## For you
