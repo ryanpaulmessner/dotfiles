@@ -114,6 +114,10 @@ The removal check runs `shfmt --to-json` from the resolved hook directory so mis
 It tries Bash, then zsh. Missing `shfmt` or failure in both dialects blocks removal candidates. Quote message
 text: the guard still refuses an unquoted `rm` argument to catch wrappers it doesn't recognize.
 
+The same walk checks Git hard resets, forced cleans, forced branch deletions and broad checkout or
+restore commands. Quoted messages are treated as data. If the walk fails, the legacy text patterns
+still refuse matching commands.
+
 For `docket step create` and `ask.py step` with `--machine`, the guard requires literal machine and run values.
 Each `--run` may contain at most 60 characters and no `&&`, `|` or `;`.
 

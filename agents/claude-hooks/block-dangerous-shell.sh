@@ -25,7 +25,6 @@ block() {
   block 'Owner action or unclear target: ask the owner through a docket question.'
 }
 
-# Exact destructive git operations. Keep this small; judgment-heavy git policy stays in AGENTS.md.
 # Agents may push a named feature branch to the same name: `git push [-u] <remote> <branch>:<branch>`.
 # The destination must be spelled out: with push.default=tracking/upstream, `git push origin <branch>`
 # goes to the branch's upstream, which can be main. Everything else is blocked: main/master, HEAD, a bare
@@ -47,19 +46,6 @@ check_push_fallback() {
     fi
   fi
 }
-if grep -Eq '(^|[;&|[:space:]])git[[:space:]]+reset[[:space:]]+--hard([[:space:]]|$)' <<<"$command"; then
-  block "git reset --hard destroys worktree state."
-fi
-if grep -Eq '(^|[;&|[:space:]])git[[:space:]]+clean[[:space:]]+.*-[[:alnum:]]*f' <<<"$command"; then
-  block "git clean with force can delete untracked work."
-fi
-if grep -Eq '(^|[;&|[:space:]])git[[:space:]]+branch[[:space:]]+-D([[:space:]]|$)' <<<"$command"; then
-  block "git branch -D force-deletes branches."
-fi
-if grep -Eq '(^|[;&|[:space:]])git[[:space:]]+(checkout|restore)[[:space:]]+(\.|:/|--source[=[:space:]])' <<<"$command"; then
-  block "broad git checkout/restore can discard local changes."
-fi
-
 # Root AGENTS.md says rm is aliased to trash in the human shell. In agent shells, block bare rm so deletes
 # are explicit and reviewable. /usr/bin/rm remains possible when the user really asked for removal.
 # Parse from the hook directory so mise/asdf finds the pinned shfmt even outside this repo.
@@ -89,6 +75,16 @@ push_main_refusal = 'main and master are protected; push a feature branch and op
 push_remote_re = re.compile(r'^[A-Za-z0-9._-]+$')
 push_branch_re = re.compile(r'^[A-Za-z0-9._/-]+$')
 protected_branches = {'main', 'master', 'HEAD'}
+git_restore_refusal = 'broad git checkout/restore can discard local changes.'
+destructive_git_refusals = {
+    'reset': 'git reset --hard destroys worktree state.',
+    'clean': 'git clean with force can delete untracked work.',
+    'branch': 'git branch -D force-deletes branches.',
+    'checkout': git_restore_refusal,
+    'restore': git_restore_refusal,
+}
+destructive_git_pattern = re.compile(r'\b(?:reset|clean|branch|checkout|restore)\b')
+opaque_shell_word = '\x01'
 
 
 def git_subcommand(args):
@@ -129,6 +125,48 @@ def check_push(rest):
     if dst in protected_branches or dst.endswith(('/main', '/master')):
         sys.exit(push_main_refusal)
     return True
+
+
+def check_destructive_git(name, rest):
+    computed_name = '\0' in name
+    if not computed_name and os.path.basename(name) != 'git':
+        return
+    words = git_subcommand(rest)
+    if not words:
+        return
+    subcommand, *args = words
+    if '\0' in subcommand and not computed_name:
+        sys.exit('could not resolve the Git subcommand for destructive checks.')
+    refusal = destructive_git_refusals.get(subcommand)
+    if not refusal:
+        return
+    first = args[0] if args else ''
+    relevant_args = args if subcommand == 'clean' else args[:1]
+    if computed_name or any('\0' in arg for arg in relevant_args):
+        sys.exit(refusal)
+    if subcommand == 'reset' and first == '--hard':
+        sys.exit(refusal)
+    if subcommand == 'clean' and any(re.search(r'-[A-Za-z0-9]*f', arg) for arg in args):
+        sys.exit(refusal)
+    if subcommand == 'branch' and first == '-D':
+        sys.exit(refusal)
+    if subcommand in ('checkout', 'restore') and (
+            first.startswith(('.', ':/', '--source=')) or first == '--source'):
+        sys.exit(refusal)
+
+
+def check_destructive_git_fallback(command):
+    prefix = r'(^|[;&|[:space:]])git[[:space:]]+'
+    rules = (
+        ('reset', r'reset[[:space:]]+--hard([[:space:]]|$)'),
+        ('clean', r'clean[[:space:]]+.*-[[:alnum:]]*f'),
+        ('branch', r'branch[[:space:]]+-D([[:space:]]|$)'),
+        ('restore', r'(checkout|restore)[[:space:]]+(\.|:/|--source[=[:space:]])'),
+    )
+    for subcommand, pattern in rules:
+        result = subprocess.run(['grep', '-Eq', prefix + pattern], input=command, text=True)
+        if result.returncode == 0:
+            sys.exit(destructive_git_refusals[subcommand])
 
 
 def unsafe_step(program, args):
@@ -269,7 +307,7 @@ option_values = {
 }
 
 
-def wrapped(program, rest, raw, shell, indirect):
+def wrapped(program, rest, raw, shell, indirect, destructive_only):
     while rest and rest[0].startswith('-'):
         flag = rest.pop(0)
         if flag == '--':
@@ -288,41 +326,47 @@ def wrapped(program, rest, raw, shell, indirect):
                 rest = rest[:rest.index(marker)]
     if program in ('ssh', 'watch', 'parallel'):
         # These wrappers normally pass a joined command string to a shell.
-        parse(' '.join(rest))
+        parse(' '.join(rest), destructive_only=destructive_only)
         return raw
-    check(rest, raw[-len(rest):], shell, indirect or program == 'xargs')
+    check(rest, raw[-len(rest):], shell, indirect or program == 'xargs', destructive_only=destructive_only)
     return raw[:-len(rest)]  # The nested command has already checked its own arguments.
 
 
-def check(args, raw, shell, indirect=False):
+def check(args, raw, shell, indirect=False, *, destructive_only=False):
     global refuse_step, saw_push
     name, *rest = args
-    if pushes:
+    if pushes or destructive_git:
         strict_name = step_words.get(raw[0], name)
         strict_rest = [step_words.get(w, a) for w, a in zip(raw[1:], rest)]
+    if pushes and not destructive_only:
         if '\0' in strict_name and 'push' in strict_rest:
             sys.exit(push_form_refusal)
         if os.path.basename(strict_name) == 'git' and check_push(strict_rest):
             saw_push = True
-    if role_check:
+    if destructive_git:
+        if destructive_only:
+            strict_name = strict_name.replace(opaque_shell_word, '\0')
+            strict_rest = [arg.replace(opaque_shell_word, '\0') for arg in strict_rest]
+        check_destructive_git(strict_name, strict_rest)
+    if role_check and not destructive_only:
         role_check(args, request_expansions and (indirect or any('\0' in step_words[w] for w in raw[1:])))
-    if merge:
+    if merge and not destructive_only:
         merge(args, shell)
-    if link_check:
+    if link_check and not destructive_only:
         link_check(args, shell)
-    if name == 'rm':
+    if name == 'rm' and not destructive_only:
         sys.exit(bare)
     program = os.path.basename(name)
-    if steps and unsafe_step(program, [step_words[w] for w in raw[1:]]):
+    if steps and not destructive_only and unsafe_step(program, [step_words[w] for w in raw[1:]]):
         refuse_step = True  # Finish the walk so existing refusals take precedence.
-    if program == 'claude':
+    if program == 'claude' and not destructive_only:
         raw = check_plugins(rest, raw)
-    if program == 'hc' and rest[:1] == ['rm']:
+    if program == 'hc' and not destructive_only and rest[:1] == ['rm']:
         # Only one literal terminal or a loop variable, never a computed list.
         if len(rest) != 2 or not re.fullmatch(r'"?(?:\$\{?)?[A-Za-z0-9._/-]+\}?"?', raw[-1]):
             sys.exit(bare)
         return
-    if program == 'git':
+    if program == 'git' and not destructive_only:
         while rest and rest[0].startswith('-'):
             if rest.pop(0) in ('-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env'):
                 rest.pop(0)
@@ -337,7 +381,7 @@ def check(args, raw, shell, indirect=False):
         for i, arg in enumerate(args):
             if i >= start and arg in ('-exec', '-execdir', '-ok', '-okdir'):
                 end = next((j for j in range(i + 1, len(args)) if args[j] in (';', '+')), len(args))
-                check(args[i + 1:end], raw[i + 1:end], shell)
+                check(args[i + 1:end], raw[i + 1:end], shell, destructive_only=destructive_only)
                 start = end + 1
     elif program in ('sh', 'bash', 'zsh', 'dash', 'ksh'):
         while rest and rest[0].startswith('-'):
@@ -347,22 +391,28 @@ def check(args, raw, shell, indirect=False):
             if flag in ('-o', '-O', '--rcfile', '--init-file'):
                 rest.pop(0)
             elif re.fullmatch('-[A-Za-z]*c[A-Za-z]*', flag):
-                parse(rest[0])
+                parse(rest[0], destructive_only=destructive_only)
                 break
     elif program == 'eval':
-        parse(' '.join(rest))
+        parse(' '.join(rest), destructive_only=destructive_only)
     elif program in option_values:
-        raw = wrapped(program, rest, raw, shell, indirect)
+        raw = wrapped(program, rest, raw, shell, indirect, destructive_only)
 
     # Preserve the old conservative refusal for unquoted arguments, including
     # commands consumed by wrappers we don't recognize. Quoted data is exempt.
-    if 'rm' in raw:
+    if 'rm' in raw and not destructive_only:
         sys.exit(bare)
 
 
-def parse(text, shell=True):
+def parse(text, shell=True, *, destructive_only=False):
     # shfmt drops the opaque expansion marker when reparsing a shell string.
     indirect = request and shell and '\0' in text
+    if destructive_git and shell:
+        if destructive_only:
+            text = text.replace('\0', opaque_shell_word)
+        elif '\0' in text:
+            # Preserve opaque words for this rule without changing what the other guards parse.
+            parse(text, destructive_only=True)
     source = text.encode()
     for dialect in ('bash', 'zsh'):
         try:
@@ -387,9 +437,9 @@ def parse(text, shell=True):
         if node.get('Type') == 'CallExpr' and node.get('Args'):
             args = node['Args']
             raw = [source[a['Pos']['Offset']:a['End']['Offset']].decode() for a in args]
-            if steps or request_expansions or pushes:
+            if steps or request_expansions or pushes or destructive_git:
                 step_words.update((w, word(a['Parts'], strict=True)) for w, a in zip(raw, args))
-            check([word(a['Parts']) for a in args], raw, shell, indirect)
+            check([word(a['Parts']) for a in args], raw, shell, indirect, destructive_only=destructive_only)
         return node
 
     if json.loads(tree, object_hook=visit).get('Type') != 'File':
@@ -403,6 +453,7 @@ request = request_expansions = False
 plugins = False
 steps = refuse_step = False
 pushes = saw_push = shfmt_missing = False
+destructive_git = False
 other_triggers = False
 step_words = {}
 try:
@@ -435,14 +486,24 @@ try:
     if re.search(r'\bpush\b|closeout', plain) and link_guard.links_possible():
         link_check = link_guard.checker(cwd, command)
     pushes = bool(re.search(r'\bgit\b', plain) and re.search(r'\bpush\b', plain))
+    git_named = bool(re.search(r'\bgit\b', plain))
+    subcommand_named = bool(destructive_git_pattern.search(plain))
+    has_expansion = '$' in plain or '`' in plain
+    destructive_git = (git_named and subcommand_named) or (has_expansion and (git_named or subcommand_named))
     other_triggers = bool(role_check or merge or link_check or plugins or steps or re.search(r'\brm\b', plain))
-    if pushes or other_triggers:
+    if pushes or other_triggers or destructive_git:
         parse(command, shell=False)
     if refuse_step:
         sys.exit(step_refusal)
     if saw_push:
         sys.exit(10)
 except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError, RecursionError):
+    if destructive_git:
+        check_destructive_git_fallback(command)
+        if not (pushes or other_triggers):
+            if shfmt_missing:
+                sys.exit(0)
+            sys.exit('could not parse shell command for destructive Git checks.')
     if shfmt_missing and pushes and not (request or merge or plugins or steps):
         if other_triggers:
             print('could not parse shell command for removal checks.')

@@ -30,13 +30,20 @@ def setUpModule():
 HOOK_ENV = {}
 
 
-def invoke(command):
-    payload = json.dumps({"cwd": os.path.expanduser("~"), "tool_input": {"command": command}})
-    return subprocess.run(["bash", HOOK], input=payload, env=HOOK_ENV, text=True, capture_output=True)
+def invoke(command, *, cwd=None, env=None):
+    payload = json.dumps({"cwd": str(cwd or os.path.expanduser("~")), "tool_input": {"command": command}})
+    return subprocess.run(["bash", HOOK], input=payload, env=env or HOOK_ENV, text=True, capture_output=True)
 
 
 def run(command):
     return invoke(command).returncode
+
+
+def isolated_tool_path(directory):
+    for tool in ('bash', 'dirname', 'cat', 'jq', 'grep', 'git', 'python3.14', 'python3'):
+        if src := shutil.which(tool):
+            Path(directory, tool).symlink_to(src)
+    return dict(HOOK_ENV, PATH=directory)
 
 
 class RemoteSteps(unittest.TestCase):
@@ -317,6 +324,100 @@ class HcRm(unittest.TestCase):
                 self.assertEqual(run(command), 2)
 
 
+class DestructiveGitCommands(unittest.TestCase):
+    RULES = {
+        'reset --hard HEAD': 'git reset --hard destroys worktree state.',
+        'clean -fd': 'git clean with force can delete untracked work.',
+        'branch -D demo': 'git branch -D force-deletes branches.',
+        'checkout .': 'broad git checkout/restore can discard local changes.',
+        'restore --source=HEAD file': 'broad git checkout/restore can discard local changes.',
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        scratch = tempfile.TemporaryDirectory(dir=HOOK_ENV['HOME'])
+        cls.addClassCleanup(scratch.cleanup)
+        cls.repo = Path(scratch.name)
+        subprocess.run(['git', 'init', '-q', cls.repo], env=HOOK_ENV, check=True)
+
+    def assertRefused(self, command, reason, *, env=None):
+        result = invoke(command, cwd=self.repo, env=env)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertTrue(result.stderr.startswith(f'BLOCKED: {reason}\n'), result.stderr)
+
+    def test_message_text_is_data(self):
+        for args in self.RULES:
+            for template in (
+                "git commit -m 'avoid git {} next time'",
+                'hc send t42 "avoid git {} next time"',
+                'docket note demo-1 "avoid git {} next time"',
+            ):
+                command = template.format(args)
+                with self.subTest(command=command):
+                    result = invoke(command, cwd=self.repo)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_literal_refusals(self):
+        for args, reason in self.RULES.items():
+            for template in (
+                'git {}',
+                'env DEMO=1 git {}',
+                'nice -n 5 git {}',
+                'command git {}',
+                'timeout 5 git {}',
+                "sh -c 'true; git {}'",
+                "bash -c 'true; git {}'",
+                "eval 'true; git {}'",
+                'xargs git {}',
+                'true && git {}',
+                'true; git {}',
+                'echo ok | git {}',
+            ):
+                command = template.format(args)
+                with self.subTest(command=command):
+                    self.assertRefused(command, reason)
+
+    def test_git_path_and_computed_name_refusals(self):
+        for args, reason in self.RULES.items():
+            for template in (
+                '/usr/bin/git {}', 'git -C . {}', 'g=git; "$g" {}',
+                "sh -c 'git {}'", "bash -c 'git {}'", "eval 'git {}'",
+            ):
+                command = template.format(args)
+                with self.subTest(command=command):
+                    self.assertRefused(command, reason)
+
+    def test_unresolved_words_and_invalid_shell(self):
+        for args, reason in self.RULES.items():
+            subcommand = args.split()[0]
+            for command in (
+                f'git {subcommand} "$flag"',
+                f'sh -c "git {subcommand} $flag"',
+                f'git {args} "unterminated',
+            ):
+                with self.subTest(command=command):
+                    self.assertRefused(command, reason)
+
+    def test_safe_neighbours(self):
+        for args in ('reset --soft HEAD', 'clean -n', 'branch -d demo', 'checkout demo'):
+            with self.subTest(args=args):
+                result = invoke(f'git {args}', cwd=self.repo)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_legacy_checks_without_a_working_shfmt(self):
+        with tempfile.TemporaryDirectory() as bin_dir:
+            env = isolated_tool_path(bin_dir)
+            for shfmt_present in (False, True):
+                if shfmt_present:
+                    shfmt = Path(bin_dir, 'shfmt')
+                    shfmt.write_text('#!/bin/sh\nexit 1\n')
+                    shfmt.chmod(0o755)
+                for args, reason in self.RULES.items():
+                    for command in (f'git {args}', f'git commit -m "avoid git {args} next time"'):
+                        with self.subTest(command=command, shfmt_present=shfmt_present):
+                            self.assertRefused(command, reason, env=env)
+
+
 class PushCommands(unittest.TestCase):
     FORM_REFUSAL = (
         "agents may only push a named feature branch with its destination spelled out: "
@@ -414,16 +515,7 @@ class PushCommands(unittest.TestCase):
 
     def test_shfmt_missing_fallback(self):
         with tempfile.TemporaryDirectory() as bin_dir:
-            for tool in ("bash", "dirname", "cat", "jq", "grep", "git"):
-                src = shutil.which(tool)
-                if src:
-                    os.symlink(src, os.path.join(bin_dir, tool))
-            # hook-python.sh needs python3.14 or python3
-            for tool in ("python3.14", "python3"):
-                src = shutil.which(tool)
-                if src:
-                    os.symlink(src, os.path.join(bin_dir, tool))
-            env = dict(HOOK_ENV, PATH=bin_dir)
+            env = isolated_tool_path(bin_dir)
             self.assertRefused("git push origin main:main", self.MAIN_REFUSAL, env=env)
             self.assertRefused("git push --force origin feat/demo-1:feat/demo-1", self.FORM_REFUSAL, env=env)
             self.assertRefused("git commit -m 'mention git push origin main'", self.FORM_REFUSAL, env=env)
