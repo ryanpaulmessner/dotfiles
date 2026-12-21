@@ -1,0 +1,25 @@
+{
+  "base": "fa5b57468faa9cf992f5cc87f47346bb3cde62c0",
+  "base_source": "local_tracking_ref",
+  "tip": "463566eb23975b3271e03607ca8fc62e57543073",
+  "gates": [
+    {
+      "command": "nice -n 19 task --concurrency 4 ci:hooks",
+      "exit": 0,
+      "time": "2026-12-21T00:14:04.112171+00:00"
+    },
+    {
+      "command": "nice -n 19 task --concurrency 4 ci:run",
+      "exit": 0,
+      "time": "2026-12-21T00:17:21.304091+00:00"
+    }
+  ],
+  "documents": [
+    "builds/dot-yrj/brief.md",
+    "builds/dot-yrj/pr.md",
+    "builds/dot-yrj/report.md",
+    "tickets/dot-4r4.md",
+    "tickets/dot-yrj.md"
+  ],
+  "tested": "372b5ed0d08402b822fd2825bb99f95f9805da42"
+}

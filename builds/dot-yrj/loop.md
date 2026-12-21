@@ -1,0 +1,32 @@
+# Loop: dot-yrj
+
+- Build name: dot-yrj
+- Tickets: dot-yrj
+- Worktree: ~/dev/dot-yrj
+- Branch: fix/dot-yrj-backtick-recursion
+- Base SHA: fa5b57468faa9cf992f5cc87f47346bb3cde62c0
+- Coordinator: t4dv
+- Harness: pi
+- Model: openai-codex/gpt-6.2-sol
+- Brief: ~/dev/dotfiles/builds/dot-yrj/brief.md
+- Report: ~/dev/dotfiles/builds/dot-yrj/report.md
+- Fix rounds: 0
+- Stage log: {"at": "2026-12-21T00:00:38Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dot-yrj --branch fix/dot-yrj-backtick-recursion", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-21T00:00:38Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dot-yrj --branch fix/dot-yrj-backtick-recursion", "foreman": "t4dv"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t54q
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-21T00:01:01Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on openai-codex/gpt-6.2-sol", "evidence": "terminal t54q", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-21T00:17:21Z", "kind": "check", "check": "gate", "head": "372b5ed0d08402b822fd2825bb99f95f9805da42", "result": "pass", "stage": "build", "foreman": "t553", "evidence": "builds/dot-yrj/gates.json"}
+- Reviewed: ~/dev/dotfiles/builds/dot-yrj/report.md at 2026-12-21T00:18:21Z
+- Stage log: {"at": "2026-12-21T00:19:32Z", "kind": "check", "check": "gate", "head": "463566eb23975b3271e03607ca8fc62e57543073", "result": "pass", "stage": "build", "foreman": "t4dv", "evidence": "builds/dot-yrj/gates.json", "tested": "372b5ed0d08402b822fd2825bb99f95f9805da42"}
+- Stage log: {"at": "2026-12-21T00:19:32Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 463566eb23975b3271e03607ca8fc62e57543073", "foreman": "t4dv", "head": "463566eb23975b3271e03607ca8fc62e57543073"}
+- Stage log: {"at": "2026-12-21T00:19:32Z", "kind": "check", "check": "review", "head": "463566eb23975b3271e03607ca8fc62e57543073", "result": "pass", "stage": "review", "foreman": "t4dv", "evidence": "builds/dot-yrj/pr.md"}
+- Stage log: {"at": "2026-12-21T00:19:32Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 463566eb23975b3271e03607ca8fc62e57543073", "foreman": "t4dv", "head": "463566eb23975b3271e03607ca8fc62e57543073"}
+- Stage log: {"at": "2026-12-21T00:19:38Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/148 at 463566eb23975b3271e03607ca8fc62e57543073", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-21T00:24:05Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/148 at 463566eb23975b3271e03607ca8fc62e57543073", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-21T00:24:28Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/148", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-21T00:24:31Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 148: the shell guard no longer recurses on a backtick after < or > in quoted text", "foreman": "t4dv"}
+- Scores: {"first_pass_clean": true, "fix_rounds": 0, "minutes_to_publish": 18.516666666666666, "model_switches": 0}

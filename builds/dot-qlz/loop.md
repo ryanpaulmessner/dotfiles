@@ -1,0 +1,30 @@
+# Loop: dot-qlz
+
+- Build name: dotfiles-trash-remover
+- Tickets: dot-qlz
+- Worktree: ~/dev/dotfiles-trash-remover
+- Branch: fix/dot-qlz-trash-remover
+- Base SHA: a014414f6a294ec8bf11ee116cad824a2543ddac
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-haiku-5-5
+- Brief: ~/dev/dotfiles/builds/dot-qlz/brief.md
+- Report: ~/dev/dotfiles/builds/dot-qlz/report.md
+- Fix rounds: 0
+- Model policy: default
+- Stage log: {"at": "2026-12-19T17:32:05Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-trash-remover --branch fix/dot-qlz-trash-remover", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:32:05Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-trash-remover --branch fix/dot-qlz-trash-remover", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t2zg
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T17:58:18Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-haiku-5-5", "evidence": "terminal t2zg", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-qlz/report.md at 2026-12-19T18:15:25Z
+- Stage log: {"at": "2026-12-19T18:32:15Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 6d94ceab2efc838394c9a5c060fc9f56a4ac2b0f", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:32:15Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 6d94ceab2efc838394c9a5c060fc9f56a4ac2b0f", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:34:20Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/129 at 3cb20e2eb531256eb9f00d76709c058ba178a487", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:40:39Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/129 at 3cb20e2eb531256eb9f00d76709c058ba178a487", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:41:03Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/129", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:41:04Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 129: trash and trash-put count as writers and removers in the owner guard.", "foreman": "t2j8"}

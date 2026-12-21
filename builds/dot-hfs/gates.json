@@ -1,0 +1,25 @@
+{
+  "base": "02e42c2c68efe74fd2c37c08605f5713ea379af1",
+  "base_source": "local_tracking_ref",
+  "tip": "51c71cd8475d44963d8eb7a807dbdca734d9764e",
+  "gates": [
+    {
+      "command": "nice -n 19 task --concurrency 4 ci:hooks",
+      "exit": 0,
+      "time": "2026-12-20T16:04:48.633293+00:00"
+    },
+    {
+      "command": "nice -n 19 task --concurrency 4 ci:run",
+      "exit": 0,
+      "time": "2026-12-20T16:05:52.098717+00:00"
+    }
+  ],
+  "documents": [
+    "builds/dot-hfs/brief.md",
+    "builds/dot-hfs/pr.md",
+    "builds/dot-hfs/report.md",
+    "tickets/dot-23l.md",
+    "tickets/dot-hfs.md"
+  ],
+  "tested": "694c2b9f9272e06159073925aeb6cb3c751bb19b"
+}

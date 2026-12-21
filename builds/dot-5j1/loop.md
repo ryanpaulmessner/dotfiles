@@ -1,0 +1,30 @@
+# Loop: dot-5j1
+
+- Build name: dotfiles-pattern-kill
+- Tickets: dot-5j1
+- Worktree: ~/dev/dotfiles-pattern-kill
+- Branch: feat/dot-5j1-refuse-pattern-kill
+- Base SHA: 2d57e666b0ea9bd5399415874a279e9d9b85d1a3
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-haiku-5-5
+- Brief: ~/dev/dotfiles/builds/dot-5j1/brief.md
+- Report: ~/dev/dotfiles/builds/dot-5j1/report.md
+- Fix rounds: 0
+- Model policy: default
+- Stage log: {"at": "2026-12-19T16:21:17Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-pattern-kill --branch feat/dot-5j1-refuse-pattern-kill", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T16:21:17Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-pattern-kill --branch feat/dot-5j1-refuse-pattern-kill", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t2ym
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T16:21:19Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-haiku-5-5", "evidence": "terminal t2ym", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-5j1/report.md at 2026-12-19T16:33:40Z
+- Stage log: {"at": "2026-12-19T16:34:28Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 4a545535dfc7954b689690e3d4d0cc643323fd7a", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T16:34:28Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 4a545535dfc7954b689690e3d4d0cc643323fd7a", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T16:34:33Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/122 at 4a545535dfc7954b689690e3d4d0cc643323fd7a", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T16:39:00Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/122 at 4a545535dfc7954b689690e3d4d0cc643323fd7a", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T16:39:26Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/122", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T16:39:27Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 122 (a614c8d): the shell guard refuses pkill -f/--full and killall; plain pkill <name> and pgrep -f stay allowed.", "foreman": "t2j8"}

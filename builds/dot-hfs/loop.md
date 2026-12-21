@@ -1,0 +1,33 @@
+# Loop: dot-hfs
+
+- Build name: dotfiles-typed-verdicts
+- Tickets: dot-hfs
+- Worktree: ~/dev/dotfiles-typed-verdicts
+- Branch: fix/dot-hfs-typed-verdicts
+- Base SHA: 02e42c2c68efe74fd2c37c08605f5713ea379af1
+- Coordinator: t2j8
+- Harness: pi
+- Model: openai-codex/gpt-6.2-sol
+- Brief: ~/dev/dotfiles/builds/dot-hfs/brief.md
+- Report: ~/dev/dotfiles/builds/dot-hfs/report.md
+- Fix rounds: 0
+- Stage log: {"at": "2026-12-20T15:53:37Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-typed-verdicts --branch fix/dot-hfs-typed-verdicts", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T15:53:37Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-typed-verdicts --branch fix/dot-hfs-typed-verdicts", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t476
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-20T15:53:43Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on openai-codex/gpt-6.2-sol", "evidence": "terminal t476", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T16:05:52Z", "kind": "check", "check": "gate", "head": "694c2b9f9272e06159073925aeb6cb3c751bb19b", "result": "pass", "stage": "build", "foreman": "t47q", "evidence": "builds/dot-hfs/gates.json"}
+- Reviewed: ~/dev/dotfiles/builds/dot-hfs/report.md at 2026-12-20T16:06:40Z
+- Stage log: {"at": "2026-12-20T16:08:07Z", "kind": "check", "check": "gate", "head": "51c71cd8475d44963d8eb7a807dbdca734d9764e", "result": "pass", "stage": "build", "foreman": "t2j8", "evidence": "builds/dot-hfs/gates.json", "tested": "694c2b9f9272e06159073925aeb6cb3c751bb19b"}
+- Stage log: {"at": "2026-12-20T16:08:08Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 51c71cd8475d44963d8eb7a807dbdca734d9764e", "foreman": "t2j8", "head": "51c71cd8475d44963d8eb7a807dbdca734d9764e"}
+- Stage log: {"at": "2026-12-20T16:08:08Z", "kind": "check", "check": "review", "head": "51c71cd8475d44963d8eb7a807dbdca734d9764e", "result": "pass", "stage": "review", "foreman": "t2j8", "evidence": "builds/dot-hfs/pr.md"}
+- Stage log: {"at": "2026-12-20T16:08:08Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 51c71cd8475d44963d8eb7a807dbdca734d9764e", "foreman": "t2j8", "head": "51c71cd8475d44963d8eb7a807dbdca734d9764e"}
+- Stage log: {"at": "2026-12-20T16:08:14Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/145 at 51c71cd8475d44963d8eb7a807dbdca734d9764e", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T16:13:50Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/145 at 51c71cd8475d44963d8eb7a807dbdca734d9764e", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T16:14:09Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/145", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T16:14:12Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 145; merge guard accepts type_personal and type_prototyping", "foreman": "t2j8"}
+- Scores: {"first_pass_clean": true, "fix_rounds": 0, "minutes_to_publish": 14.416666666666666, "model_switches": 0}
