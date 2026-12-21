@@ -2,7 +2,7 @@
 id: dot-7zo.17.1
 title: "Move the wow-addons workspace tickets onto docket"
 type: chore
-status: deferred
+status: closed
 priority: 2
 parent: dot-7zo.17
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-17
-closed: null
-close_reason: null
+closed: 2026-12-21
+close_reason: "Owner accepted dot-q-348fbfb6a79bb08a on 2026-12-21. The wow-addons workspace is on docket: docket repo status there is Added and docket check is valid. ui-o-matic stays on foreman by the owner 2026-12-17 decision."
 ---
 
 ## For you
