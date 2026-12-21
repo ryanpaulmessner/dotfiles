@@ -30,21 +30,23 @@ block() {
 # The destination must be spelled out: with push.default=tracking/upstream, `git push origin <branch>`
 # goes to the branch's upstream, which can be main. Everything else is blocked: main/master, HEAD, a bare
 # push, force, delete, --all, --mirror, --tags, a '+' refspec, or a destination that differs from the source.
-if grep -Eq '(^|[;&|[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$)' <<<"$command"; then
-  while IFS= read -r push; do
-    if [[ ! $push =~ push([[:space:]]+(-u|--set-upstream))?[[:space:]]+[A-Za-z0-9._-]+[[:space:]]+([A-Za-z0-9._/-]+):([A-Za-z0-9._/-]+)[[:space:]]*$ ]]; then
-      block "agents may only push a named feature branch with its destination spelled out: git push [-u] <remote> <branch>:<branch>."
+check_push_fallback() {
+  if grep -Eq '(^|[;&|[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push([[:space:]]|$)' <<<"$command"; then
+    while IFS= read -r push; do
+      if [[ ! $push =~ push([[:space:]]+(-u|--set-upstream))?[[:space:]]+[A-Za-z0-9._-]+[[:space:]]+([A-Za-z0-9._/-]+):([A-Za-z0-9._/-]+)[[:space:]]*$ ]]; then
+        block "agents may only push a named feature branch with its destination spelled out: git push [-u] <remote> <branch>:<branch>."
+      fi
+      [[ ${BASH_REMATCH[3]} == "${BASH_REMATCH[4]}" ]] || block "push source and destination must be the same branch name."
+      case "${BASH_REMATCH[4]}" in
+        main | master | HEAD | */main | */master) block "main and master are protected; push a feature branch and open a pull request." ;;
+      esac
+    done < <(grep -oE 'git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push[^;&|]*' <<<"$command")
+    # In a repo that uses docket, the branch name carries its ticket id (question docket-q-e08a7bc3400bafb7).
+    if ! reason="$("$python" -I "$(dirname "$0")/branch-ticket.py" <<<"$input" 2>&1)"; then
+      block "${reason:-could not check the branch name for a ticket id.}"
     fi
-    [[ ${BASH_REMATCH[3]} == "${BASH_REMATCH[4]}" ]] || block "push source and destination must be the same branch name."
-    case "${BASH_REMATCH[4]}" in
-      main | master | HEAD | */main | */master) block "main and master are protected; push a feature branch and open a pull request." ;;
-    esac
-  done < <(grep -oE 'git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+push[^;&|]*' <<<"$command")
-  # In a repo that uses docket, the branch name carries its ticket id (question docket-q-e08a7bc3400bafb7).
-  if ! reason="$("$python" -I "$(dirname "$0")/branch-ticket.py" <<<"$input" 2>&1)"; then
-    block "${reason:-could not check the branch name for a ticket id.}"
   fi
-fi
+}
 if grep -Eq '(^|[;&|[:space:]])git[[:space:]]+reset[[:space:]]+--hard([[:space:]]|$)' <<<"$command"; then
   block "git reset --hard destroys worktree state."
 fi
@@ -78,6 +80,55 @@ bare = 'bare rm is blocked; use /usr/bin/rm only for explicit, intentional throw
 plugin_refusal = 'leave Claude plugin installs to the owner, with no sessions open'
 
 step_refusal = 'Use one short tracked command on that machine, or ticket it first.'
+push_form_refusal = (
+    'agents may only push a named feature branch with its destination spelled out: '
+    'git push [-u] <remote> <branch>:<branch>.'
+)
+push_same_refusal = 'push source and destination must be the same branch name.'
+push_main_refusal = 'main and master are protected; push a feature branch and open a pull request.'
+push_remote_re = re.compile(r'^[A-Za-z0-9._-]+$')
+push_branch_re = re.compile(r'^[A-Za-z0-9._/-]+$')
+protected_branches = {'main', 'master', 'HEAD'}
+
+
+def git_subcommand(args):
+    words = list(args)
+    while words and words[0].startswith('-'):
+        flag = words.pop(0)
+        if flag == '--':
+            break
+        if flag in ('-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env'):
+            if words:
+                words.pop(0)
+    return words
+
+
+def check_push(rest):
+    words = git_subcommand(rest)
+    if not words:
+        return False
+    if '\0' in words[0]:
+        sys.exit(push_form_refusal)
+    if words[0] != 'push':
+        return False
+    args = words[1:]
+    if args and args[0] in ('-u', '--set-upstream'):
+        args = args[1:]
+    if len(args) != 2:
+        sys.exit(push_form_refusal)
+    remote, refspec = args
+    if '\0' in remote or '\0' in refspec:
+        sys.exit(push_form_refusal)
+    if not push_remote_re.fullmatch(remote) or refspec.count(':') != 1:
+        sys.exit(push_form_refusal)
+    src, dst = refspec.split(':', 1)
+    if not (push_branch_re.fullmatch(src) and push_branch_re.fullmatch(dst)):
+        sys.exit(push_form_refusal)
+    if src != dst:
+        sys.exit(push_same_refusal)
+    if dst in protected_branches or dst.endswith(('/main', '/master')):
+        sys.exit(push_main_refusal)
+    return True
 
 
 def unsafe_step(program, args):
@@ -244,14 +295,21 @@ def wrapped(program, rest, raw, shell, indirect):
 
 
 def check(args, raw, shell, indirect=False):
-    global refuse_step
+    global refuse_step, saw_push
+    name, *rest = args
+    if pushes:
+        strict_name = step_words.get(raw[0], name)
+        strict_rest = [step_words.get(w, a) for w, a in zip(raw[1:], rest)]
+        if '\0' in strict_name and 'push' in strict_rest:
+            sys.exit(push_form_refusal)
+        if os.path.basename(strict_name) == 'git' and check_push(strict_rest):
+            saw_push = True
     if role_check:
         role_check(args, request_expansions and (indirect or any('\0' in step_words[w] for w in raw[1:])))
     if merge:
         merge(args, shell)
     if link_check:
         link_check(args, shell)
-    name, *rest = args
     if name == 'rm':
         sys.exit(bare)
     program = os.path.basename(name)
@@ -311,6 +369,10 @@ def parse(text, shell=True):
             tree = subprocess.check_output(['shfmt', '-ln', dialect, '--to-json'], input=source,
                                            cwd=hook_dir, stderr=subprocess.DEVNULL)
             break
+        except FileNotFoundError:
+            global shfmt_missing
+            shfmt_missing = True
+            raise
         except subprocess.CalledProcessError:
             if dialect == 'zsh':
                 raise
@@ -325,7 +387,7 @@ def parse(text, shell=True):
         if node.get('Type') == 'CallExpr' and node.get('Args'):
             args = node['Args']
             raw = [source[a['Pos']['Offset']:a['End']['Offset']].decode() for a in args]
-            if steps or request_expansions:
+            if steps or request_expansions or pushes:
                 step_words.update((w, word(a['Parts'], strict=True)) for w, a in zip(raw, args))
             check([word(a['Parts']) for a in args], raw, shell, indirect)
         return node
@@ -340,6 +402,8 @@ role_check = None
 request = request_expansions = False
 plugins = False
 steps = refuse_step = False
+pushes = saw_push = shfmt_missing = False
+other_triggers = False
 step_words = {}
 try:
     with open(3) as stream:
@@ -370,11 +434,20 @@ try:
     import link_guard
     if re.search(r'\bpush\b|closeout', plain) and link_guard.links_possible():
         link_check = link_guard.checker(cwd, command)
-    if role_check or merge or link_check or plugins or steps or re.search(r'\brm\b', plain):
+    pushes = bool(re.search(r'\bgit\b', plain) and re.search(r'\bpush\b', plain))
+    other_triggers = bool(role_check or merge or link_check or plugins or steps or re.search(r'\brm\b', plain))
+    if pushes or other_triggers:
         parse(command, shell=False)
     if refuse_step:
         sys.exit(step_refusal)
+    if saw_push:
+        sys.exit(10)
 except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError, RecursionError):
+    if shfmt_missing and pushes and not (request or merge or plugins or steps):
+        if other_triggers:
+            print('could not parse shell command for removal checks.')
+            sys.exit(12)
+        sys.exit(11)
     if request:
         sys.exit(role_commands.REQUEST_REFUSAL)
     if merge:
@@ -383,10 +456,24 @@ except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, T
         sys.exit(plugin_refusal)
     if steps:
         sys.exit(step_refusal)
+    if pushes:
+        sys.exit('could not parse shell command for push checks.')
     sys.exit('could not parse shell command for removal checks.')
 PY
 }
-if ! reason="$(check_shell_command)"; then
+status=0
+reason="$(check_shell_command)" || status=$?
+if [[ $status == 10 ]]; then
+  # In a repo that uses docket, the branch name carries its ticket id (question docket-q-e08a7bc3400bafb7).
+  if ! reason="$("$python" -I "$(dirname "$0")/branch-ticket.py" <<<"$input" 2>&1)"; then
+    block "${reason:-could not check the branch name for a ticket id.}"
+  fi
+elif [[ $status == 11 || $status == 12 ]]; then
+  check_push_fallback
+  if [[ $status == 12 ]]; then
+    block "${reason:-could not check shell command for removal.}"
+  fi
+elif [[ $status != 0 ]]; then
   block "${reason:-could not check shell command for removal.}"
 fi
 
