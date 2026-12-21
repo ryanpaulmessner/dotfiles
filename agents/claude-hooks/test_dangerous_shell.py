@@ -41,6 +41,19 @@ def run(command):
     return invoke(command).returncode
 
 
+class QuotedSearchPatterns(unittest.TestCase):
+    def test_backticks_after_angle_brackets_are_literal_pattern_text(self):
+        for command in (
+            "rg -n 'archives `archive/<branch>`'",
+            "rg -n 'literal `<` in a pattern'",
+            """rg -n 'then `python3 "$D/launch.py" go <ticket>`'""",
+            r'''rg -n -o 'open or answered|same command after a pick|refuses a dirty worktree or a live prototype terminal|archives the local branch as `archive/<branch>`|then `python3 "\$D/launch.py" go <ticket> --name <name> --branch <branch> --from <fills file>`' skills/dispatch/closeout.md skills/dispatch/launch.md''',
+        ):
+            with self.subTest(command=command):
+                result = invoke(command)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+
 class InlinePythonRecords(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -52,7 +65,9 @@ class InlinePythonRecords(unittest.TestCase):
             (cls.repo / name).mkdir()
 
     def check_script(self, source, *, prefix='', suffix='', code=0):
-        command = f'{prefix}python3 -c {shlex.quote(source)}{suffix}'
+        self.check_command(f'{prefix}python3 -c {shlex.quote(source)}{suffix}', code=code)
+
+    def check_command(self, command, *, code):
         payload = {'hook_event_name': 'PreToolUse', 'tool_name': 'Bash',
                    'cwd': str(self.repo), 'tool_input': {'command': command}}
         result = subprocess.run(['bash', HOOK], input=json.dumps(payload), env=HOOK_ENV,
@@ -98,6 +113,12 @@ rows = rows if isinstance(rows, list) else rows.get("questions", [])
 
     def test_read_only_script_does_not_exempt_shell_redirect(self):
         self.check_script('d={};print(d.get("questions",[]))', suffix=' > steps/x', code=2)
+
+    def test_backtick_substitution_does_not_exempt_record_write(self):
+        self.check_command('echo `printf text > steps/x`', code=2)
+
+    def test_backtick_substitution_in_redirect_target_is_checked(self):
+        self.check_command('printf text >`touch steps/x`', code=2)
 
 
 class RemoteSteps(unittest.TestCase):
