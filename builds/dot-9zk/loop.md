@@ -1,0 +1,35 @@
+# Loop: dot-9zk
+
+- Build name: dotfiles-pi-settings
+- Tickets: dot-9zk
+- Worktree: ~/dev/dotfiles-pi-settings
+- Branch: feat/dot-9zk-pi-settings
+- Base SHA: 5d951edae7ca741b138e67df22bc1b4350d35c4b
+- Harness: pi
+- Model: anthropic/claude-haiku-5-5
+- Model policy: default
+- Stage log: {"at": "2026-12-19T08:05:07Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-pi-settings --branch feat/dot-9zk-pi-settings", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T08:05:07Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-pi-settings --branch feat/dot-9zk-pi-settings", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T08:09:15Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-haiku-5-5", "evidence": "terminal t2xw", "foreman": "t2j8"}
+- Coordinator: t2j8
+- Brief: ~/dev/dotfiles/builds/dot-9zk/brief-r2.md
+- Report: ~/dev/dotfiles/builds/dot-9zk/report-r2.md
+- Fix rounds: 1
+- Round HEAD: 9305d2e84dc70df08a42437dc550fc90fb620885
+- Previous terminal: t2xw
+- Launch: attempted
+- Terminal: t2xw
+- Startup: state=live status=working turn=1
+- Stage log: {"at": "2026-12-19T08:15:20Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review findings sent as a fix round", "evidence": "~/dev/dotfiles/builds/dot-9zk/brief-r2.md", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T08:15:20Z", "kind": "stage", "from": "review", "to": "correct", "graph": "allowed", "reason": "review findings sent as a fix round", "evidence": "~/dev/dotfiles/builds/dot-9zk/brief-r2.md", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-9zk/report-r2.md at 2026-12-19T08:19:27Z
+- Stage log: {"at": "2026-12-19T08:20:13Z", "kind": "stage", "from": "correct", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 8a3f16e5be04602e61a764bc45bcdaae926c68b0", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T08:20:13Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 8a3f16e5be04602e61a764bc45bcdaae926c68b0", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T08:20:18Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/118 at 8a3f16e5be04602e61a764bc45bcdaae926c68b0", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T08:39:08Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/118 at 8a3f16e5be04602e61a764bc45bcdaae926c68b0", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T08:39:34Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/118", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T08:39:34Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 118 at the owner-approved head 8a3f16e; checks, ci:run and ci:fmt:check passed. agents/pi/settings.json holds the five owned Pi keys; task pi:settings (in dot:install and dot:sync) merges them keeping packages and Pi state, and doctor reports drift. On main after merge, pi-settings.py --check prints current against the live file. Packages stay with dot-wzh.", "foreman": "t2j8"}

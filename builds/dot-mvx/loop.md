@@ -1,0 +1,30 @@
+# Loop: dot-mvx
+
+- Build name: dotfiles-shfmt-timeout
+- Tickets: dot-mvx
+- Worktree: ~/dev/dotfiles-shfmt-timeout
+- Branch: fix/dot-mvx-shfmt-timeout
+- Base SHA: f6bba11ad10e742fa175a505bfb3b69917f927d5
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-opus-5-5
+- Brief: ~/dev/dotfiles/builds/dot-mvx/brief.md
+- Report: ~/dev/dotfiles/builds/dot-mvx/report.md
+- Fix rounds: 0
+- Model policy: complex
+- Stage log: {"at": "2026-12-19T06:28:14Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-shfmt-timeout --branch fix/dot-mvx-shfmt-timeout", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T06:28:14Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-shfmt-timeout --branch fix/dot-mvx-shfmt-timeout", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t2xc
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T06:28:17Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-opus-5-5", "evidence": "terminal t2xc", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-mvx/report.md at 2026-12-19T07:13:21Z
+- Stage log: {"at": "2026-12-19T07:15:25Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 3a44a314e7c5e3a740b90fcf92ac3e4d244912e6", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T07:15:25Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 3a44a314e7c5e3a740b90fcf92ac3e4d244912e6", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T07:15:30Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/117 at 3a44a314e7c5e3a740b90fcf92ac3e4d244912e6", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T07:20:54Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/117 at 3a44a314e7c5e3a740b90fcf92ac3e4d244912e6", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T07:21:12Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/117", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T07:21:13Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 117 at the owner-approved head 3a44a31; checks, ci:hooks (206) and ci:run passed. Reproduced the false refusal from the 2 s docket guard paths limit; guard paths now waits 4 s and every shfmt parse in a run shares one 3 s deadline, still failing closed (both hanging refuses in 7.04 s). house-guard test passed 10/10 under ci:hooks load. Live via the linked hook file. Follow-up dot-dci for the removal walk parser.", "foreman": "t2j8"}

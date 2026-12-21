@@ -2,7 +2,7 @@
 id: dot-80t
 title: "Agent asked the owner to request a feature from Herdr upstream -> hook refuses that question"
 type: chore
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: ["lesson"]
 created: 2026-12-20
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-20
+close_reason: "Merged in PR 149: the shell guard refuses docket questions asking the owner to request Herdr features upstream"
+stage: "end"
 ---
 
 ## For you

@@ -1,0 +1,29 @@
+# Loop: dot-djo
+
+- Build name: dotfiles-remover-position
+- Tickets: dot-djo
+- Worktree: ~/dev/dotfiles-remover-position
+- Branch: fix/dot-djo-remover-position
+- Base SHA: 971765fc2a084a22b52c21198c8dede2f0831414
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-opus-5-5
+- Brief: ~/dev/dotfiles/builds/dot-djo/brief.md
+- Report: ~/dev/dotfiles/builds/dot-djo/report.md
+- Fix rounds: 0
+- Model policy: complex
+- Stage log: {"at": "2026-12-19T18:36:43Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-remover-position --branch fix/dot-djo-remover-position", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:36:43Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-remover-position --branch fix/dot-djo-remover-position", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t305
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T18:39:10Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-opus-5-5", "evidence": "terminal t305", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-djo/report.md at 2026-12-19T18:59:42Z
+- Stage log: {"at": "2026-12-19T19:01:46Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head afe0e3d2e9614bbb49c28761b4ba2cc90eac616b", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:01:46Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head afe0e3d2e9614bbb49c28761b4ba2cc90eac616b", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:01:51Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/133 at afe0e3d2e9614bbb49c28761b4ba2cc90eac616b", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:08:59Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/133 at afe0e3d2e9614bbb49c28761b4ba2cc90eac616b", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:09:25Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/133", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:09:26Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 133: the docket-records guard counts removers and writers only in command position, and refuses find -exec/-execdir/-ok removals of records.", "foreman": "t2j8"}

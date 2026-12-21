@@ -2,7 +2,7 @@
 id: dot-27g
 title: "Merge guard follows docket's merge spec"
 type: epic
-status: open
+status: closed
 priority: 1
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-19
-closed: null
-close_reason: null
+closed: 2026-12-19
+close_reason: "Both children merged (PRs 141, 142). README unchanged: it doesn't describe the merge guard, so nothing changed for a reader."
 ---
 
 ## For you

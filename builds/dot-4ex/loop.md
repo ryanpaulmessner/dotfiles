@@ -1,0 +1,33 @@
+# Loop: dot-4ex
+
+- Build name: dotfiles-stalled-grants
+- Tickets: dot-4ex
+- Worktree: ~/dev/dotfiles-stalled-grants
+- Branch: fix/dot-4ex-stalled-grants
+- Base SHA: b2592cd4b7f5fdfec511d8d92255bcc7ba84d742
+- Coordinator: t2j8
+- Harness: pi
+- Model: openai-codex/gpt-6.2-sol
+- Brief: ~/dev/dotfiles/builds/dot-4ex/brief.md
+- Report: ~/dev/dotfiles/builds/dot-4ex/report.md
+- Fix rounds: 0
+- Stage log: {"at": "2026-12-20T16:14:27Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-stalled-grants --branch fix/dot-4ex-stalled-grants", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T16:14:28Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-stalled-grants --branch fix/dot-4ex-stalled-grants", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t48r
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-20T16:29:41Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on openai-codex/gpt-6.2-sol", "evidence": "terminal t48r", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T16:45:20Z", "kind": "check", "check": "gate", "head": "5d95cea910efa31908582911be546d88525fa2b5", "result": "pass", "stage": "build", "foreman": "t498", "evidence": "builds/dot-4ex/gates.json"}
+- Reviewed: ~/dev/dotfiles/builds/dot-4ex/report.md at 2026-12-20T16:45:59Z
+- Stage log: {"at": "2026-12-20T16:47:27Z", "kind": "check", "check": "gate", "head": "eec26ac9de8c1d5783eadfbb0642c3ff4e6f5ac6", "result": "pass", "stage": "build", "foreman": "t2j8", "evidence": "builds/dot-4ex/gates.json", "tested": "5d95cea910efa31908582911be546d88525fa2b5"}
+- Stage log: {"at": "2026-12-20T16:47:27Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head eec26ac9de8c1d5783eadfbb0642c3ff4e6f5ac6", "foreman": "t2j8", "head": "eec26ac9de8c1d5783eadfbb0642c3ff4e6f5ac6"}
+- Stage log: {"at": "2026-12-20T16:47:27Z", "kind": "check", "check": "review", "head": "eec26ac9de8c1d5783eadfbb0642c3ff4e6f5ac6", "result": "pass", "stage": "review", "foreman": "t2j8", "evidence": "builds/dot-4ex/pr.md"}
+- Stage log: {"at": "2026-12-20T16:47:27Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head eec26ac9de8c1d5783eadfbb0642c3ff4e6f5ac6", "foreman": "t2j8", "head": "eec26ac9de8c1d5783eadfbb0642c3ff4e6f5ac6"}
+- Stage log: {"at": "2026-12-20T16:47:33Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/146 at eec26ac9de8c1d5783eadfbb0642c3ff4e6f5ac6", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T16:52:25Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/146 at eec26ac9de8c1d5783eadfbb0642c3ff4e6f5ac6", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T16:52:44Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/146", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T16:52:47Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 146; stalled-go counts unexpired grants as queued", "foreman": "t2j8"}
+- Scores: {"first_pass_clean": true, "fix_rounds": 0, "minutes_to_publish": 17.766666666666666, "model_switches": 0}

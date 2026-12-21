@@ -1,0 +1,30 @@
+# Loop: dot-dci
+
+- Build name: dotfiles-removal-parser
+- Tickets: dot-dci
+- Worktree: ~/dev/dotfiles-removal-parser
+- Branch: fix/dot-dci-removal-parser-limit
+- Base SHA: 5d951edae7ca741b138e67df22bc1b4350d35c4b
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-opus-5-5
+- Brief: ~/dev/dotfiles/builds/dot-dci/brief.md
+- Report: ~/dev/dotfiles/builds/dot-dci/report.md
+- Fix rounds: 0
+- Model policy: complex
+- Stage log: {"at": "2026-12-19T07:30:27Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-removal-parser --branch fix/dot-dci-removal-parser-limit", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T07:30:27Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-removal-parser --branch fix/dot-dci-removal-parser-limit", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t2xx
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T08:15:05Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-opus-5-5", "evidence": "terminal t2xx", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-dci/report.md at 2026-12-19T08:36:18Z
+- Stage log: {"at": "2026-12-19T08:37:02Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head e0cbcb40bf3f72b05b74f2fbf76d2065292c95cc", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T08:37:02Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head e0cbcb40bf3f72b05b74f2fbf76d2065292c95cc", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T08:37:08Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/120 at e0cbcb40bf3f72b05b74f2fbf76d2065292c95cc", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T08:41:15Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/120 at e0cbcb40bf3f72b05b74f2fbf76d2065292c95cc", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T08:41:51Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/120", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T08:41:52Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 120 at the owner-approved head e0cbcb4; checks, ci:hooks (211) and ci:run passed. The removal check shell parser now shares one 3 s deadline per hook run and refuses a hang with a named message in about 3.1 s; verdicts unchanged when shfmt answers; measured full-hook worst case 10.05 s. Live via the linked hook. Follow-up dot-zxb for git limits.", "foreman": "t2j8"}

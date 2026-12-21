@@ -1,0 +1,30 @@
+# Loop: dot-wzh
+
+- Build name: dotfiles-pi-packages
+- Tickets: dot-wzh
+- Worktree: ~/dev/dotfiles-pi-packages
+- Branch: feat/dot-wzh-pi-packages
+- Base SHA: a014414f6a294ec8bf11ee116cad824a2543ddac
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-opus-5-5
+- Brief: ~/dev/dotfiles/builds/dot-wzh/brief.md
+- Report: ~/dev/dotfiles/builds/dot-wzh/report.md
+- Fix rounds: 0
+- Model policy: complex
+- Stage log: {"at": "2026-12-19T17:32:02Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-pi-packages --branch feat/dot-wzh-pi-packages", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:32:02Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-pi-packages --branch feat/dot-wzh-pi-packages", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t2zd
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T17:56:53Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-opus-5-5", "evidence": "terminal t2zd", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-wzh/report.md at 2026-12-19T18:21:30Z
+- Stage log: {"at": "2026-12-19T18:25:03Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 56b744b768ecb713e4c33a144442375d7d75facf", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:25:03Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 56b744b768ecb713e4c33a144442375d7d75facf", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:25:08Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/128 at 56b744b768ecb713e4c33a144442375d7d75facf", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:31:10Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/128 at 56b744b768ecb713e4c33a144442375d7d75facf", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:31:26Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/128", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:31:28Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 128: Pi settings fragment owns packages (house-guard only), defaultTools (adds grep, find, ls) and skills (hides Omarchy and superwhisper); doctor notes unloaded npm installs. Owner runs task pi:settings (step filed).", "foreman": "t2j8"}

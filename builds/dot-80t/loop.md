@@ -1,0 +1,33 @@
+# Loop: dot-80t
+
+- Build name: dot-80t
+- Tickets: dot-80t
+- Worktree: ~/dev/dot-80t
+- Branch: fix/dot-80t-upstream-ask-guard
+- Base SHA: eb54f94d9bb9aea2a86189741f523a20cb2a775e
+- Coordinator: t4dv
+- Harness: pi
+- Model: openai-codex/gpt-6.2-sol
+- Brief: ~/dev/dotfiles/builds/dot-80t/brief.md
+- Report: ~/dev/dotfiles/builds/dot-80t/report.md
+- Fix rounds: 0
+- Stage log: {"at": "2026-12-21T01:09:36Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dot-80t --branch fix/dot-80t-upstream-ask-guard", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-21T01:09:36Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dot-80t --branch fix/dot-80t-upstream-ask-guard", "foreman": "t4dv"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t56k
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-21T01:09:47Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on openai-codex/gpt-6.2-sol", "evidence": "terminal t56k", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-21T01:24:03Z", "kind": "check", "check": "gate", "head": "821410112824b7a984daec8537e59f9b09e77f98", "result": "pass", "stage": "build", "foreman": "t56n", "evidence": "builds/dot-80t/gates.json"}
+- Reviewed: ~/dev/dotfiles/builds/dot-80t/report.md at 2026-12-21T01:24:48Z
+- Stage log: {"at": "2026-12-21T01:26:05Z", "kind": "check", "check": "gate", "head": "5f5c1bacb2631e470561c5feddf559bda4e5d177", "result": "pass", "stage": "build", "foreman": "t4dv", "evidence": "builds/dot-80t/gates.json", "tested": "821410112824b7a984daec8537e59f9b09e77f98"}
+- Stage log: {"at": "2026-12-21T01:26:05Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 5f5c1bacb2631e470561c5feddf559bda4e5d177", "foreman": "t4dv", "head": "5f5c1bacb2631e470561c5feddf559bda4e5d177"}
+- Stage log: {"at": "2026-12-21T01:26:06Z", "kind": "check", "check": "review", "head": "5f5c1bacb2631e470561c5feddf559bda4e5d177", "result": "pass", "stage": "review", "foreman": "t4dv", "evidence": "builds/dot-80t/pr.md"}
+- Stage log: {"at": "2026-12-21T01:26:06Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 5f5c1bacb2631e470561c5feddf559bda4e5d177", "foreman": "t4dv", "head": "5f5c1bacb2631e470561c5feddf559bda4e5d177"}
+- Stage log: {"at": "2026-12-21T01:26:11Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/149 at 5f5c1bacb2631e470561c5feddf559bda4e5d177", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-21T01:31:15Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/149 at 5f5c1bacb2631e470561c5feddf559bda4e5d177", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-21T01:31:29Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/149", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-21T01:31:31Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 149: the shell guard refuses docket questions asking the owner to request Herdr features upstream", "foreman": "t4dv"}
+- Scores: {"first_pass_clean": true, "fix_rounds": 0, "minutes_to_publish": 16.316666666666666, "model_switches": 0}
