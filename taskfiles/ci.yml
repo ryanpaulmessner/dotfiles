@@ -4,6 +4,11 @@ version: 3
 env:
   PYTHONDONTWRITEBYTECODE: '1'
 
+vars:
+  # Pick Python the way the guards do: Homebrew's python3.14 works even when /usr/bin/python3 comes first on PATH.
+  PYTHON:
+    sh: '"{{.ROOT_DIR}}/agents/claude-hooks/hook-python.sh" --resolve || echo python3'
+
 tasks:
   fmt:check:
     desc: Checks formatting
@@ -83,26 +88,26 @@ tasks:
   hook-file:
     internal: true
     dir: agents/claude-hooks
-    cmd: python3 -B -m unittest test_{{.SUITE}}
+    cmd: '{{.PYTHON}} -B -m unittest test_{{.SUITE}}'
 
   claude-hooks:test:
-    cmd: python3 -B scripts/test_claude_hooks.py
+    cmd: '{{.PYTHON}} -B scripts/test_claude_hooks.py'
 
   backup:test:
     desc: Run the Omarchy backup tests against scratch directories
     status:
       - test ! -d /usr/share/omarchy
-    cmd: python3 -B -m unittest discover -s backup
+    cmd: '{{.PYTHON}} -B -m unittest discover -s backup'
 
   dispatch-recheck:test:
     desc: Run the dispatch recheck service tests with stubbed service managers
-    cmd: python3 -B -m unittest discover -s services/dispatch-recheck
+    cmd: '{{.PYTHON}} -B -m unittest discover -s services/dispatch-recheck'
 
   python:check:
     internal: true
     preconditions:
-      - sh: python3 -c 'import sys; sys.exit(sys.version_info < (3, 14))'
-        msg: Guard tests need Python 3.14 or newer. Put a compatible python3 first on PATH.
+      - sh: '"{{.PYTHON}}" -c "import sys; sys.exit(sys.version_info < (3, 14))"'
+        msg: Guard tests need Python 3.14 or newer. Run task install, then task doctor.
 
   push:
     desc: Run the full pre-push checks
