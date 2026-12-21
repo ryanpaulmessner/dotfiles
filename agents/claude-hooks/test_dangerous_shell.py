@@ -204,6 +204,52 @@ class RemoteSteps(unittest.TestCase):
                 self.assertRefused(f'docket step create Check --action Check {flags} --expect ok --then Done')
 
 
+class HerdrUpstreamQuestions(unittest.TestCase):
+    incident = "Open an issue on Herdr's public project asking for an hc option that never starts a server"
+    question = 'docket question new --ticket docket-c9s --kind confirm'
+
+    def test_refuses_upstream_proposal_in_title_or_ask(self):
+        proposal = shlex.quote(self.incident)
+        for command in (
+            f'{self.question} --title {proposal}',
+            f'{self.question} --title "Next steps" --ask {proposal}',
+            f'{self.question} --title={proposal}',
+            "docket-cli question new --kind confirm --title 'File a FEATURE REQUEST upstream with HERDR'",
+            f'{self.question} --title "Next steps" --ask={proposal}',
+            f"{self.question} --title 'Approve filing a Herdr issue?'",
+            f"{self.question} --ask 'Can I request a feature from Herdr upstream?' --title 'Next steps'",
+            f"{self.question} --title 'Should we ask Herdr for a new feature?'",
+            f"{self.question} --title 'Open an issue in the Herdr repo?'",
+            f'command docket --json question new --kind confirm --title {proposal}',
+        ):
+            with self.subTest(command=command):
+                result = invoke(command)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stderr, 'BLOCKED: Solve it in docket or the skills, or record the gap '
+                                 'on the ticket; do not ask the owner to request it upstream.\n'
+                                 f'Command: {command}\n')
+
+    def test_allows_other_questions_and_messages(self):
+        proposal = shlex.quote(self.incident)
+        for command in (
+            "docket question new --kind design --title 'Offline machine tab: where should the offline icon go?'",
+            "docket question new --kind design --title 'Which Herdr key should open the workspace?'",
+            f"{self.question} --title {shlex.quote(self.incident.replace('Herdr', 'another project'))}",
+            f'{self.question} --title "Next steps" --option {proposal}',
+            f"{self.question} --title 'Should I open a docket issue about Herdr integration?'",
+            f"{self.question} --title 'Should I file a feature request with another project about Herdr?'",
+            f"{self.question} --title 'Can I open a feature in Herdr to check the keybinding?'",
+            f"{self.question} --title 'Can we ask Herdr for help with the current keybinding?'",
+            f'hc send t42 {proposal}',
+            f'docket note docket-c9s {proposal}',
+            f'docket note docket-c9s {shlex.quote(f"{self.question} --title {proposal}")}',
+            f'{self.question} --title {proposal} --help',
+        ):
+            with self.subTest(command=command):
+                result = invoke(command)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+
 class RefusalText(unittest.TestCase):
     def test_script_destination(self):
         ordinary = 'Owner action or unclear target: ask the owner through a docket question.'

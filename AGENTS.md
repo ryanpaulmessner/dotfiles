@@ -117,6 +117,7 @@ text: the guard still refuses an unquoted `rm` argument to catch wrappers it doe
 
 For `docket step create` and `ask.py step` with `--machine`, the guard requires literal machine and run values.
 Each `--run` may contain at most 60 characters and no `&&`, `|` or `;`.
+The guard refuses `docket question new` if its title or ask proposes filing an issue or feature request upstream with Herdr.
 
 The same walk blocks Claude plugin and marketplace changes but allows inspection, help and quoted messages. It also refuses `pkill -f`/`--full` and `killall` (stop a process by its recorded PID with `kill <pid>`); plain `pkill <name>` stays allowed.
 
