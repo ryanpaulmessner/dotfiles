@@ -2,7 +2,7 @@
 id: dot-22c
 title: "Enforce merge and push rules for ticket folders linked to a separate code repo"
 type: feature
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-17
-closed: null
-close_reason: null
+closed: 2026-12-18
+close_reason: "Merged in PR #13: the shell guard refuses direct pushes and non-work-branch merges in linked code repos, and limits closeout.py publish from linked ticket folders to the repo coordinator. The merge approval switch is unchanged."
 ---
 
 ## For you
