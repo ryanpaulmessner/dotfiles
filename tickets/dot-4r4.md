@@ -2,7 +2,7 @@
 id: dot-4r4
 title: "Shell guard refuses read-only python3 -c that names a docket record word"
 type: bug
-status: open
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-20
-closed: null
-close_reason: null
-stage: "build"
+closed: 2026-12-20
+close_reason: "Merged in PR 147; read-only inline Python filters allowed"
+stage: "end"
 ---
 
 ## For you

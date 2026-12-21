@@ -1109,6 +1109,24 @@ def writes(words, cwd, piped, scratch_cd):
         require_scratch_parent(path)
 
 
+@cache
+def require_no_command_substitutions(command):
+    has_substitution = False
+
+    def visit(node):
+        nonlocal has_substitution
+        if node.get('Type') == 'CmdSubst':
+            has_substitution = True
+        return node
+
+    try:
+        shell_tree(command.encode(), visit)
+    except QueryFailure as error:
+        raise ValueError('Cannot classify shell substitutions') from error
+    if has_substitution:
+        raise ValueError('Ambiguous token in a command with substitutions')
+
+
 def check(command, cwd, original=None):
     # Nested tokens lose quoting; only the original source distinguishes a
     # command substitution from literal text inside single quotes.
@@ -1146,7 +1164,12 @@ def check(command, cwd, original=None):
     for token in [*tokens, ';']:
         if not re.fullmatch(r'[;&|()\n`]+', token):
             if '$(' in token or '`' in token:
-                check(token, cwd, original)
+                if token == command:
+                    # shlex can return a mixed redirect/backtick token unchanged.
+                    # Stop at this fixed point only for substitution-free source.
+                    require_no_command_substitutions(original)
+                else:
+                    check(token, cwd, original)
             words.append(quoted.get(token, token))
             continue
         if words[:1] == ['cd']:
