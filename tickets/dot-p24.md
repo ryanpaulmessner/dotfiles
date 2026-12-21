@@ -2,7 +2,7 @@
 id: dot-p24
 title: "Let pre-push checks find Homebrew Python in a macOS terminal"
 type: bug
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-21
-closed: null
-close_reason: null
+closed: 2026-12-21
+close_reason: "Merged in PR 15 (f7a27db): the CI tasks pick Python through hook-python.sh, so pushes from a macOS terminal with /usr/bin first on PATH pass the Python check."
 ---
 
 ## For you
