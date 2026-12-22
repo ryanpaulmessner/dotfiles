@@ -107,6 +107,7 @@ status changes, Git pushes and PR creation, editing and merging. `hc send`, `key
 for ticket-labelled or unreadable targets. Notes, questions, reads (including `closeout.py approved`) and
 messages to the repo coordinator remain available. Other commands need no Herdr lookup. All roles still pass
 through the existing guards.
+`hc kill` refuses unreported builds; wait for the report or record a `loop_record.py event` of type `recovery` with a reason and `--evidence 'hc kill <address>'`.
 
 Only a live `role=owner-chat` session in its own main checkout can pass `--owner-request` to docket.
 Quote the owner's exact request. Otherwise file normally with `docket new`. Other owner flags stay blocked.
