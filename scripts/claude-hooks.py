@@ -1,14 +1,20 @@
 """Install or check the dotfiles Claude Code hooks without owning other settings."""
 import argparse
+import importlib.util
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 AGENTS = Path(__file__).resolve().parents[1] / 'agents'
 SETTINGS = Path.home() / '.claude/settings.json'
+# Docket refuses to install until the guard declares the consumer contract version it supports.
+# Docket fixes this path under ~/.config, whatever XDG_CONFIG_HOME says.
+CONTRACT = 1
+DECLARATION = Path.home() / '.config/docket/consumer-contract/guard-hook.json'
 
 
 def unique_object(pairs):
@@ -50,16 +56,53 @@ def merge(hooks, fragment, directory):
     return changed
 
 
-def save(settings):
-    data = json.dumps(settings, indent=2, ensure_ascii=False, allow_nan=False) + '\n'
-    file = tempfile.NamedTemporaryFile(dir=SETTINGS.parent, delete=False)
+def save(path, data):
+    file = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
     temp = Path(file.name)
     try:
         with file:
             file.write(data.encode('utf-8'))
-        temp.replace(SETTINGS)
+        temp.replace(path)
     finally:
         temp.unlink(missing_ok=True)
+
+
+def supports_contract(script):
+    """Run the guard's own reader on every key in contract version 1 of docket guard paths --json."""
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location('docket_owner', script)
+    guard = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard)
+    config = guard.config_home() / 'docket'
+    paths = dict(config=config / 'config.toml', projects=config / 'projects.toml',
+                 projects_local=config / 'projects.local.toml', data_root=guard.data_home() / 'docket')
+    names = dict(checkout='sample', data='sample', git_common='docket/sample', owner_commands='sample write',
+                 owner_flags='--sample', owner_ui_send='sample')
+    answer = {**{key: str(path) for key, path in paths.items()}, **{key: [name] for key, name in names.items()}}
+    try:
+        facts = guard.parse_inventory(json.dumps(answer).encode())
+    except guard.QueryFailure:
+        return False
+    return (all(facts.get(key) == path for key, path in paths.items())
+            and all(name in facts.get(key, ()) for key, name in names.items()))
+
+
+def declare(script, check):
+    if DECLARATION.is_symlink():
+        raise ValueError(f'refusing to use a symlink at {DECLARATION}')
+    data = json.dumps({'version': CONTRACT}, separators=(',', ':')) + '\n'
+    current = DECLARATION.exists() and DECLARATION.read_bytes() == data.encode()
+    if not supports_contract(script):
+        if not check:
+            DECLARATION.unlink(missing_ok=True)
+        raise ValueError(f'the guard cannot read Docket consumer contract version {CONTRACT}; not declaring it')
+    if current:
+        return
+    if check:
+        raise ValueError(f'{DECLARATION} is missing or out of date; run task claude:hooks')
+    DECLARATION.parent.mkdir(parents=True, exist_ok=True)
+    save(DECLARATION, data)
+    print(f'Docket consumer contract: declared version {CONTRACT} in {DECLARATION}')
 
 
 def main():
@@ -104,9 +147,11 @@ def main():
         if not script.is_file() or not os.access(script, mode):
             raise ValueError(f'cannot run {script}')
     if changed:
-        save(settings)
+        save(SETTINGS, json.dumps(settings, indent=2, ensure_ascii=False, allow_nan=False) + '\n')
         print(f"Claude hooks: updated {', '.join(changed)} in {SETTINGS}")
-    else:
+    # Registration comes first: the guards protect this machine whatever Docket's contract says.
+    declare(hooks / 'docket-owner.py', args.check)
+    if not changed:
         print('Claude hooks: current')
 
 

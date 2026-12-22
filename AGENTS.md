@@ -76,6 +76,11 @@ merges `agents/claude-hooks.json` into `~/.claude/settings.json`. It owns only t
 that fragment and retires the three former `python3 -I` commands. `task doctor` checks for drift. Run these from
 the main checkout. Restart Claude Code after changes.
 
+`task claude:hooks` also declares the Docket consumer contract version the guard supports, in
+`~/.config/docket/consumer-contract/guard-hook.json`. Docket refuses to install without it. The task writes the
+file only after the guard's own reader accepts every settings key in that version. Never write it by hand: for a
+new version, teach `docket-owner.py` the keys, then update `CONTRACT` and the sample in `scripts/claude-hooks.py`.
+
 If `~/.claude/hooks` is a real directory, keep the local policies there. To register the shared guards alongside
 them, link `~/.claude/docket-hooks` to the main checkout's `agents/claude-hooks`, then run `task claude:hooks`.
 This mode manages only the commands under the separate link. Check with

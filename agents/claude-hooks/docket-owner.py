@@ -72,8 +72,16 @@ def read_inventory():
     try:
         raw = subprocess.check_output(['docket', 'guard', 'paths', '--json'], env=env,
                                       stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise QueryFailure from error
+    return parse_inventory(raw)
+
+
+def parse_inventory(raw):
+    # scripts/claude-hooks.py also runs this on a sample of the contract version it declares.
+    try:
         result = json.loads(raw.decode('utf-8'), object_pairs_hook=unique_object)
-    except (OSError, subprocess.SubprocessError, ValueError, RecursionError) as error:
+    except (ValueError, RecursionError) as error:
         raise QueryFailure from error
     if not isinstance(result, dict):
         raise QueryFailure
