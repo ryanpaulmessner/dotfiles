@@ -141,6 +141,10 @@ manage() {
     echo "$kind $path <- config/${2:-$1}"
     return
   fi
+  # macOS refreshes no stock files, so a whole-folder ghostty or tmux link to this checkout already works.
+  if [[ ! -d /usr/share/omarchy && $path =~ ^(ghostty|tmux)/ && -L $config/${path%%/*} && $dest -ef $source ]]; then
+    return
+  fi
   parent=${dest%/*}
   while [[ $parent != "$config" ]]; do
     if [[ -L $parent ]] && ! { [[ $mode == preflight ]] && legacy_dir "$parent"; }; then
