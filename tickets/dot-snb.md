@@ -2,7 +2,7 @@
 id: dot-snb
 title: "Stop the shell guard refusing message text that names destructive Git commands"
 type: bug
-status: in_progress
+status: closed
 priority: 3
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-18
-closed: null
-close_reason: null
+closed: 2026-12-21
+close_reason: "Merged in PR 16 (f11d0ba): hard reset, forced clean, forced branch delete and broad checkout or restore are decided in the shell walk; quoted text naming them passes, real commands stay refused with the old patterns as fallback."
 ---
 
 ## For you

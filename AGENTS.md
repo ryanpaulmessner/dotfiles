@@ -46,7 +46,7 @@ Detected by `/usr/share/omarchy` (taskfiles and `installer/lib/detect-os.sh`); p
 `herdr-app` with herdr-core (`hc`) is primary. Keep the app open and its real directory and socket in place.
 Use `scripts/config-files.sh` for atomic file replacements and Omarchy's old `copy` and `leader` mod links.
 Link each tracked app file (settings, keys, local notes and personal mod files); keep state and generated files
-in the real app directory. Leave core unlinked until it has shared config. The unused `herdr` multiplexer
+in the real app directory. On macOS, settings and keys link to their `.mac.json` versions. Leave core unlinked until it has shared config. The unused `herdr` multiplexer
 is unmanaged on both platforms. Leave Omarchy's stock config alone.
 For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup), then `AGENTS.local.md`.
 
