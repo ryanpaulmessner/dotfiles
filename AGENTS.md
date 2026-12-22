@@ -55,9 +55,10 @@ For customization follow `~/.config/herdr-app/AGENTS.md` (regenerated on startup
 
 ## Checks (all verified to run)
 
-- `task ci:run`: commit-msg checks (format, lint, parallel guard subset, hook registration, Omarchy backup and recheck
-  service tests). Runs `ci:house-guard:test` only when `agents/claude-hooks/` or `agents/claude-hooks.json` is staged.
-- `task ci:hooks`: GitHub's full guard suite. Discovers tests in `agents/claude-hooks` and prints skip reasons. Also runs
+- `task ci:run`: commit-msg checks (format, lint, Taskfile loading, installer syntax, parallel guard subset, hook
+  registration, Omarchy backup and recheck service tests). Runs `ci:house-guard:test` only when `agents/claude-hooks/`
+  or `agents/claude-hooks.json` is staged.
+- `task ci:hooks`: full local guard suite. Discovers tests in `agents/claude-hooks` and prints skip reasons. Also runs
   skills' `pi/house-guard/test.ts` against this checkout's `agents/claude-hooks` (via `HOUSE_GUARD_HOOKS_DIR`). It reads
   `~/dev/utils/skills` (override with `SKILLS_DIR=`) and prints one skip line when node or that checkout is missing.
   Install shfmt for shell guard coverage. Both tasks disable Python bytecode writes.
@@ -200,7 +201,7 @@ lefthook is the only hook runner (`lefthook.yml`; installed by `task install`/`t
 `core.hooksPath` must stay unset.
 
 - pre-commit: gitleaks and dprint on staged files, then `docket check`.
-- commit-msg: `cog verify` (conventional commits) and `task ci:run`. CI adds a gitleaks history scan.
+- commit-msg: `cog verify` (conventional commits) and `task ci:run`. Run `task dot:leaks` to scan full history.
 
 ## Claude commit hook
 
