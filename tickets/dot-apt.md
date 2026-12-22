@@ -2,7 +2,7 @@
 id: dot-apt
 title: "Shell guard tells a coordinator it is owner chat when the Herdr lookup times out"
 type: bug
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-21
-closed: null
-close_reason: null
-stage: "publish"
+closed: 2026-12-22
+close_reason: "Merged in PR 152 (merge d80263d). role_commands.py now refuses an unknown Herdr identity with \"Herdr identity unknown: lookup timed out or failed; retry the command.\"; owner chat keeps coordinator-only. Role tests and ci:hooks passed at c47cc45. No claude-hooks.json change, so no restart."
+stage: "end"
 ---
 
 ## For you

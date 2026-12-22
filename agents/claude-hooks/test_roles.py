@@ -30,6 +30,7 @@ case "$*" in
     echo "$HOLDERS" ;;
   'get peer --json') echo "$PEER" ;;
   'get build --json') echo '{"address":"build","labels":{"ticket":"demo-1"}}' ;;
+  'get t686 --json') echo "$KILL_TARGET" ;;
   'get loop --json') echo '{"address":"loop","labels":{"role":"coordinator"}}' ;;
   *) exit 1 ;;
 esac
@@ -134,12 +135,14 @@ class Identity(RoleFixture):
 REFUSAL = 'coordinator-only: write an instruction note on the ticket instead'
 UNKNOWN = 'Herdr identity unknown: lookup timed out or failed; retry the command.'
 SCOPED = 'Only the repo coordinator merges. Hand the approved pull request to it with a docket note.'
+UNREPORTED = ('This build has not reported yet. Wait for its [<ticket> report] message, '
+              'or stop it deliberately with a reason in loop_record.py event.')
 LISTED = (
     'launch.py prepare', 'python3 /tmp/launch.py fill', 'launch.py start',
     'launch.py round', 'launch.py design', 'closeout.py publish', 'closeout.py retire',
     'python3 -B ./closeout.py records', 'closeout.py install', 'closeout.py regate demo-1',
     'hc run --bg true',
-    'hc send --wait build hello', 'hc keys build enter', 'hc kill build', 'hc rm build',
+    'hc send --wait build hello', 'hc keys build enter', 'hc rm build',
     'docket hold demo-1', 'docket release demo-1', 'docket step create demo-1',
     'docket close demo-1', 'docket update demo-1 --status in_progress',
     'git push origin feat/demo-1:feat/demo-1', 'gh pr create', 'gh pr merge 1', 'gh pr edit 1',
@@ -238,7 +241,7 @@ class ShellRoles(RoleFixture):
                     session(self.home, self.home, self.env, 'coordinator')
                 if state == 'unknown':
                     self.env['SELF'] = 'fail'
-                for command in LISTED:
+                for command in (*LISTED, 'hc kill build'):
                     self.check(command, True, UNKNOWN if state == 'unknown' else REFUSAL)
                 self.check('docket note demo-1 "launch.py start"')
                 self.check('hc send loop "docket close demo-1"')
@@ -277,6 +280,97 @@ class ShellRoles(RoleFixture):
             self.check(command, True)
         for command in ('hc send --if idle loop hello', 'hc keys loop enter', 'hc kill loop', 'hc rm loop'):
             self.check(command)
+
+    def kill_target(self, **labels):
+        session(self.home, self.repo, self.env, 'coordinator')
+        cwd = self.home / 'build-worktree'
+        cwd.mkdir(exist_ok=True)
+        ticket = labels.get('ticket', 'docket-mrx').partition(',')[0]
+        folder = self.repo / 'builds' / ticket
+        folder.mkdir(parents=True, exist_ok=True)
+        self.env.update(KILL_TARGET=json.dumps(dict(address='t686', state='live', cwd=str(cwd), labels=labels)),
+                        REPORT_PATH=json.dumps(dict(path=str(folder / 'report.md'))), TARGET_CWD=str(cwd),
+                        REPORT_TICKET=ticket)
+        docket = self.home / 'docket'
+        docket.write_text(docket.read_text().replace('\n[ "$*"', '''
+if [ "$*" = "doc path report $REPORT_TICKET --json" ]; then
+    [ "$PWD" = "$TARGET_CWD" ] || exit 1
+    printf '%s\\n' "$REPORT_PATH"
+    exit 0
+fi
+[ "$*"''', 1))
+        return folder
+
+    def test_kill_refuses_build_without_report(self):
+        folder = self.kill_target(ticket='docket-mrx')
+        self.kill_file(folder, 'brief.md', 100)
+        self.check('hc kill t686', True, UNREPORTED)
+        self.kill_file(folder, 'report.md', 200)
+        self.kill_file(folder, 'brief-r2.md', 300)
+        self.check('hc kill t686', True, UNREPORTED)
+        self.kill_file(folder, 'report-r2.md', 300)
+        self.check('hc kill t686', True, UNREPORTED)
+
+    def kill_file(self, folder, name, seconds, text='test record'):
+        path = folder / name
+        path.write_text(text)
+        os.utime(path, (seconds, seconds))
+
+    def test_kill_allows_build_with_current_report(self):
+        folder = self.kill_target(ticket='docket-mrx,second-1')
+        self.kill_file(folder, 'brief.md', 100)
+        self.kill_file(folder, 'report.md', 200)
+        self.check('hc kill t686')
+        self.kill_file(folder, 'brief-r2.md', 300)
+        self.kill_file(folder, 'report-r2.md', 400)
+        self.check('hc kill t686')
+
+    def test_kill_allows_terminal_without_ticket(self):
+        self.kill_target()
+        self.env['REPORT_PATH'] = 'unavailable'
+        self.check('hc kill t686')
+
+    def test_kill_allows_recorded_deliberate_stop(self):
+        folder = self.kill_target(ticket='docket-mrx')
+        self.kill_file(folder, 'brief.md', 100)
+        old = dict(kind='event', event='recovery', outcome='abandon', stage='build', foreman='tco',
+                   at='1970-01-01T00:00:30Z', reason='Build is stuck', evidence='hc kill t686')
+        current = dict(old, at='1970-01-01T00:03:00Z')
+        unrelated = dict(current, evidence='hc kill tother')
+        no_reason = dict(current, reason=' ')
+        other_event = dict(current, event='fallback')
+        entries = [old, unrelated, no_reason, other_event]
+        self.kill_file(folder, 'loop.md', 200, ''.join('- Stage log: ' + json.dumps(row) + '\n' for row in entries))
+        self.check('hc kill t686', True, UNREPORTED)
+        entries.append(current)
+        self.kill_file(folder, 'loop.md', 200, ''.join('- Stage log: ' + json.dumps(row) + '\n' for row in entries))
+        self.check('hc kill t686')
+        self.kill_file(folder, 'brief-r2.md', 190)
+        self.check('hc kill t686', True, UNREPORTED)
+
+    def test_kill_leaves_issue_chat_alone(self):
+        self.kill_target(ticket='docket-mrx', role='issue-chat')
+        self.env['REPORT_PATH'] = 'unavailable'
+        self.check('hc kill t686')
+
+    def test_kill_allows_ticket_labelled_scratch_terminal_without_report(self):
+        folder = self.kill_target(ticket='demo-1', scratch='1')
+        self.kill_file(folder, 'brief.md', 100)
+        self.check('hc kill t686')
+
+    def test_other_cleanup_does_not_require_report(self):
+        self.kill_target(ticket='docket-mrx')
+        self.check('hc rm t686')
+        self.check('closeout.py retire docket-mrx')
+        self.check('hc kill t686 --help')
+
+    def test_kill_refuses_unresolvable_build(self):
+        folder = self.kill_target(ticket='docket-mrx')
+        folder.rmdir()
+        self.check('hc kill t686', True, f'Could not read build folder or current brief for docket-mrx: {folder}.')
+        self.env['REPORT_PATH'] = 'unavailable'
+        self.check('hc kill t686', True,
+                   'Could not resolve the main checkout and build folder for docket-mrx from Herdr terminal t686.')
 
     def test_existing_checks_still_apply(self):
         (self.home / '.config/docket/require-merge-approval').touch()
