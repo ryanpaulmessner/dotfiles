@@ -2,7 +2,7 @@
 id: dot-5ff
 title: "Remove dotfiles' hosted GitHub CI; run its checks locally"
 type: chore
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-22
-closed: null
-close_reason: null
-stage: "review"
+closed: 2026-12-22
+close_reason: "Merged in PR 155 (owner approved). .github/workflows/ci.yml removed; hosted jobs are covered locally (dot:leaks, ci:yaml:lint, ci:fmt:check, ci:lua:lint, ci:shell:lint, ci:spelling:lint, ci:hooks) or moved into ci:run (ci:taskfile:lint, ci:installer:lint); Brewfile and EditorConfig jobs dropped as they could not fail. PR 155 showed no hosted checks. Gates passed at 77789c7."
+stage: "end"
 ---
 
 ## For you
