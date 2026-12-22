@@ -21,6 +21,11 @@ class Registration(unittest.TestCase):
         self.path.parent.mkdir()
         self.link = self.path.parent / 'hooks'
         self.link.symlink_to(ROOT / 'agents/claude-hooks')
+        self.declaration = self.home / '.config/docket/consumer-contract/guard-hook.json'
+
+    def declare(self, text='{"version":1}\n'):
+        self.declaration.parent.mkdir(parents=True, exist_ok=True)
+        self.declaration.write_text(text)
 
     def invoke(self, *args, success=True):
         run = subprocess.run([sys.executable, ROOT / 'scripts/claude-hooks.py', *args],
@@ -52,6 +57,7 @@ class Registration(unittest.TestCase):
     def test_doctor_with_missing_and_versioned_python(self):
         env = self.old_python_env()
         self.path.write_text(json.dumps(FRAGMENT))
+        self.declare()
 
         def check():
             return subprocess.run([self.link / 'hook-python.sh', ROOT / 'scripts/claude-hooks.py', '--check'],
@@ -193,6 +199,64 @@ class Registration(unittest.TestCase):
         self.link.unlink()
         self.invoke(success=False)
         self.assertFalse(self.path.exists())
+        self.assertFalse(self.declaration.exists())
+
+    def test_contract_declaration(self):
+        self.assertIn('declared version 1', self.invoke())
+        self.assertEqual(json.loads(self.declaration.read_text()), {'version': 1})
+        inode = self.declaration.stat().st_ino
+        self.assertEqual(self.invoke(), 'Claude hooks: current\n')
+        self.assertEqual(self.declaration.stat().st_ino, inode)
+        self.invoke('--check')
+        for text in (None, '', '{', '{"version":0}', '{"version":2}'):
+            with self.subTest(text=text):
+                self.declaration.unlink() if text is None else self.declare(text)
+                self.invoke('--check', success=False)
+                self.assertEqual(self.declaration.read_text() if self.declaration.exists() else None, text)
+                self.invoke()
+                self.invoke('--check')
+
+    def test_contract_refuses_symlink(self):
+        target = self.home / 'target'
+        target.write_text('{"version":1}\n')
+        self.declaration.parent.mkdir(parents=True)
+        self.declaration.symlink_to(target)
+        for args in ([], ['--check']):
+            self.invoke(*args, success=False)
+        self.assertTrue(self.declaration.is_symlink())
+
+    def test_contract_needs_a_guard_that_reads_every_key(self):
+        repo = self.home / 'repo'
+        shutil.copytree(ROOT / 'agents', repo / 'agents', ignore=shutil.ignore_patterns('__pycache__'))
+        (repo / 'scripts').mkdir()
+        shutil.copy(ROOT / 'scripts/claude-hooks.py', repo / 'scripts')
+        self.link.unlink()
+        self.link.symlink_to(repo / 'agents/claude-hooks')
+        guard = repo / 'agents/claude-hooks/docket-owner.py'
+        source = guard.read_text()
+
+        def install(*args):
+            return subprocess.run([sys.executable, repo / 'scripts/claude-hooks.py', *args],
+                                  env=dict(os.environ, HOME=str(self.home)), text=True, capture_output=True)
+
+        # The guard before it learned Docket's project settings, and one that drops a listed folder.
+        for old, new in ((", 'projects_local': 'projects.local.toml'}", '}'),
+                         ('result[key] = set(values) | minimum', 'result[key] = minimum')):
+            with self.subTest(new=new):
+                self.assertEqual(source.count(old), 1)
+                guard.write_text(source.replace(old, new))
+                self.declare()
+                self.path.write_text(json.dumps(FRAGMENT))
+                result = install('--check')
+                self.assertIn('cannot read Docket consumer contract', result.stderr)
+                self.assertTrue(self.declaration.exists())
+                self.path.unlink()
+                self.assertNotEqual(install().returncode, 0)
+                self.assertFalse(self.declaration.exists())
+                self.assertEqual(json.loads(self.path.read_text()), FRAGMENT)
+        guard.write_text(source)
+        self.assertEqual(install().returncode, 0)
+        self.assertTrue(self.declaration.exists())
 
     def test_empty_file(self):
         self.path.touch()
@@ -202,6 +266,7 @@ class Registration(unittest.TestCase):
     def test_missing_registration_check_is_read_only(self):
         self.invoke('--check', success=False)
         self.assertFalse(self.path.exists())
+        self.assertFalse(self.declaration.exists())
 
     def test_first_install(self):
         self.invoke()
