@@ -419,7 +419,7 @@ try:
     upstream_questions = ('herdr' in plain.lower() and ('--title' in plain or '--ask' in plain)
                           and all(token in plain for token in ('docket', 'question', 'new')))
     request = 'owner-request' in plain
-    if request or 'HC_TERMINAL_ID' in os.environ and (
+    if request or '[instruction ' in plain or 'instruct.py' in plain or 'HC_TERMINAL_ID' in os.environ and (
             'launch.py' in plain or 'closeout.py' in plain or
             ('hc' in plain and re.search(r'\b(run|send|keys|kill|rm)\b', plain)) or
             ('docket' in plain and re.search(r'\b(hold|release|step|close|update)\b', plain)) or
