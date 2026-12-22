@@ -67,6 +67,18 @@ with tempfile.TemporaryDirectory() as tmp:
     assert (backup / 'copy.link').is_symlink()
     assert (backup / 'herdr-app/keys.json').read_text() == 'old keys'
     assert (backup / 'herdr-app/settings.json').read_text() == 'old settings'
+
+    # Old whole-folder Ghostty and tmux links to this checkout stay; links anywhere else are refused.
+    for tool in ('ghostty', 'tmux'):
+        shutil.rmtree(config / tool)
+        (config / tool).symlink_to(home)
+        refused = run(*helper, 'link', check=False)
+        assert refused.returncode and f'{config / tool} first' in refused.stderr
+        assert run(*helper, 'check', check=False).returncode
+        (config / tool).unlink()
+        (config / tool).symlink_to(repo / 'config' / tool)
+        run(*helper, 'check')
     assert not run(*helper, 'link').stdout and list(config.glob('config-links.*')) == [backup]
+    assert (config / 'ghostty').is_symlink() and (config / 'tmux').is_symlink()
     run('git', 'diff', '--exit-code')
-    print('PASS: plan, Mac sources, old mod link, backups, state, unexpected link, repeat link')
+    print('PASS: plan, Mac sources, old mod link, backups, state, unexpected link, folder links, repeat link')
