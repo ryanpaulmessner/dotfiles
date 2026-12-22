@@ -2,7 +2,7 @@
 id: dot-r2r
 title: "Shell guard lets builds write owner instruction notes"
 type: bug
-status: in_progress
+status: closed
 priority: 1
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-22
-closed: null
-close_reason: null
-stage: "review"
+closed: 2026-12-22
+close_reason: "Merged in PR 157. The shell guard (Claude Code and pi) refuses docket note / docket update --body text containing \"[instruction \" and instruct.py new|outcome|stop unless the session is owner chat or the unscoped repo coordinator; unknown identity gets the retry message. 123 guard tests, ci:run and ci:hooks passed at 63b6255; the pi house-guard suite passed. No claude-hooks.json change, so no restart."
+stage: "end"
 ---
 
 ## For you
