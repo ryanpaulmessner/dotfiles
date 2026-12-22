@@ -134,6 +134,9 @@ class Identity(RoleFixture):
 
 REFUSAL = 'coordinator-only: write an instruction note on the ticket instead'
 UNKNOWN = 'Herdr identity unknown: lookup timed out or failed; retry the command.'
+INSTRUCTION_REFUSAL = ('Instruction notes come only from owner chat or the repo coordinator. '
+                       'Report to the coordinator instead.')
+INSTRUCTION_NOTE = "docket note demo-1 '[instruction abc123def456] resume'"
 SCOPED = 'Only the repo coordinator merges. Hand the approved pull request to it with a docket note.'
 UNREPORTED = ('This build has not reported yet. Wait for its [<ticket> report] message, '
               'or stop it deliberately with a reason in loop_record.py event.')
@@ -163,6 +166,82 @@ class ShellRoles(RoleFixture):
     def request(self, command="docket new title --owner-request 'text'"):
         self.check(command, True, "Only the owner's chat session can file an owner request. "
                    'File the ticket normally with docket new.')
+
+    def test_build_cannot_write_instruction_note(self):
+        session(self.home, self.repo, self.env, ticket='demo-1')
+        self.check(INSTRUCTION_NOTE, True, INSTRUCTION_REFUSAL)
+
+    def test_build_cannot_replace_body_with_instruction(self):
+        session(self.home, self.repo, self.env, ticket='demo-1')
+        self.check("docket update demo-1 --body 'Notes: [instruction abc123def456 done] x'",
+                   True, INSTRUCTION_REFUSAL)
+
+    def test_build_cannot_record_instruction_outcome(self):
+        session(self.home, self.repo, self.env, ticket='demo-1')
+        self.check('python3 ~/.claude/skills/dispatch/scripts/instruct.py outcome demo-1 abc seen --evidence x',
+                   True, INSTRUCTION_REFUSAL)
+
+    def test_owner_chat_and_repo_coordinator_can_write_instructions(self):
+        script = 'python3 "$D/instruct.py"'
+        for role, commands in (
+                ('owner-chat', (f'{script} new demo-1 --text resume',)),
+                ('coordinator', (f'{script} outcome demo-1 abc seen --evidence x', f'{script} stop demo-1 abc'))):
+            session(self.home, self.repo, self.env, role)
+            for command in (INSTRUCTION_NOTE, "docket update demo-1 --body='[instruction abc done] x'", *commands):
+                self.check(command)
+
+    def test_build_can_write_ordinary_notes(self):
+        session(self.home, self.repo, self.env, ticket='demo-1')
+        self.check("docket note demo-1 'gate passed'")
+        self.assertFalse(self.calls.exists())
+
+    def test_instruction_refuses_unknown_identity_with_retry(self):
+        self.env['SELF'] = 'fail'
+        self.check(INSTRUCTION_NOTE, True, UNKNOWN)
+
+    def test_instruction_refuses_scoped_or_wrong_checkout_coordinator(self):
+        session(self.home, self.repo, self.env, 'coordinator', scope='demo-epic')
+        self.check(INSTRUCTION_NOTE, True, INSTRUCTION_REFUSAL)
+        session(self.home, self.repo, self.env, 'coordinator')
+        self.other_checkouts()
+        for folder in ('other', 'linked'):
+            self.repo = self.home / folder
+            self.check(INSTRUCTION_NOTE, True, INSTRUCTION_REFUSAL)
+
+    def test_instruction_refuses_other_herdr_sessions(self):
+        for labels in ({}, {'role': 'issue-chat'}, {'role': 'global-coordinator'},
+                       {'role': 'owner-chat', 'scratch': '1'}):
+            with self.subTest(labels=labels):
+                session(self.home, self.repo, self.env, **labels)
+                self.check(INSTRUCTION_NOTE, True, INSTRUCTION_REFUSAL)
+
+    def test_instruction_outside_herdr_requires_configured_main_checkout(self):
+        del self.env['HC_TERMINAL_ID']
+        self.check(INSTRUCTION_NOTE)
+        self.other_checkouts()
+        self.repo = self.home / 'other'
+        self.check(INSTRUCTION_NOTE, True, INSTRUCTION_REFUSAL)
+        self.assertFalse(self.calls.exists())
+
+    def test_instruction_write_forms(self):
+        session(self.home, self.repo, self.env, ticket='demo-1')
+        for command in ("command docket --json note --actor sam -- demo-1 '[instru'ction' abc] resume'",
+                        "docket-cli update demo-1 --title 'new title' --body='[instruction abc done] x'",
+                        'python3 "$D/instruct.py" new demo-1 --text resume',
+                        'python3 "$D/instruct.py" stop demo-1 abc'):
+            self.check(command, True, INSTRUCTION_REFUSAL)
+
+    def test_instruction_lookalikes_are_ordinary_data(self):
+        self.env['SELF'] = 'fail'  # A lookalike must not consult Herdr.
+        for command in ("git commit -m 'docket note demo-1 [instruction abc] resume'",
+                        "docket update demo-1 --title '[instruction abc] resume'",
+                        "docket note demo-1 'ordinary note' --actor '[instruction abc]'",
+                        "docket note demo-1 '[instructions for abc]'",
+                        'python3 "$D/instruct.py" pending --json', 'instruct.py stop --help'):
+            self.check(command)
+        self.assertFalse(self.calls.exists())
+        session(self.home, self.repo, self.env, ticket='demo-1')
+        self.check("hc send loop '[instruction abc] resume'")
 
     def test_request_requires_live_chat(self):
         del self.env['HC_TERMINAL_ID']

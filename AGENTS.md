@@ -113,6 +113,11 @@ through the existing guards.
 Only a live `role=owner-chat` session in its own main checkout can pass `--owner-request` to docket.
 Quote the owner's exact request. Otherwise file normally with `docket new`. Other owner flags stay blocked.
 
+Instruction notes: only owner chat and the repo coordinator (unscoped, in its main checkout) may write
+`[instruction ` text with `docket note` or `docket update --body`, or run `instruct.py new`, `outcome` or `stop`.
+Outside Herdr, a configured main checkout counts as the repo coordinator. If Herdr identity is unreadable,
+retry the command. Builds report to the coordinator; ordinary notes are unaffected.
+
 The removal check runs `shfmt --to-json` from the resolved hook directory so mise/asdf finds the repo pin.
 It tries Bash, then zsh. Missing `shfmt` or failure in both dialects blocks removal candidates. Quote message
 text: the guard still refuses an unquoted `rm` argument to catch wrappers it doesn't recognize.

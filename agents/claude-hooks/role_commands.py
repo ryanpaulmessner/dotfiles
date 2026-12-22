@@ -27,22 +27,26 @@ def operands(args, values=()):
     return args[i:]
 
 
-def coordinator_command(args):
-    """False for ordinary commands, MERGE, True for other dispatch, or an hc target."""
+def unwrap_command(args):
     name, *rest = args
     program = os.path.basename(name)
     if program == 'uv' and rest[:1] == ['run']:
         rest = operands(rest[1:], ('--python', '--project', '--directory', '--with'))
         if not rest:
-            return False
+            return program, rest
         program, rest = os.path.basename(rest[0]), rest[1:]
     if re.fullmatch(r'python[\d.]*', program):
         if rest and rest[0] in ('-c', '-m'):
-            return False
+            return program, rest
         script = operands(rest, ('-W', '-X', '--check-hash-based-pycs'))
         if not script:
-            return False
+            return program, rest
         program, rest = os.path.basename(script[0]), script[1:]
+    return program, rest
+
+
+def coordinator_command(program, rest):
+    """False for ordinary commands, MERGE, True for other dispatch, or an hc target."""
     help_requested = '--help' in rest or '-h' in rest
     if program not in ('hc', 'gh') and help_requested:
         return False
@@ -185,6 +189,49 @@ def check_build_kill(address, row):
                      'or stop it deliberately with a reason in loop_record.py event.')
 
 
+INSTRUCTION_REFUSAL = ('Instruction notes come only from owner chat or the repo coordinator. '
+                       'Report to the coordinator instead.')
+UNKNOWN_IDENTITY = 'Herdr identity unknown: lookup timed out or failed; retry the command.'
+INSTRUCTION_MARKER = '[instruction '
+
+
+def instruction_write(program, rest):
+    if program == 'instruct.py':
+        return bool(rest and rest[0] in ('new', 'outcome', 'stop') and not {'--help', '-h'}.intersection(rest))
+    if program not in ('docket', 'docket-cli'):
+        return False
+    while rest[:1] == ['--json']:
+        rest = rest[1:]
+    if not rest or rest[0] not in ('note', 'update'):
+        return False
+    verb, *tail = rest
+    words = iter(tail)
+    positionals = []
+    body = ''
+    for word in words:
+        if word == '--':
+            positionals.extend(words)
+            break
+        if word == '--help':
+            return False
+        if word == '--json':
+            continue
+        if word.startswith('--'):
+            option, equal, value = word.partition('=')
+            # For these writes, every option other than help and JSON takes a value.
+            if not equal:
+                value = next(words, '')
+                if value.startswith('--') and not value.startswith('---'):
+                    return False  # Docket refuses a missing option value.
+            if option == '--body':
+                body = value
+        else:
+            positionals.append(word)
+    if verb == 'update':
+        return INSTRUCTION_MARKER in body
+    return len(positionals) == 2 and INSTRUCTION_MARKER in positionals[1]
+
+
 def checker(cwd, request=False):
     # One snapshot per shell invocation, including nested calls and substitutions.
     current = cache(identity)
@@ -197,9 +244,16 @@ def checker(cwd, request=False):
                 session = current(cwd)
                 if session.role != 'owner-chat' or not session.root:
                     raise SystemExit(REQUEST_REFUSAL)
+        program, rest = unwrap_command(args)
+        if instruction_write(program, rest):
+            session = current(cwd)
+            if session.role == 'unknown':
+                raise SystemExit(UNKNOWN_IDENTITY)
+            if not (session.role == 'owner-chat' or session.role == 'coordinator' and session.scope is None):
+                raise SystemExit(INSTRUCTION_REFUSAL)
         if 'HC_TERMINAL_ID' not in os.environ:
             return
-        action = coordinator_command(args)
+        action = coordinator_command(program, rest)
         if not action:
             return
         session = current(cwd)
@@ -209,7 +263,7 @@ def checker(cwd, request=False):
             row = target(action) if isinstance(action, str) else None
             if not row or 'ticket' in row['labels']:
                 if session.role == 'unknown':
-                    raise SystemExit('Herdr identity unknown: lookup timed out or failed; retry the command.')
+                    raise SystemExit(UNKNOWN_IDENTITY)
                 raise SystemExit('coordinator-only: write an instruction note on the ticket instead')
         if (isinstance(action, str) and '\0' not in action and os.path.basename(args[0]) == 'hc'
                 and operands(args[1:])[:1] == ['kill'] and args[-1] not in ('--help', '-h')):
