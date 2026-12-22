@@ -1,0 +1,25 @@
+{
+  "base": "5890ec7a84a2a3700fa35235bc180fb4e6e0ff4f",
+  "base_source": "local_tracking_ref",
+  "tip": "e1b741552b1a0664f5d59ce8febf90bee8c5dcb5",
+  "gates": [
+    {
+      "command": "task --concurrency 4 ci:run",
+      "exit": 0,
+      "time": "2026-12-22T20:25:54.330603+00:00"
+    },
+    {
+      "command": "task --concurrency 4 ci:hooks",
+      "exit": 0,
+      "time": "2026-12-22T20:30:46.765861+00:00"
+    }
+  ],
+  "documents": [
+    "builds/dot-1d0/brief-r3.md",
+    "builds/dot-1d0/report-r3.md",
+    "builds/dot-1d0/review-r3.md",
+    "tickets/dot-1d0.md",
+    "tickets/dot-5ff.md"
+  ],
+  "tested": "932f4cb0913a46ea9e82b3997d27439e9e3c767e"
+}

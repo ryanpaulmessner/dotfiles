@@ -1,0 +1,37 @@
+# Loop: dot-5ff
+
+- Build name: dot-5ff-local-ci
+- Tickets: dot-5ff
+- Worktree: ~/dev/dotfiles-worktrees/dot-5ff-local-ci
+- Branch: chore/dot-5ff-local-ci
+- Base SHA: 01165a3d00cce99c532522b04221b344dd04a497
+- Coordinator: t5cb
+- Harness: pi
+- Model: openai-codex/gpt-6.2-sol
+- Brief: ~/dev/dotfiles/builds/dot-5ff/brief.md
+- Report: ~/dev/dotfiles/builds/dot-5ff/report.md
+- Fix rounds: 0
+- Model policy: default
+- Stage log: {"at": "2026-12-22T19:47:48Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dot-5ff-local-ci --branch chore/dot-5ff-local-ci", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T19:47:48Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dot-5ff-local-ci --branch chore/dot-5ff-local-ci", "foreman": "t5cb"}
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t6hj
+- Fallback: anthropic/claude-haiku-5-5 -> openai-codex/gpt-6.2-sol: requested model is limited
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-22T19:48:10Z", "kind": "event", "event": "fallback", "stage": "prepare", "foreman": "t5cb", "reason": "requested model is limited", "evidence": "t6hj anthropic/claude-haiku-5-5 -> openai-codex/gpt-6.2-sol: requested model is limited"}
+- Stage log: {"at": "2026-12-22T19:48:10Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on openai-codex/gpt-6.2-sol", "evidence": "terminal t6hj", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T20:01:19Z", "kind": "check", "check": "gate", "head": "77789c7d86f1e4f96b375f255cf42b4762ea956b", "result": "pass", "stage": "build", "foreman": "t6j1", "evidence": "builds/dot-5ff/gates.json"}
+- Reviewed: ~/dev/dotfiles/builds/dot-5ff/report.md at 2026-12-22T20:02:12Z
+- Stage log: {"at": "2026-12-22T20:03:40Z", "kind": "check", "check": "gate", "head": "cbbe32d98f9c89572ca33fe227c34177047041e6", "result": "pass", "stage": "build", "foreman": "t5cb", "evidence": "builds/dot-5ff/gates.json", "tested": "77789c7d86f1e4f96b375f255cf42b4762ea956b"}
+- Stage log: {"at": "2026-12-22T20:04:06Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "coordinator started review", "evidence": "branch HEAD cbbe32d98f9c89572ca33fe227c34177047041e6", "foreman": "t5cb", "head": "cbbe32d98f9c89572ca33fe227c34177047041e6"}
+- Stage log: {"at": "2026-12-22T20:05:38Z", "kind": "check", "check": "gate", "head": "33f4b8d9baee04a92febd1d3979dc3b11b4a8ea0", "result": "pass", "stage": "review", "foreman": "t5cb", "evidence": "builds/dot-5ff/gates.json", "tested": "77789c7d86f1e4f96b375f255cf42b4762ea956b"}
+- Stage log: {"at": "2026-12-22T20:05:38Z", "kind": "check", "check": "review", "head": "33f4b8d9baee04a92febd1d3979dc3b11b4a8ea0", "result": "pass", "stage": "review", "foreman": "t5cb", "evidence": "builds/dot-5ff/pr.md"}
+- Stage log: {"at": "2026-12-22T20:05:38Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 33f4b8d9baee04a92febd1d3979dc3b11b4a8ea0", "foreman": "t5cb", "head": "33f4b8d9baee04a92febd1d3979dc3b11b4a8ea0"}
+- Stage log: {"at": "2026-12-22T20:05:45Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/155 at 33f4b8d9baee04a92febd1d3979dc3b11b4a8ea0", "foreman": "t5cb", "pull_pin": {"pull": "https://github.com/rpmessner/dotfiles/pull/155", "head": "33f4b8d9baee04a92febd1d3979dc3b11b4a8ea0", "target": "master", "base": "01165a3d00cce99c532522b04221b344dd04a497"}}
+- Approval attempt: {"pull": "https://github.com/rpmessner/dotfiles/pull/155", "head": "33f4b8d9baee04a92febd1d3979dc3b11b4a8ea0", "status": "started"}
+- Stage log: {"at": "2026-12-22T20:07:24Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/155 at 33f4b8d9baee04a92febd1d3979dc3b11b4a8ea0", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T20:07:43Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/155", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T20:07:46Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 155 (owner approved). .github/workflows/ci.yml removed; hosted jobs are covered locally (dot:leaks, ci:yaml:lint, ci:fmt:check, ci:lua:lint, ci:shell:lint, ci:spelling:lint, ci:hooks) or moved into ci:run (ci:taskfile:lint, ci:installer:lint); Brewfile and EditorConfig jobs dropped as they could not fail. PR 155 showed no hosted checks. Gates passed at 77789c7.", "foreman": "t5cb"}
+- Scores: {"first_pass_clean": true, "fix_rounds": 0, "minutes_to_publish": 17.466666666666665, "model_switches": 0}

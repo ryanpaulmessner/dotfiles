@@ -1,0 +1,37 @@
+# Loop: dot-apt
+
+- Build name: dot-apt-identity-timeout
+- Tickets: dot-apt
+- Worktree: ~/dev/dot-apt-identity-timeout
+- Branch: fix/dot-apt-identity-timeout
+- Base SHA: 7d3c177b231a74d607c73623246663413f0db64f
+- Coordinator: t5cb
+- Harness: pi
+- Model: openai-codex/gpt-6.2-sol
+- Brief: ~/dev/dotfiles/builds/dot-apt/brief.md
+- Report: ~/dev/dotfiles/builds/dot-apt/report.md
+- Fix rounds: 0
+- Model policy: default
+- Stage log: {"at": "2026-12-22T00:57:27Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dot-apt-identity-timeout --branch fix/dot-apt-identity-timeout", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T00:57:27Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dot-apt-identity-timeout --branch fix/dot-apt-identity-timeout", "foreman": "t5cb"}
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t6cn
+- Fallback: anthropic/claude-haiku-5-5 -> openai-codex/gpt-6.2-sol: requested model is limited
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-22T00:57:41Z", "kind": "event", "event": "fallback", "stage": "prepare", "foreman": "t5cb", "reason": "requested model is limited", "evidence": "t6cn anthropic/claude-haiku-5-5 -> openai-codex/gpt-6.2-sol: requested model is limited"}
+- Stage log: {"at": "2026-12-22T00:57:41Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on openai-codex/gpt-6.2-sol", "evidence": "terminal t6cn", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T01:16:01Z", "kind": "check", "check": "gate", "head": "8d616795651d4afed7047349cc028190c5cafe73", "result": "pass", "stage": "build", "foreman": "t6d7", "evidence": "builds/dot-apt/gates.json"}
+- Stage log: {"at": "2026-12-22T01:16:33Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "coordinator started review", "evidence": "branch HEAD 8d616795651d4afed7047349cc028190c5cafe73", "foreman": "t5cb", "head": "8d616795651d4afed7047349cc028190c5cafe73"}
+- Reviewed: ~/dev/dotfiles/builds/dot-apt/report.md at 2026-12-22T01:17:08Z
+- Stage log: {"at": "2026-12-22T01:18:42Z", "kind": "check", "check": "gate", "head": "fee1f5d357b52d619e87d51c40b9728cf6645774", "result": "pass", "stage": "review", "foreman": "t5cb", "evidence": "builds/dot-apt/gates.json", "tested": "8d616795651d4afed7047349cc028190c5cafe73"}
+- Stage log: {"at": "2026-12-22T01:18:42Z", "kind": "check", "check": "review", "head": "fee1f5d357b52d619e87d51c40b9728cf6645774", "result": "pass", "stage": "review", "foreman": "t5cb", "evidence": "builds/dot-apt/pr.md"}
+- Stage log: {"at": "2026-12-22T01:18:42Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head fee1f5d357b52d619e87d51c40b9728cf6645774", "foreman": "t5cb", "head": "fee1f5d357b52d619e87d51c40b9728cf6645774"}
+- Stage log: {"at": "2026-12-22T01:24:55Z", "kind": "check", "check": "gate", "head": "c47cc45d7665354f2a2c26cc38e1eeb08bbf323a", "result": "pass", "stage": "publish", "foreman": "t5cb", "evidence": "builds/dot-apt/gates.json", "tested": "8d616795651d4afed7047349cc028190c5cafe73"}
+- Stage log: {"at": "2026-12-22T01:47:03Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/152 at c47cc45d7665354f2a2c26cc38e1eeb08bbf323a", "foreman": "t5cb", "pull_pin": {"pull": "https://github.com/rpmessner/dotfiles/pull/152", "head": "c47cc45d7665354f2a2c26cc38e1eeb08bbf323a", "target": "master", "base": "7d3c177b231a74d607c73623246663413f0db64f"}}
+- Approval attempt: {"pull": "https://github.com/rpmessner/dotfiles/pull/152", "head": "c47cc45d7665354f2a2c26cc38e1eeb08bbf323a", "status": "started"}
+- Stage log: {"at": "2026-12-22T15:47:33Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/152 at c47cc45d7665354f2a2c26cc38e1eeb08bbf323a", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T15:47:54Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/152", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T15:47:55Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 152 (merge d80263d). role_commands.py now refuses an unknown Herdr identity with \"Herdr identity unknown: lookup timed out or failed; retry the command.\"; owner chat keeps coordinator-only. Role tests and ci:hooks passed at c47cc45. No claude-hooks.json change, so no restart.", "foreman": "t5cb"}
+- Scores: {"first_pass_clean": true, "fix_rounds": 0, "minutes_to_publish": 21.016666666666666, "model_switches": 0}
