@@ -117,6 +117,10 @@ def declare_contract(contract):
     return path
 
 
+def docket_checkout():
+    return Path(os.getenv('DOCKET_DIR') or Path.home() / 'dev/utils/docket')
+
+
 def read_contract():
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
     source = 'docket contract --json'
@@ -124,8 +128,7 @@ def read_contract():
         raw = subprocess.check_output(['docket', 'contract', '--json'], env=env, stdin=subprocess.DEVNULL,
                                       stderr=subprocess.DEVNULL, timeout=PATHS_LIMIT)
     except (OSError, subprocess.SubprocessError):
-        checkout = Path(os.getenv('DOCKET_DIR') or Path.home() / 'dev/utils/docket')
-        source = checkout / 'crates/docket-core/src/consumer_contract.json'
+        source = docket_checkout() / 'crates/docket-core/src/consumer_contract.json'
         try:
             raw = source.read_bytes()
         except OSError as error:
@@ -154,11 +157,19 @@ def check_declaration():
 
 
 def contract_command(mode):
+    from shutil import which
+
     try:
         if mode == '--check-contract':
+            if which('docket') is None:
+                print('  Skipping Docket guard hook declaration check: docket is not on PATH')
+                return 0
             check_declaration()
             print(f'  ✅ Docket guard hook declares consumer contract v{CONTRACT_VERSION}')
         else:
+            if which('docket') is None and not docket_checkout().is_dir():
+                print('Skipping Docket guard hook declaration: docket is not on PATH and the checkout is missing')
+                return 0
             path = declare_contract(read_contract())
             print(f'Declared Docket guard hook consumer contract v{CONTRACT_VERSION}: {path}')
     except (OSError, ValueError) as error:

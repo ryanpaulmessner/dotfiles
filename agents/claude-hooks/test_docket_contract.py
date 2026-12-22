@@ -65,7 +65,26 @@ class DocketContractTests(unittest.TestCase):
         self.assertIn('projects_extra', result.stderr)
         self.assertFalse(self.declaration.exists())
 
-    def test_declaring_command_fails_without_either_contract_source(self):
+    def test_declaring_command_skips_without_docket_or_checkout(self):
+        result = self.cli('--declare-contract')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [
+            'Skipping Docket guard hook declaration: docket is not on PATH and the checkout is missing',
+        ])
+        self.assertEqual(result.stderr, '')
+        self.assertFalse(self.declaration.exists())
+
+    def test_declaring_command_fails_when_checkout_has_no_contract(self):
+        (self.home / 'source').mkdir()
+        result = self.cli('--declare-contract')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Cannot read docket contract --json or the checkout contract', result.stderr)
+        self.assertFalse(self.declaration.exists())
+
+    def test_declaring_command_fails_with_old_docket_and_no_checkout(self):
+        docket = self.home / 'docket'
+        docket.write_text('#!/bin/sh\nexit 1\n')
+        docket.chmod(0o755)
         result = self.cli('--declare-contract')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('Cannot read docket contract --json or the checkout contract', result.stderr)
@@ -76,7 +95,19 @@ class DocketContractTests(unittest.TestCase):
             OWNER['declare_contract']({'version': 2, 'guard_paths_keys': V1_KEYS})
         self.assertFalse(self.declaration.exists())
 
+    def test_doctor_skips_without_docket_even_with_a_checkout(self):
+        self.source_contract()
+        result = self.cli('--check-contract')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [
+            '  Skipping Docket guard hook declaration check: docket is not on PATH',
+        ])
+        self.assertEqual(result.stderr, '')
+
     def test_doctor_rejects_missing_and_mismatched_declarations(self):
+        docket = self.home / 'docket'
+        docket.write_text('#!/bin/sh\nexit 99\n')
+        docket.chmod(0o755)
         missing = self.cli('--check-contract')
         self.assertNotEqual(missing.returncode, 0)
         self.assertIn('Missing or mismatched', missing.stderr)

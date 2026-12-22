@@ -155,8 +155,9 @@ commands are refused. Merges still require both pull queries. For missing querie
 run `task docket:declare-guard` then `task docket:install`. Install and sync declare on both platforms before
 any Docket install. The declaration checks all `guard_paths_keys` from `docket contract --json` (or the
 `DOCKET_DIR` checkout on older Docket) before writing `~/.config/docket/consumer-contract/guard-hook.json`.
-`task doctor` checks the declaration. Docket's checked installer also requires the launcher declaration;
-update skills if it reports the launcher is behind.
+The declaring task skips when neither Docket nor the checkout is present. `task doctor` checks the declaration
+when `docket` is on PATH. Docket's checked installer also requires the launcher declaration; update skills if
+it reports the launcher is behind.
 For owner tests use an unregistered Git repo and separate XDG config, data and runtime directories. Unknown targets
 are refused. This deters mistakes; it isn't proof of identity and doesn't cover arbitrary programs or MCP tools.
 
