@@ -1,9 +1,13 @@
 """Classify executable words from the shell guard's shfmt walk, never message text."""
+from datetime import datetime
 from functools import cache
+import json
 import os
+from pathlib import Path
 import re
+import stat
 
-from coordinator import identity, terminal_info
+from coordinator import identity, probe, terminal_info
 
 
 MERGE = object()
@@ -88,7 +92,6 @@ REQUEST_REFUSAL = ("Only the owner's chat session can file an owner request. "
 
 def request_source(source, tree):
     """Exclude single-quoted message values only from the expansion fallback."""
-    import json
     masked = bytearray(source)
 
     def visit(node):
@@ -112,6 +115,76 @@ def request_source(source, tree):
     return b'owner-request' in masked
 
 
+def newest_file(folder, pattern):
+    times = []
+    for path in folder.iterdir():
+        if path.match(pattern):
+            info = path.stat()
+            if stat.S_ISREG(info.st_mode):
+                times.append(info.st_mtime_ns)
+    return max(times, default=None)
+
+
+def deliberate_stop(loop, address, brief):
+    prefix = '- Stage log: '
+    try:
+        with loop.open(encoding='utf-8') as record:
+            for line in record:
+                if not line.startswith(prefix):
+                    continue
+                try:
+                    row = json.loads(line[len(prefix):])
+                    if (not isinstance(row, dict) or row.get('kind') != 'event' or row.get('event') != 'recovery'
+                            or row.get('evidence') != f'hc kill {address}' or not isinstance(row.get('reason'), str)
+                            or not row['reason'].strip()):
+                        continue
+                    at = row.get('at')
+                    if not isinstance(at, str) or not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ', at):
+                        continue
+                    # loop_record.py records whole UTC seconds, not the loop file's mtime.
+                    if int(datetime.fromisoformat(at).timestamp()) * 1_000_000_000 > brief:
+                        return True
+                except (ValueError, RecursionError):
+                    continue
+    except FileNotFoundError:
+        return False
+    except (OSError, UnicodeError):
+        raise SystemExit(f'Could not read deliberate stop record: {loop}.') from None
+    return False
+
+
+def check_build_kill(address, row):
+    if row is None:
+        raise SystemExit(f'Could not read Herdr terminal {address} to check whether it has reported.')
+    labels = row['labels']
+    if 'ticket' not in labels or labels.get('role') == 'issue-chat':
+        return
+    # Dispatch stores a multi-ticket build under the first ticket's ID.
+    ticket = labels['ticket'].partition(',')[0] if isinstance(labels['ticket'], str) else ''
+    try:
+        cwd = Path(row['cwd'])
+        terminal = row['address']
+        if not cwd.is_absolute() or '/' in terminal or not re.fullmatch(r'[A-Za-z0-9][\w.-]*', ticket):
+            raise ValueError
+        report = Path(json.loads(probe('docket', 'doc', 'path', 'report', ticket, '--json', cwd=cwd, timeout=2))['path'])
+        if not report.is_absolute():
+            raise ValueError
+    except (KeyError, TypeError, ValueError, RecursionError):
+        raise SystemExit(f'Could not resolve the main checkout and build folder for {ticket} from Herdr terminal {address}.') from None
+    folder = report.parent
+    try:
+        latest_report = newest_file(folder, 'report*.md')
+        brief = newest_file(folder, 'brief*.md')
+        if brief is None:
+            raise FileNotFoundError('no brief*.md')
+    except OSError:
+        raise SystemExit(f'Could not read build folder or current brief for {ticket}: {folder}.') from None
+    if (latest_report is not None and latest_report > brief) or deliberate_stop(folder / 'loop.md', terminal, brief):
+        return
+    raise SystemExit('This build has not reported yet. Wait for its [<ticket> report] message, '
+                     'or stop it deliberately with a reason in loop_record.py event.')
+
+
 def checker(cwd, request=False):
     # One snapshot per shell invocation, including nested calls and substitutions.
     current = cache(identity)
@@ -132,12 +205,12 @@ def checker(cwd, request=False):
         session = current(cwd)
         if action is MERGE and session.scope is not None:
             raise SystemExit('Only the repo coordinator merges. Hand the approved pull request to it with a docket note.')
-        if session.role not in ('owner-chat', 'conflict', 'unknown'):
-            return
-        if isinstance(action, str):
-            row = target(action)
-            if row and 'ticket' not in row['labels']:
-                return
-        raise SystemExit('coordinator-only: write an instruction note on the ticket instead')
+        if session.role in ('owner-chat', 'conflict', 'unknown'):
+            row = target(action) if isinstance(action, str) else None
+            if not row or 'ticket' in row['labels']:
+                raise SystemExit('coordinator-only: write an instruction note on the ticket instead')
+        if (isinstance(action, str) and '\0' not in action and os.path.basename(args[0]) == 'hc'
+                and operands(args[1:])[:1] == ['kill'] and args[-1] not in ('--help', '-h')):
+            check_build_kill(action, target(action))
 
     return check
