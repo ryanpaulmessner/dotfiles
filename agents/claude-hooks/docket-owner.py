@@ -9,6 +9,16 @@ import re
 import shlex
 import subprocess
 import sys
+import time
+
+# Both start through mise shims, which a loaded machine can delay by seconds. Waits only time
+# out to refuse, so they are generous but leave room in the 15-second hook budget for git,
+# branch-ticket.py and the shell wrapper: one docket query, one parser limit per run.
+PATHS_LIMIT = 4
+PARSER_LIMIT = 3
+# Every git lookup in a run shares this limit. rev-parse answers in milliseconds, so the limit
+# only ends a hang, and a run with several targets cannot add up to the hook's timeout.
+GIT_LIMIT = 2
 
 
 def config_home():
@@ -21,6 +31,32 @@ class QueryFailure(ValueError):
         super().__init__('Check docket guard paths --json and run task docket:install if outdated.')
 
 
+class GitTimeout(QueryFailure):
+    # A QueryFailure, so block-file-write.py shows the message; main() keeps the exit status apart.
+    def __init__(self):
+        ValueError.__init__(self, f'git did not answer within {GIT_LIMIT} seconds, so the guard could not tell '
+                                  'whether this path is a docket record. Try again once git responds.')
+
+
+@cache
+def git_deadline():
+    return time.monotonic() + GIT_LIMIT
+
+
+def git(directory, *args):
+    remaining = git_deadline() - time.monotonic()
+    if remaining <= 0:
+        raise GitTimeout
+    try:
+        # Don't let a calling commit hook redirect git to its own checkout.
+        return subprocess.check_output(
+            ['git', '-C', str(directory), *args],
+            env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')},
+            stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=remaining, text=True).rstrip('\n')
+    except subprocess.TimeoutExpired:
+        raise GitTimeout from None
+
+
 def unique_object(pairs):
     result = dict(pairs)
     if len(result) != len(pairs):
@@ -31,11 +67,11 @@ def unique_object(pairs):
 # Built-in protections: the whole list when the query fails, and added to every live answer,
 # so an older docket's shorter inventory is accepted but cannot grant access.
 MINIMUM = {
-    'git_common': {'docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit', 'docket/migrated',
-                   'docket/kept', 'docket/questions', 'docket/steps'},
+    'git_common': {'docket/approvals', 'docket/go', 'docket/hold', 'docket/jev', 'docket/build-limit', 'docket/migrated',
+                   'docket/kept', 'docket/questions', 'docket/review', 'docket/steps', 'docket/work-branch'},
     'checkout': {'questions', 'steps'},
-    'data': {'approvals', 'signed-approval', 'pulls', 'remote', 'requests.json', 'sent-back'},
-    'owner_flags': {'--owner', '--ryan'}, 'owner_commands': {'build-limit'},
+    'data': {'approvals', 'signed-approval', 'pulls', 'remote', 'requests.json', 'sent-back', 'records'},
+    'owner_flags': {'--owner', '--ryan'}, 'owner_commands': {'build-limit', 'capacity order', 'capacity set', 'work-branch'},
     'owner_ui_send': {'answer', 'go', 'ungo'},
 }
 
@@ -71,7 +107,7 @@ def read_inventory():
     env.update(XDG_CONFIG_HOME=str(config_home()), XDG_DATA_HOME=str(data_home()))
     try:
         raw = subprocess.check_output(['docket', 'guard', 'paths', '--json'], env=env,
-                                      stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+                                      stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=PATHS_LIMIT)
     except (OSError, subprocess.SubprocessError) as error:
         raise QueryFailure from error
     return parse_inventory(raw)
@@ -85,27 +121,41 @@ def parse_inventory(raw):
         raise QueryFailure from error
     if not isinstance(result, dict):
         raise QueryFailure
-    if set(result) != {*MINIMUM, 'config', 'data_root'} | (result.keys() & PROJECT_CONFIG_FILES.keys()):
+    keys = {*MINIMUM, 'config', 'data_root'} | (result.keys() & PROJECT_CONFIG_FILES.keys())
+    expected = {'config': config_home() / 'docket/config.toml', 'data_root': data_home() / 'docket'}
+    # Docket that keeps owner records under the data root renames git_common to legacy_git_common.
+    if set(result) == keys - {'git_common'} | {'legacy_git_common', 'owner_records', 'owner_record_names'}:
+        result['git_common'] = result.pop('legacy_git_common')
+        name_list(result.pop('owner_record_names'), NAME)
+        expected['owner_records'] = expected['data_root'] / 'records'
+    elif set(result) != keys:
         raise QueryFailure
-    config = config_home() / 'docket/config.toml'
     # Older docket versions do not list project settings. New ones must name the same files.
-    projects = project_config_paths(config)
+    projects = project_config_paths(expected['config'])
     for key, path in projects.items():
         result.setdefault(key, str(path))
-    for key, expected in (('config', config), ('data_root', data_home() / 'docket'), *projects.items()):
-        if result[key] != str(expected):
+    for key, path in (expected | projects).items():
+        if result[key] != str(path):
             raise QueryFailure
-        result[key] = expected
+        result[key] = path
+    # Data's built-in 'records' entry protects everything under owner_records.
+    result.pop('owner_records', None)
     for key, minimum in MINIMUM.items():
-        values = result[key]
         pattern = {'owner_commands': r'[\w-]+(?: [\w-]+)*', 'owner_flags': r'--[\w-]+',
-                   'owner_ui_send': r'[\w-]+'}.get(key, r'[\w.-]+(?:/[\w.-]+)*')
-        if not isinstance(values, list) or any(
-                not isinstance(v, str) or not re.fullmatch(pattern, v) or {'.', '..'} & set(v.split('/'))
-                for v in values):
-            raise QueryFailure
-        result[key] = set(values) | minimum
+                   'owner_ui_send': r'[\w-]+'}.get(key, NAME)
+        result[key] = name_list(result[key], pattern) | minimum
     return result
+
+
+NAME = r'[\w.-]+(?:/[\w.-]+)*'
+
+
+def name_list(values, pattern):
+    if not isinstance(values, list) or any(
+            not isinstance(v, str) or not re.fullmatch(pattern, v) or {'.', '..'} & set(v.split('/'))
+            for v in values):
+        raise QueryFailure
+    return set(values)
 
 
 def alternatives(names):
@@ -128,12 +178,7 @@ def owner_text(text):
 
 @cache
 def common(directory):
-    # Don't let a calling commit hook redirect git to its own checkout.
-    result = subprocess.check_output(
-        ['git', '-C', directory, 'rev-parse', '--path-format=absolute', '--git-common-dir'],
-        env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')},
-        stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3, text=True)
-    return Path(result.rstrip('\n')).resolve(strict=True)
+    return Path(git(directory, 'rev-parse', '--path-format=absolute', '--git-common-dir')).resolve(strict=True)
 
 
 @cache
@@ -232,11 +277,20 @@ def check_ambiguous(command):
     shell_tree(source, visit)
 
 
+@cache
+def parser_deadline():
+    return time.monotonic() + PARSER_LIMIT
+
+
 def shell_tree(source, visit=None):
     for dialect in ('bash', 'zsh'):
         try:
-            tree = subprocess.check_output(['shfmt', '-ln', dialect, '--to-json'], input=source,
-                                           cwd=Path(__file__).resolve().parent, timeout=1, stderr=subprocess.DEVNULL)
+            # Every parse in this hook run shares one limit, so a second dialect cannot double the wait.
+            remaining = parser_deadline() - time.monotonic()
+            if remaining <= 0:
+                raise QueryFailure
+            tree = subprocess.check_output(['shfmt', '-ln', dialect, '--to-json'], input=source, timeout=remaining,
+                                           cwd=Path(__file__).resolve().parent, stderr=subprocess.DEVNULL)
             parsed = json.loads(tree, object_hook=visit)
             if parsed.get('Type') != 'File':
                 raise QueryFailure
@@ -378,7 +432,7 @@ def invocation(words, cwd, command):
 
 
 WRITERS = set('touch mkdir tee mv rm rmdir unlink truncate install ln dd patch ed ex vim nvim '
-              'rsync sponge shred chmod chown git find apply_patch'.split())
+              'rsync sponge shred chmod chown git find apply_patch trash trash-put'.split())
 SCRIPT = r'python[\d.]*|ruby|perl|node'
 
 
@@ -418,6 +472,9 @@ def literal_operands(node):
         yield node
 
 
+READ_MODES = ('r', 'rt', 'rb', 'br', 'tr')
+
+
 def targets(call):
     """Yield mutated operands, including the source of a move but not a copy."""
     name = call_name(call)
@@ -428,7 +485,7 @@ def targets(call):
         mode = argument(call, 0 if method else 1, 'mode')
         if mode is None and not any(kw.arg is None for kw in call.keywords):
             return  # Default is read-only.
-        if path_string(mode) in ('r', 'rt', 'rb', 'br', 'tr'):
+        if path_string(mode) in READ_MODES:
             return
         yield receiver if method else argument(call, 0, 'file')
     elif name in ('copy', 'copyfile', 'move') and (module == 'shutil' or receiver is None):
@@ -497,6 +554,63 @@ def json_lookups(tree):
                         yield call
 
 
+def read_only_python(tree, piped):
+    """Recognize simple data filters, not arbitrary Python without known writers."""
+    value_syntax = (ast.Module, ast.Expr, ast.Constant, ast.Load, ast.Store,
+                    ast.List, ast.Tuple, ast.Dict, ast.IfExp, ast.BoolOp, ast.And, ast.Or,
+                    ast.Compare, ast.Eq, ast.NotEq, ast.Subscript, ast.Slice, ast.ListComp, ast.DictComp)
+    reserved = {'json', 'sys', 'open', 'print', 'isinstance', 'dict', 'list'}
+    nodes = list(ast.walk(tree))
+    bindings = {node.id for node in nodes if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)}
+    if bindings & reserved:
+        return False
+    # Recognize attributes only in the calls that use them. A value obtained
+    # from arbitrary attribute access or an unknown call isn't plain data.
+    attributes = set()
+    for node in nodes:
+        match node:
+            case ast.Call(func=ast.Name(id='print'), keywords=[]):
+                pass
+            case ast.Call(func=ast.Name(id='isinstance'),
+                          args=[_, ast.Name(id='dict' | 'list')], keywords=[]):
+                pass
+            case ast.Call(func=ast.Name(id='open'), args=[_], keywords=[]):
+                pass
+            case (ast.Call(func=ast.Name(id='open'), args=[_, ast.Constant(value=mode)], keywords=[]) |
+                  ast.Call(func=ast.Name(id='open'), args=[_],
+                           keywords=[ast.keyword(arg='mode', value=ast.Constant(value=mode))])):
+                if mode not in READ_MODES:
+                    return False
+            case ast.Call(func=ast.Attribute(value=ast.Name(id=name), attr='get') as method,
+                          args=[_, *rest], keywords=[]) if name in bindings and len(rest) <= 1:
+                attributes.add(method)
+            case ast.Call(func=ast.Attribute(value=ast.Name(id='json'), attr='load') as method,
+                          args=[reader], keywords=[]):
+                match reader:
+                    case ast.Attribute(value=ast.Name(id='sys'), attr='stdin') if piped:
+                        attributes.add(reader)
+                    case ast.Call(func=ast.Name(id='open')):
+                        pass  # The walk checks the open's arguments separately.
+                    case _:
+                        return False
+                attributes.add(method)
+            case ast.Name(id=name) if name in bindings or name in reserved:
+                pass
+            case ast.Assign(targets=[ast.Name()]):
+                pass
+            case ast.comprehension(target=ast.Name(), is_async=0):
+                pass
+            case ast.Import(names=modules) if all(m.name in ('json', 'sys') and m.asname is None for m in modules):
+                pass
+            case ast.alias() | ast.keyword() | ast.Attribute():
+                pass  # The enclosing import or call checks aliases and keywords.
+            case _ if isinstance(node, value_syntax):
+                pass
+            case _:
+                return False
+    return all(not isinstance(node, ast.Attribute) or node in attributes for node in nodes)
+
+
 # On macOS cd resolves /tmp to /private/tmp. Normalize only that prefix:
 # links inside the Claude tree must still be visible to the checks below.
 REAL_TMP = Path('/tmp').resolve()
@@ -552,6 +666,8 @@ def script_destinations(source, cwd, piped, scratch_cd):
         tree = ast.parse(source)
     except SyntaxError:
         yield None
+        return
+    if not any(char in source for char in '$`') and read_only_python(tree, piped):
         return
     lookups = set(json_lookups(tree)) if piped else set()
     calls = [call for call in ast.walk(tree) if isinstance(call, ast.Call) and call not in lookups]
@@ -645,36 +761,116 @@ def inline_heredoc(match, quoted):
     return interpreter + ' -c ' + shlex.quote(body) + ' ' + match['tail']
 
 
+def copy_destination(args):
+    """The cp or mv destination operand, or None.
+
+    With -t the final operand is an input. Otherwise skip trailing flags and
+    redirects when finding the destination.
+    """
+    destination = None
+    options = True
+    for j, arg in enumerate(args):
+        if options and arg == '--':
+            options = False
+            continue
+        if options and arg in ('-t', '--target-directory') and j + 1 < len(args):
+            return args[j + 1]
+        if options and arg.startswith(('-t', '--target-directory=')):
+            return arg.removeprefix('--target-directory=').removeprefix('-t') or None
+        if arg.isdecimal() and j + 1 < len(args) and args[j + 1].startswith(('>', '<')):
+            continue
+        if not arg.startswith(('-', '>', '<', '&')) and not (j and re.fullmatch(r'[<>&|]+', args[j - 1])):
+            destination = arg
+    return destination
+
+
+# Programs whose arguments are data, never a command to run. The writers and removers
+# take paths; find runs its -exec command and is handled in heads().
+OPERANDS = set('echo printf grep egrep fgrep rg ag ack cat bat less head tail wc sort uniq cut tr jq ls tree '
+               'stat file readlink realpath basename dirname which type test [ diff cmp cp sed fd'.split())
+# Wrappers that run the command after their options: (options taking a value, options without one).
+# Value options follow the shell guard's option_values. An option in neither set leaves the rest
+# unclassified, as do ssh, watch and parallel, which join a command string.
+WRAPPERS = {
+    'sudo': ({'-u', '-g', '-C', '-D', '-h', '-p', '-T', '-U', '-r', '-t', '--user', '--group', '--chdir',
+              '--host', '--prompt', '--close-from', '--command-timeout', '--other-user', '--role', '--type'},
+             {'-A', '-b', '-E', '-H', '-i', '-k', '-n', '-P', '-S', '-s', '-B', '-N', '--askpass', '--background',
+              '--bell', '--preserve-env', '--set-home', '--login', '--non-interactive', '--stdin', '--shell'}),
+    'doas': ({'-C', '-u'}, {'-n', '-s'}),
+    'env': ({'-u', '-C', '--unset', '--chdir'}, {'-', '-i', '-0', '-v', '--ignore-environment', '--null', '--debug'}),
+    'xargs': ({'-n', '-I', '-L', '-P', '-s', '-a', '-d', '-E', '--max-args', '--max-lines', '--max-procs',
+               '--max-chars', '--arg-file', '--delimiter', '--process-slot-var'},
+              {'-0', '-r', '-t', '-p', '-x', '-o', '--null', '--no-run-if-empty', '--verbose', '--interactive',
+               '--exit', '--open-tty'}),
+    'nice': ({'-n', '--adjustment'}, set()),
+    'timeout': ({'-k', '-s', '--kill-after', '--signal'}, {'-v', '--verbose', '--preserve-status', '--foreground'}),
+    'command': (set(), {'-p'}),
+    'exec': ({'-a'}, {'-c', '-l'}),
+    'nohup': (set(), set()),
+    'time': ({'-f', '-o', '--format', '--output'}, {'-p', '-v', '-a', '--portability', '--verbose', '--append'}),
+}
+ASSIGNMENT = re.compile(r'[A-Za-z_]\w*=')
+
+
+def wrapped_command(name, words, i):
+    """Index of the command a wrapper runs, or None for an option this cannot classify."""
+    values, flags = WRAPPERS[name]
+    while i < len(words) and words[i].startswith('-'):
+        option = words[i]
+        i += 1
+        if option == '--':
+            break
+        if option in values:
+            i += 1
+        elif not (option in flags or option.split('=', 1)[0] in values
+                  or (option[1:2] != '-' and option[:2] in values)
+                  or (name == 'nice' and re.fullmatch(r'-\d+', option))):
+            return None
+    while name in ('env', 'sudo') and i < len(words) and ASSIGNMENT.match(words[i]):
+        i += 1
+    return i + 1 if name == 'timeout' else i  # Skip the duration.
+
+
+def heads(words, start=0):
+    """Indices of words in command position: the program, and any command a known wrapper or
+    find -exec runs. After a program this cannot classify, every later word counts, so an unknown
+    wrapper cannot hide a remover."""
+    i = start
+    while i < len(words) and ASSIGNMENT.match(words[i]):
+        i += 1
+    if i >= len(words):
+        return
+    yield i
+    name = os.path.basename(words[i])
+    args = words[i + 1:]
+    if name in WRAPPERS and not (name == 'command' and args[:1] in (['-v'], ['-V'])):
+        command = wrapped_command(name, words, i + 1)
+        yield from range(i + 1, len(words)) if command is None else heads(words, command)
+    elif name == 'find':
+        for j in range(i + 1, len(words)):
+            if words[j] in ('-exec', '-execdir', '-ok', '-okdir'):
+                yield from heads(words, j + 1)
+    elif name == 'rg' and any(a == '--pre' or a.startswith('--pre=') for a in args):
+        yield from range(i + 1, len(words))
+    elif name == 'fd' and {'-x', '-X', '--exec', '--exec-batch'} & set(args):
+        yield from range(i + 1, len(words))
+    elif name not in OPERANDS | WRITERS | REMOVERS | {'command'}:
+        yield from range(i + 1, len(words))
+
+
 def destinations(words):
     """Literal output operands. Do not mistake a protected input for a write."""
     for i, word in enumerate(words):
         if re.fullmatch(r'[;&|()\n]*>[>|]?', word) and i + 1 < len(words):
             yield words[i + 1]
-    for i, word in enumerate(words):
-        name = os.path.basename(word)
+    for i in heads(words):
+        name = os.path.basename(words[i])
         args = words[i + 1:]
         if not args:
             continue
         if name == 'cp':
-            # With -t the final operand is an input. Otherwise skip trailing
-            # flags and redirects when finding the destination.
-            destination = None
-            options = True
-            for j, arg in enumerate(args):
-                if options and arg == '--':
-                    options = False
-                    continue
-                if options and arg in ('-t', '--target-directory') and j + 1 < len(args):
-                    destination = args[j + 1]
-                    break
-                if options and arg.startswith(('-t', '--target-directory=')):
-                    destination = arg.removeprefix('--target-directory=').removeprefix('-t')
-                    break
-                if arg.isdecimal() and j + 1 < len(args) and args[j + 1].startswith(('>', '<')):
-                    continue
-                if not arg.startswith(('-', '>', '<', '&')) and not (j and re.fullmatch(r'[<>&|]+', args[j - 1])):
-                    destination = arg
-            if destination:
+            destination = copy_destination(args)
+            if destination is not None:
                 yield destination
         elif name in ('sed', 'perl', 'ruby'):
             if any(re.match(r'-[a-zA-Z]*i|--in-place', a) for a in args):
@@ -682,9 +878,78 @@ def destinations(words):
         elif name in WRITERS:
             if name == 'git' and not {'rm', 'mv', 'restore', 'checkout', 'apply'} & set(args):
                 continue
-            if name == 'find' and not {'-delete', '-exec'} & set(args):
+            if name == 'find' and not {'-delete', '-exec', '-execdir', '-ok', '-okdir'} & set(args):
                 continue
             yield from args
+
+
+REMOVERS = {'rm', 'rmdir', 'unlink', 'shred', 'trash', 'trash-put'}
+
+
+def removals(words):
+    """Operands a command deletes or moves away. A folder among them takes everything inside with it."""
+    positions = list(heads(words))
+    for i in positions:
+        name = os.path.basename(words[i])
+        args = words[i + 1:]
+        if 'git' in map(os.path.basename, words[:i]):
+            return  # Git's rm and mv never touch the Git folder.
+        if name in REMOVERS:
+            yield from args
+        elif name == 'mv':
+            sources = list(args)
+            destination = copy_destination(args)
+            if destination is not None:
+                # Moving into a folder leaves the folder in place.
+                del sources[len(sources) - 1 - sources[::-1].index(destination)]
+            yield from sources
+        elif name == 'find' and ('-delete' in args or any(
+                k > i and os.path.basename(words[k]) in REMOVERS | {'mv'} for k in positions)):
+            # A command run by -exec gets each match, so it can remove a start point too.
+            # Start points follow the -H/-L/-P/-D/-O options and come before the first expression.
+            j = 0
+            while j < len(args) and (args[j] in ('-H', '-L', '-P', '-D') or re.fullmatch(r'-O\d*', args[j])):
+                j += 2 if args[j] == '-D' else 1
+            for arg in args[j:]:
+                if arg.startswith(('-', '!', '(')):
+                    break
+                yield arg
+
+
+@cache
+def configured_stores():
+    """Git stores of every configured repo, or None without a readable repo list."""
+    try:
+        commons = configured()
+    except GitTimeout:
+        raise
+    except (KeyError, ValueError, TypeError, OSError, subprocess.SubprocessError):
+        return None
+    return git_stores(commons)
+
+
+def git_stores(commons):
+    stores = {c / name for c in commons for name in facts()['git_common']}
+    return stores | {store.resolve() for store in stores}
+
+
+def check_holder(path):
+    """Refuse a removal target that is, or contains, the data root or a configured repo's Git store."""
+    if not path.is_dir():
+        return  # Paths at or inside a store have their own checks; only a folder can hold one.
+    root = facts()['data_root']
+    stores = configured_stores()
+    if stores is None:
+        # Without the repo list, protect the repo the target sits in, as a write there would be.
+        folder = path
+        while not folder.is_dir() and folder != folder.parent:
+            folder = folder.parent
+        try:
+            stores = git_stores({common(folder)})
+        except (OSError, subprocess.SubprocessError):
+            stores = set()
+    if any(store.is_relative_to(path) for store in {root, root.resolve(), *stores}):
+        raise ValueError
 
 
 def checkout_record(context, *, follow=True):
@@ -700,11 +965,8 @@ def checkout_record(context, *, follow=True):
     while not parent.is_dir() and parent != parent.parent:
         parent = parent.parent
     try:
-        top = subprocess.check_output(
-            ['git', '-C', str(parent), 'rev-parse', '--show-toplevel'],
-            env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')},
-            stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3, text=True).rstrip('\n')
-    except (OSError, subprocess.SubprocessError):
+        top = git(parent, 'rev-parse', '--show-toplevel')
+    except (OSError, subprocess.CalledProcessError):
         return True
     location = os.path.realpath(context) if follow else Path(context).parent.resolve() / Path(context).name
     relative = os.path.relpath(location, os.path.realpath(top))
@@ -792,8 +1054,9 @@ def protected_project_config():
     return paths | {path.resolve() for path in paths}
 
 
-def project_config_target(path):
-    return path in protected_project_config()
+def project_config_target(path, *, removal=False):
+    protected = protected_project_config()
+    return path in protected or (removal and any(target.is_relative_to(path) for target in protected))
 
 
 def file_write(path, cwd):
@@ -819,6 +1082,7 @@ def file_write(path, cwd):
 
 
 def writes(words, cwd, piped, scratch_cd):
+    removed = set(removals(words))
     for word, text in outputs(words, cwd, piped, scratch_cd):
         context = os.path.normpath(word if word.startswith('/') else f'{cwd}/{word}')
         candidate = Path(expand_home(word))
@@ -831,8 +1095,12 @@ def writes(words, cwd, piped, scratch_cd):
         check_approval_path(resolved)
         check_data_path(lexical)
         check_data_path(resolved)
-        if project_config_target(lexical) or project_config_target(resolved):
+        removing = word in removed
+        if project_config_target(lexical, removal=removing) or project_config_target(resolved, removal=removing):
             raise ValueError
+        if removing:
+            check_holder(lexical)
+            check_holder(resolved)
         # A literal cat redirect may name an ordinary-looking link to a record.
         if words[:1] == ['cat'] and lexical.is_absolute() and lexical != resolved:
             file_write(candidate, '/')
@@ -847,6 +1115,24 @@ def writes(words, cwd, piped, scratch_cd):
                 raise ValueError
             continue
         require_scratch_parent(path)
+
+
+@cache
+def require_no_command_substitutions(command):
+    has_substitution = False
+
+    def visit(node):
+        nonlocal has_substitution
+        if node.get('Type') == 'CmdSubst':
+            has_substitution = True
+        return node
+
+    try:
+        shell_tree(command.encode(), visit)
+    except QueryFailure as error:
+        raise ValueError('Cannot classify shell substitutions') from error
+    if has_substitution:
+        raise ValueError('Ambiguous token in a command with substitutions')
 
 
 def check(command, cwd, original=None):
@@ -886,7 +1172,12 @@ def check(command, cwd, original=None):
     for token in [*tokens, ';']:
         if not re.fullmatch(r'[;&|()\n`]+', token):
             if '$(' in token or '`' in token:
-                check(token, cwd, original)
+                if token == command:
+                    # shlex can return a mixed redirect/backtick token unchanged.
+                    # Stop at this fixed point only for substitution-free source.
+                    require_no_command_substitutions(original)
+                else:
+                    check(token, cwd, original)
             words.append(quoted.get(token, token))
             continue
         if words[:1] == ['cd']:
@@ -918,6 +1209,9 @@ def main():
     tool = payload.get('tool_input') or {}
     try:
         check(tool.get('command') or tool.get('cmd') or '', Path(payload.get('cwd') or os.getcwd()))
+    except GitTimeout as error:
+        print(error, file=sys.stderr)
+        return 6  # The shell wrapper says git did not answer; it does not pass this stderr through.
     except QueryFailure as error:
         print(error, file=sys.stderr)
         return 5

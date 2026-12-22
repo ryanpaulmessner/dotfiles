@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import runpy
+import shlex
 import shutil
 import subprocess
 import sys
@@ -11,7 +12,9 @@ import unittest
 from unittest.mock import patch
 
 HOOK = Path(__file__).resolve().with_name('block-dangerous-shell.sh')
+DOCKET_OWNER = Path(__file__).resolve().with_name('docket-owner.py')
 GO = 'docket go demo-1 --owner'
+SHFMT = shutil.which('shfmt')
 
 
 def stub_paths(home, env):
@@ -29,9 +32,10 @@ def stub_paths(home, env):
 echo call >> "$HOME/queries"
 case "$FAILURE" in
     slow) exec sleep 10 ;;
+    sluggish) sleep 2.2 ;;
     old) exit 2 ;;
 esac
-echo "$FACTS" | sed "s|DATA_ROOT|${XDG_DATA_HOME:-$HOME/.local/share}/docket|"
+echo "$FACTS" | sed "s|DATA_ROOT|${XDG_DATA_HOME:-$HOME/.local/share}/docket|g"
 ''')
     stub.chmod(0o755)
 
@@ -67,6 +71,65 @@ class DocketOwner(unittest.TestCase):
             self.assertEqual(result.returncode, code, result.stderr)
             if code:
                 self.assertIn(refusal, result.stderr)
+
+    def owner_records_env(self, **change):
+        # The answer from docket with owner records moved under the data root.
+        facts = json.loads(self.env['FACTS'])
+        facts['legacy_git_common'] = facts.pop('git_common')
+        facts.update(owner_records='DATA_ROOT/records', owner_record_names=[
+            'approvals', 'build-limit', 'go', 'hold', 'kept', 'migrated', 'questions', 'steps'])
+        facts.update(change)
+        return dict(self.env, FACTS=json.dumps(facts))
+
+    def test_owner_records_answer(self):
+        env = self.owner_records_env()
+        self.check('docket ready', 0, env=env)
+        self.check('docket future act', 0, env=env)
+        self.check('docket ui send confirm', env=env)
+        records = self.home / '.local/share/docket/records'
+        for path in (records / 'configured-abc123/go', records / 'configured-abc123/go/demo-1',
+                     records / 'configured-abc123/new', records / 'configured-abc123', records,
+                     '.git/docket/go/demo', '.git/docket/future/a', self.link / 'steps/s'):
+            self.file_check(path, env=env)
+        self.file_check('README.md', 0, env=env)
+        self.file_check(self.home / '.local/share/docket/records-old/a', 0, env=env)
+        for path in ('~/.local/share/docket/records/configured-abc123/hold/demo-1',
+                     '$XDG_DATA_HOME/docket/records/configured-abc123/go', '.git/docket/go/demo-1',
+                     '.git/docket/future/a'):
+            self.check(f'touch {path}', env=env)
+        self.check(f'touch {records}/other-def456/go', cwd=self.other, env=env)
+        self.check('touch README.md', 0, env=env)
+
+    def test_invalid_owner_records_answer(self):
+        self.check('docket ready', 0, env=self.owner_records_env())
+        facts = json.loads(self.owner_records_env()['FACTS'])
+        legacy = facts['legacy_git_common']
+        for env in (self.owner_records_env(git_common=legacy), self.owner_records_env(extra=True),
+                    dict(self.env, FACTS=json.dumps({k: v for k, v in facts.items() if k != 'owner_record_names'})),
+                    dict(self.env, FACTS=json.dumps({k: v for k, v in facts.items() if k != 'owner_records'})),
+                    dict(self.env, FACTS=json.dumps({k: v for k, v in facts.items() if k != 'legacy_git_common'})),
+                    dict(self.env, FACTS=json.dumps(dict(facts, git_common=legacy, legacy_git_common=None))),
+                    self.owner_records_env(owner_records='DATA_ROOT/other'),
+                    self.owner_records_env(owner_records='DATA_ROOT/records/'),
+                    self.owner_records_env(owner_records='records'), self.owner_records_env(owner_records=None),
+                    self.owner_records_env(owner_records=['DATA_ROOT/records']),
+                    self.owner_records_env(owner_record_names='go'),
+                    self.owner_records_env(owner_record_names=[1]),
+                    self.owner_records_env(owner_record_names=['../escape']),
+                    self.owner_records_env(owner_record_names=['go/..']),
+                    self.owner_records_env(owner_record_names=['bad name']),
+                    self.owner_records_env(legacy_git_common=['docket/../x'])):
+            self.check('touch ordinary', 0, env=env)
+            self.check('docket ready', env=env, refusal='task docket:install')
+
+    def test_fallback_covers_owner_records(self):
+        env = dict(self.env, FAILURE='old')
+        records = self.home / '.local/share/docket/records'
+        for path in (records, records / 'configured-abc123/go/demo-1', records / 'other-def456/new'):
+            self.file_check(path, env=env)
+        self.file_check('README.md', 0, env=env)
+        self.check('touch ~/.local/share/docket/records/configured-abc123/go', env=env)
+        self.check(f'touch {records}/a', cwd=self.other, env=env)
 
     def test_inventory_only_records(self):
         for path in ('.git/docket/future/a', 'decisions/a', '~/.local/share/docket/future/a',
@@ -132,6 +195,10 @@ class DocketOwner(unittest.TestCase):
         self.check('touch ordinary', 0, env=env)
         self.check('docket ready', env=env, refusal='task docket:install')
 
+    def test_slow_paths_query(self):
+        # A loaded machine can take seconds to start docket; an answer within the limit still counts.
+        self.check('docket dep rm a b', 0, env=dict(self.env, FAILURE='sluggish'))
+
     def test_failed_paths_query(self):
         for failure in ('old', 'slow'):
             env = dict(self.env, FAILURE=failure)
@@ -156,6 +223,60 @@ class DocketOwner(unittest.TestCase):
             self.check(f'touch {self.repo}/.git/docket/{name}/a', cwd=self.link, env=env)
         self.check('touch README.md', 0, env=env)
 
+    def test_work_branch_is_built_in(self):
+        # docket-a03's work-branch record and command, from an answer that omits them and on fallback.
+        facts = json.loads(self.env['FACTS'])
+        facts['git_common'] = [v for v in facts['git_common'] if v != 'docket/work-branch']
+        facts['owner_commands'] = [v for v in facts['owner_commands'] if v != 'work-branch']
+        env = dict(self.env, FACTS=json.dumps(facts))
+        self.check('docket ready', 0, env=env)
+        self.check('touch .git/docket/work-branch', env=env)
+        fallback = dict(self.env, FAILURE='old')
+        self.check('touch .git/docket/work-branch', env=fallback)
+        self.check(f'touch {self.repo}/.git/docket/work-branch/a', cwd=self.link, env=fallback)
+
+    def test_review_record_is_built_in(self):
+        # dot-1kz: docket-u0h's docket/review record, from an answer that omits it, on fallback and from a linked worktree.
+        # Agents may run docket review report (not owner-only), so the command stays allowed.
+        facts = json.loads(self.env['FACTS'])
+        facts['git_common'] = [v for v in facts['git_common'] if v != 'docket/review']
+        env = dict(self.env, FACTS=json.dumps(facts))
+        self.check('docket ready', 0, env=env)
+        self.check('touch .git/docket/review', env=env)
+        fallback = dict(self.env, FAILURE='old')
+        self.check('touch .git/docket/review', env=fallback)
+        self.check(f'touch {self.repo}/.git/docket/review/a', cwd=self.link, env=fallback)
+        self.check('docket review report demo-1 --note notes/a.md', 0, env=env)
+
+    def test_jev_record_is_built_in(self):
+        # dot-j59: docket's docket/jev record, from an answer that omits it, on fallback and from a linked worktree.
+        facts = json.loads(self.env['FACTS'])
+        facts['git_common'] = [v for v in facts['git_common'] if v != 'docket/jev']
+        env = dict(self.env, FACTS=json.dumps(facts))
+        self.check('touch .git/docket/jev', env=env)
+        fallback = dict(self.env, FAILURE='old')
+        self.check('touch .git/docket/jev', env=fallback)
+        self.check(f'touch {self.repo}/.git/docket/jev/a', cwd=self.link, env=fallback)
+
+    def test_capacity_commands_are_built_in(self):
+        # dot-slp: docket-nwi.10's capacity set and capacity order join the built-in owner commands.
+        # A pipe into a script never refuses them: neither is a read, and bare owner commands are docket's to refuse.
+        facts = json.loads(self.env['FACTS'])
+        facts['owner_commands'] = [v for v in facts['owner_commands'] if v not in ('capacity set', 'capacity order')]
+        env = dict(self.env, FACTS=json.dumps(facts))
+        self.check('docket capacity --json | python3 -c "print(1)"', 0, env=env)
+        hook = DOCKET_OWNER
+        probe = (f'import importlib.util as u, json; s = u.spec_from_file_location("d", {str(hook)!r}); '
+                 'm = u.module_from_spec(s); s.loader.exec_module(m); print(json.dumps(sorted(m.facts()["owner_commands"])))')
+        for case, source in (('live', env), ('fallback', dict(self.env, FAILURE='old'))):
+            with self.subTest(answer=case):
+                result = subprocess.run([sys.executable, '-c', probe], env=dict(source, PYTHONDONTWRITEBYTECODE='1'), cwd=self.home,
+                                        capture_output=True, text=True, timeout=30)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                commands = json.loads(result.stdout.strip().splitlines()[-1])
+                self.assertIn('capacity set', commands)
+                self.assertIn('capacity order', commands)
+
     def test_fallback_docket_operands(self):
         env = dict(self.env, FAILURE='old')
         for command in ('cd /tmp/docket', 'gh pr list --repo org/docket', 'mkdir -p .git/docket',
@@ -176,11 +297,39 @@ class DocketOwner(unittest.TestCase):
                         "cat <<'EOF'\ndocket ready\nEOF\ndocket ready"):
             self.check(command, env=env, refusal='task docket:install')
 
-    def test_ambiguous_docket_requires_parser(self):
+    def parser(self, body):
         parser = self.home / 'shfmt'
-        parser.write_text('#!/bin/sh\nexit 1\n')
+        parser.write_text(f'#!/bin/sh\nshfmt={shlex.quote(SHFMT)}\n{body}\n')
         parser.chmod(0o755)
         self.addCleanup(parser.unlink)
+
+    def test_ambiguous_docket_requires_parser(self):
+        self.parser('exit 1')
+        self.check('echo ok # try docket ready', env=dict(self.env, FAILURE='old'), refusal='task docket:install')
+
+    def test_missing_parser(self):
+        tools = self.home / 'no-shfmt'
+        tools.mkdir()
+        self.addCleanup(shutil.rmtree, tools)
+        for name in ('bash', 'cat', 'dirname', 'jq', 'python3', 'sh', 'sed', 'echo'):
+            (tools / name).symlink_to(shutil.which(name))
+        env = dict(self.env, FAILURE='old', PATH=f'{self.home}:{tools}')
+        self.check('echo ok # try docket ready', env=env, refusal='task docket:install')
+        (tools / 'shfmt').symlink_to(SHFMT)
+        self.check('echo ok # try docket ready', 0, env=env)
+
+    def test_slow_parser(self):
+        # Seconds to start under load is an answer, not an outage.
+        self.parser('sleep 1.2\nexec "$shfmt" "$@"')
+        self.check('echo ok # try docket ready', 0, env=dict(self.env, FAILURE='old'))
+
+    def test_hung_parser(self):
+        self.parser('exec sleep 30')
+        self.check('echo ok # try docket ready', env=dict(self.env, FAILURE='old'), refusal='task docket:install')
+
+    def test_parser_dialects_share_one_limit(self):
+        # Bash fails slowly, then zsh answers slowly: together they exceed the one parser limit.
+        self.parser('sleep 1.6\n[ "$2" = zsh ] || exit 1\nexec "$shfmt" "$@"')
         self.check('echo ok # try docket ready', env=dict(self.env, FAILURE='old'), refusal='task docket:install')
 
     def test_fallback_never_authorizes_docket(self):
@@ -197,6 +346,23 @@ class DocketOwner(unittest.TestCase):
         self.check('touch a b; docket ready', env=env, refusal='task docket:install')
         self.assertEqual(calls.read_text(), 'call\n')
         self.check('docket ready', 0)
+
+    def test_fallback_refuses_newer_owner_commands(self):
+        # dot-jk5: docket's live answer lists these 12 commands. On fallback every docket command
+        # at command head is refused, so none of these depends on the built-in list.
+        env = dict(self.env, FAILURE='old')
+        for command in ('docket check', 'docket check --clean-closed demo-1', 'docket go demo-1 --owner',
+                        'docket go demo-1', 'docket park --owner', 'docket park',
+                        'docket pull unpair t --epoch 1 --owner', 'docket pull unpair t --epoch 1',
+                        'docket question answer q --owner --accept', 'docket question answer q --accept',
+                        'docket question reopen q --owner', 'docket question reopen q',
+                        'docket remote act x', 'docket remote act x --owner',
+                        'docket repo add --owner', 'docket repo add',
+                        'docket step cannot-do s --reason x --owner', 'docket step cannot-do s --reason x',
+                        'docket step done s --owner', 'docket step done s',
+                        'docket triage --list', 'docket triage demo-1 park --owner', 'docket triage demo-1 park',
+                        'docket unpark --owner', 'docket unpark'):
+            self.check(command, env=env, refusal='task docket:install')
 
     def test_invalid_paths_response(self):
         facts = json.loads(self.env['FACTS'])
@@ -261,7 +427,7 @@ class DocketOwner(unittest.TestCase):
                     'python3 -c \'Path(".git/docket/approvals/a").read_text()\''):
             self.check(cmd, 0)
 
-    def file_check(self, path, code=1):
+    def file_check(self, path, code=1, *, env=None):
         probe = """
 import runpy, sys
 from pathlib import Path
@@ -273,8 +439,10 @@ except (ValueError, OSError, RuntimeError):
 """
         with self.subTest(path=path):
             result = subprocess.run([sys.executable, '-I', '-c', probe, HOOK.with_name('docket-owner.py'),
-                                     path, self.repo], cwd=self.home, env=self.env, text=True, capture_output=True)
-            self.assertEqual(result.stderr, '')
+                                     path, self.repo], cwd=self.home, env=env or self.env, text=True,
+                                    capture_output=True)
+            if env is None or 'FAILURE' not in env:
+                self.assertEqual(result.stderr, '')
             self.assertEqual(result.returncode, code)
 
     def test_file_destinations(self):
@@ -619,6 +787,217 @@ No'''
                      "Path('out').write_text('questions/q.md')", "f.write('questions/q.md')",
                      "render(Path('questions/q.md').read_text())"):
             self.check(f'python3 -c "{body}"', 0)
+
+    def folder_moves(self):
+        # Folders that hold docket's records: the data root, its parent and the Git stores around them.
+        data = self.home / '.local/share/docket'
+        git = self.repo / '.git'
+        # Only an existing folder can hold records, so give each repo a store and a neighbour.
+        for folder in (data / 'records', data.parent / 'other', git / 'docket/go', self.other / '.git/docket/go'):
+            folder.mkdir(parents=True, exist_ok=True)
+        return [f'mv {data} /tmp/x', f'mv --target-directory=/tmp/x {data}', f'mv {data}/ /tmp/x',
+                f'mv {data.parent} /tmp/x', f'mv {git}/docket /tmp/x', f'mv {git} /tmp/x',
+                f'/usr/bin/rm -rf {data}', f'rmdir {git}/docket', f'find {data} -delete']
+
+    def test_record_folders(self):
+        for cmd in self.folder_moves():
+            for cwd in (self.repo, self.other):
+                self.check(cmd, cwd=cwd)
+        for cmd in ('mv .git /tmp/x', 'mv .git/docket /tmp/x', '/usr/bin/rm -rf .', 'mv ~/.local/share/docket /tmp/x',
+                    f'mv -t /tmp/x {self.repo}', f'cd {self.home} && /usr/bin/rm -rf configured',
+                    'find -L ~/.local/share/docket -delete', 'find -D tree -O2 ~/.local -name x -delete'):
+            self.check(cmd)
+        # A linked worktree's .git is a pointer file; the store stays in the main checkout.
+        self.check('mv .git /tmp/x', 0, self.link)
+        self.check(f'mv {self.repo}/.git /tmp/x', cwd=self.link)
+        # Seam 3: paths at or inside a store stay refused.
+        data = self.home / '.local/share/docket'
+        for cmd in (f'/usr/bin/rm -rf {data}/records', f'mv -t /tmp/x {data}/records'):
+            self.check(cmd)
+
+    def test_trash_record_folders(self):
+        # Seam 1: trash front ends delete their operands like rm does.
+        self.folder_moves()
+        data = self.home / '.local/share/docket'
+        (data / 'records/x').touch()
+        for cmd in (f'trash {data}', f'trash {data}/records/x', f'trash-put {self.repo}/.git/docket',
+                    f'trash -- {data}'):
+            self.check(cmd)
+        for cmd in ('trash /tmp/x', 'trash-put /tmp/x'):
+            self.check(cmd, 0)
+
+    def test_record_folder_neighbours(self):
+        self.folder_moves()
+        data = self.home / '.local/share/docket'
+        for cmd in ('mv /tmp/a /tmp/b', f'mv {data.parent}/other /tmp/x', f'cp -r {data} /tmp/x',
+                    f'ls {data}', f'/usr/bin/rm -rf {data.parent}/other', 'mv src/a.py .',
+                    f'mv a {data.parent}/', 'find . -name x -exec grep y {} +', 'git mv a .',
+                    'git rm -r --cached .', f'cp a {self.repo}', 'touch .'):
+            self.check(cmd, 0)
+        # A scratch repo's Git folder holds no protected records.
+        self.check('mv .git /tmp/x', 0, self.other)
+        self.check(f'/usr/bin/rm -rf {self.other}', 0)
+
+    def test_fallback_record_folders(self):
+        env = dict(self.env, FAILURE='old')
+        for cmd in self.folder_moves():
+            # A path ending in docket can also read as a docket call, which the fallback refuses outright.
+            self.check(cmd, env=env, refusal='BLOCKED: ')
+        self.check('mv /tmp/a /tmp/b', 0, env=env)
+
+    def test_record_folders_without_config(self):
+        # Without the repo list, the repo around the target counts as configured.
+        original = self.config.read_text()
+        self.addCleanup(self.config.write_text, original)
+        self.config.unlink()
+        self.folder_moves()
+        for cmd in ('mv .git /tmp/x', 'rmdir .git/docket', f'/usr/bin/rm -rf {self.home}/.local/share'):
+            for cwd in (self.repo, self.other):
+                self.check(cmd, cwd=cwd)
+        for cmd in ('/usr/bin/rm -rf build', 'mv /tmp/a /tmp/b', f'mv {self.home}/.local/share/other /tmp/x'):
+            self.check(cmd, 0)
+
+    def owner(self, command, code, cwd=None, *, env=None):
+        # The owner guard alone: the shell guard refuses any unquoted rm word on its own.
+        env = self.env if env is None else env
+        with self.subTest(command=command, cwd=cwd):
+            python = subprocess.run([HOOK.with_name('hook-python.sh'), '--resolve'], env=env, text=True,
+                                    capture_output=True, check=True).stdout.strip()
+            payload = {'cwd': str(cwd or self.repo), 'tool_input': {'command': command}}
+            result = subprocess.run([python, '-I', DOCKET_OWNER], cwd=self.home, env=env, text=True,
+                                    capture_output=True, input=json.dumps(payload))
+            self.assertEqual(result.returncode, code, result.stderr)
+
+    def project_config_homes(self):
+        yield self.config.parent, self.env
+        custom = self.home / 'custom-config'
+        folder = custom / 'docket'
+        folder.mkdir(parents=True, exist_ok=True)
+        facts = dict(json.loads(self.env['FACTS']), config=str(folder / 'config.toml'))
+        yield folder, dict(self.env, XDG_CONFIG_HOME=str(custom), FACTS=json.dumps(facts))
+
+    def test_project_config_shell_mutations(self):
+        for folder, env in self.project_config_homes():
+            for name in ('projects.toml', 'projects.local.toml'):
+                path = folder / name
+                for cmd in (f'echo x > {path}', f'echo x >> {path}', f'echo x | tee {path}',
+                            f'sed -i s/a/b/ {path}', f'cp source {path}', f'mv source {path}',
+                            f'install source {path}', f'ln -s source {path}', f'mv {path} away',
+                            f'/usr/bin/rm {path}', f'trash {path}', f'cp {name} {folder}',
+                            f"cat > {path} <<'EOF'\nx\nEOF", f'cd {folder} && touch {name}',
+                            f"python3 -c 'open(\"{path}\", \"w\")'"):
+                    self.owner(cmd, 1, env=env)
+                if 'XDG_CONFIG_HOME' in env:
+                    self.owner(f'echo x > "$XDG_CONFIG_HOME/docket/{name}"', 1, env=env)
+                else:
+                    self.owner(f'echo x > ~/.config/docket/{name}', 1, env=env)
+            for cmd in (f'mv {folder} away', f'/usr/bin/rm -rf {folder}/', f'trash {folder}',
+                        f'mv {folder.parent} away'):
+                self.owner(cmd, 1, env=env)
+
+    def project_edit(self, tool, path, code, env):
+        with self.subTest(tool=tool, path=path):
+            payload = {'cwd': str(self.repo), 'tool_name': tool, 'tool_input': {'file_path': str(path)}}
+            result = subprocess.run([sys.executable, '-I', HOOK.with_name('block-file-write.py')],
+                                    cwd=self.home, env=env, input=json.dumps(payload), text=True, capture_output=True)
+            self.assertEqual(result.returncode, code, result.stderr)
+            if code:
+                self.assertIn('ask the owner through a docket question', result.stderr)
+            else:
+                self.assertEqual(result.stderr, '')
+
+    def test_project_config_file_tools(self):
+        for folder, env in self.project_config_homes():
+            for path in (folder / 'projects.toml', folder / 'projects.local.toml', folder):
+                for tool in ('Edit', 'Write'):
+                    self.project_edit(tool, path, 2, env)
+
+    def test_project_config_aliases(self):
+        for folder, env in self.project_config_homes():
+            link = folder.parent / 'alias'
+            link.symlink_to(folder, target_is_directory=True)
+            for name in ('projects.toml', 'projects.local.toml'):
+                self.owner(f'tee {link / name}', 1, env=env)
+                self.owner(f'cat {link / name}', 0, env=env)
+                self.project_edit('Edit', link / name, 2, env)
+                body = f'p = "{folder / name}"; open(p, "w")'
+                self.owner(f'python3 -c {shlex.quote(body)}', 3, env=env)
+
+    def test_project_config_reads_and_unrelated_writes(self):
+        for folder, env in self.project_config_homes():
+            for name in ('projects.toml', 'projects.local.toml'):
+                path = folder / name
+                other = self.repo / 'docket' / name
+                for cmd in (f'cat {path}', f'rg project {path}', f'cp {path} copy',
+                            f'echo x > {other}', f'mv {other} away'):
+                    self.owner(cmd, 0, env=env)
+                self.project_edit('Write', other, 0, env)
+                if 'XDG_CONFIG_HOME' in env:
+                    self.owner(f'echo x > ~/.config/docket/{name}', 0, env=env)
+                    self.project_edit('Write', self.config.parent / name, 0, env)
+            for cmd in ('docket ready', 'docket guard paths --json'):
+                self.owner(cmd, 0, env=env)
+
+    def test_valid_project_config_paths(self):
+        for folder, env in self.project_config_homes():
+            for schema in (env, self.owner_records_env()):
+                facts = json.loads(schema['FACTS'])
+                facts.update(config=str(folder / 'config.toml'), projects=str(folder / 'projects.toml'),
+                             projects_local=str(folder / 'projects.local.toml'))
+                current = dict(env, FACTS=json.dumps(facts))
+                self.owner('docket ready', 0, env=current)
+                for key in ('projects', 'projects_local'):
+                    self.owner(f'echo x > {facts[key]}', 1, env=current)
+                    partial = dict(env, FACTS=json.dumps({k: v for k, v in facts.items() if k != key}))
+                    self.owner('docket ready', 0, env=partial)
+                    self.owner(f'echo x > {facts[key]}', 1, env=partial)
+
+    def test_invalid_project_config_paths(self):
+        for folder, env in self.project_config_homes():
+            for key, name in (('projects', 'projects.toml'), ('projects_local', 'projects.local.toml')):
+                for path in (name, str(folder.parent / name), str(folder / name) + '/', None):
+                    facts = dict(json.loads(env['FACTS']), **{key: path})
+                    invalid = dict(env, FACTS=json.dumps(facts))
+                    self.owner('docket ready', 5, env=invalid)
+                    self.owner(f'touch {folder / name}', 1, env=invalid)
+                    self.project_edit('Write', folder / name, 2, invalid)
+
+    def test_remover_words_as_data(self):
+        # Seam 1: a remover or writer name is data unless it is the command being run.
+        self.folder_moves()
+        searches = ('grep -r unlink .', 'grep -r trash .', 'grep -r touch .git', 'rg -n shred .',
+                    'echo mv .git /tmp/x', 'grep -rn rmdir .git/docket')
+        for cmd in (*searches, 'rg -n rm .', 'echo rm .', "printf '%s' rm .", 'command -v rm .',
+                    'git grep -n rm .', 'find . -name rm -print'):
+            self.owner(cmd, 0)
+        for cmd in searches:
+            self.check(cmd, 0)
+        # The shell guard still refuses an unquoted rm word, with its own message.
+        for cmd in ('rg -n rm .', 'echo rm .'):
+            self.check(cmd, refusal='bare rm is blocked')
+
+    def test_removers_in_command_position(self):
+        # Seam 2: wrappers, compound commands and unknown programs never hide a remover.
+        self.folder_moves()
+        for cmd in ('rm -rf .', 'sudo rm -rf .', 'env X=1 rm -rf .', 'nice -n 5 rm -rf .', 'timeout 5 rm -rf .',
+                    'command rm -rf .', 'xargs rm -rf <<< .', 'find . -delete', 'find . -exec rm -rf {} +',
+                    'trash .', 'true && rm -rf .', '(rm -rf .)', "bash -c 'rm -rf .'",
+                    'X=1 /usr/bin/rm -rf .', 'sudo -u root -E env -i nice timeout -s KILL 5 rm -rf .',
+                    'xargs -0 -n 1 rm -rf <<< .', 'nohup unlink .', 'exec -a x rmdir .git/docket',
+                    'find . -execdir /usr/bin/rm -rf {} \\;', 'find . -name x -ok rm -rf . \\;',
+                    'mywrap rm -rf .', 'sudo --unknown echo rm -rf .', 'timeout --what 5 echo rm -rf .',
+                    'echo x | sudo trash-put .', '> out rm -rf .', 'grep x; rm -rf .',
+                    'echo $(rm -rf .)', 'mv .git /tmp/x', 'sudo mv .git /tmp/x', 'sudo -En echo rm -rf .',
+                    'timeout --signal=KILL 5 rm -rf .', 'nice -5 rm -rf .', 'xargs -I{} rm -rf {} <<< .',
+                    'rg --pre rm .', 'fd -x rm -rf . .', 'sudo - echo rm -rf .', 'time -p command -- rm -rf .'):
+            self.owner(cmd, 1)
+            self.check(cmd)
+        # Writers also count only in command position.
+        for cmd in ('echo touch .git/docket/go/x', 'grep -r tee questions/q.md'):
+            self.owner(cmd, 0)
+        for cmd in ('sudo touch .git/docket/go/x', 'env X=1 tee questions/q.md', 'mywrap touch steps/s',
+                    'xargs touch .git/docket/go/x'):
+            self.owner(cmd, 1)
 
     def test_reads(self):
         for cmd in ('cat .git/docket/build-limit', 'ls .git/docket/go/', 'git diff questions/q.md',

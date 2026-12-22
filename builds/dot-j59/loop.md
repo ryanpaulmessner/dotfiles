@@ -1,0 +1,29 @@
+# Loop: dot-j59
+
+- Build name: dotfiles-jev-record
+- Tickets: dot-j59
+- Worktree: ~/dev/dotfiles-jev-record
+- Branch: fix/dot-j59-jev-record
+- Base SHA: 32d4c3c654483b291f68cd591ba75717b79c2d7f
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-haiku-5-5
+- Brief: ~/dev/dotfiles/builds/dot-j59/brief.md
+- Report: ~/dev/dotfiles/builds/dot-j59/report.md
+- Fix rounds: 0
+- Model policy: default
+- Stage log: {"at": "2026-12-19T19:03:33Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-jev-record --branch fix/dot-j59-jev-record", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:03:33Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-jev-record --branch fix/dot-j59-jev-record", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t30d
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T19:03:36Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-haiku-5-5", "evidence": "terminal t30d", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-j59/report.md at 2026-12-19T19:18:22Z
+- Stage log: {"at": "2026-12-19T19:20:15Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head eab9bee648897d99f55ff759179edbb537f037cc", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:20:15Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head eab9bee648897d99f55ff759179edbb537f037cc", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:20:21Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/136 at eab9bee648897d99f55ff759179edbb537f037cc", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:25:08Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/136 at eab9bee648897d99f55ff759179edbb537f037cc", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:25:44Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/136", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:25:45Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 136: MINIMUM git_common includes docket/jev. The owner_commands gap is filed as dot-jk5.", "foreman": "t2j8"}

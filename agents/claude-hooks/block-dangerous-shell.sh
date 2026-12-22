@@ -19,6 +19,9 @@ block() {
   if [[ $status == 5 ]]; then
     block 'Check docket guard paths --json and run task docket:install if outdated.'
   fi
+  if [[ $status == 6 ]]; then
+    block 'git did not answer within 2 seconds, so the guard could not tell whether this command writes a docket record. Try again once git responds.'
+  fi
   if [[ $status == 3 ]]; then
     block 'The guard could not tell where this script writes. Write the file with the file tool or split the command so the destination is a literal path.'
   fi
@@ -52,18 +55,27 @@ check_push_fallback() {
 # Bash 3.2 misparses backticks in a here-document nested inside $(...).
 check_shell_command() {
   "$python" -I - "$0" 3<<<"$input" 2>&1 <<'PY'
+from functools import cache
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 hook_dir = Path(sys.argv[1]).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(hook_dir))
+# One limit for every parse in this run. docket-owner.py's worst passing case (4 s docket query,
+# 3 s parser) plus this and start-up stays well inside the 15-second hook budget.
+PARSER_LIMIT = 3
+parser_timeout = (f'the shell parser (shfmt) did not answer within {PARSER_LIMIT} seconds; '
+                  'the removal check refuses what it cannot parse.')
 bare = 'bare rm is blocked; use /usr/bin/rm only for explicit, intentional throwaway deletes.'
 plugin_refusal = 'leave Claude plugin installs to the owner, with no sessions open'
+pattern_kill = ('pkill -f, pkill --full and killall match processes by name or command line; '
+                'stop a process by its recorded PID with kill <pid>.')
 
 step_refusal = 'Use one short tracked command on that machine, or ticket it first.'
 push_form_refusal = (
@@ -167,6 +179,48 @@ def check_destructive_git_fallback(command):
         result = subprocess.run(['grep', '-Eq', prefix + pattern], input=command, text=True)
         if result.returncode == 0:
             sys.exit(destructive_git_refusals[subcommand])
+
+
+
+upstream_question_refusal = ('Solve it in docket or the skills, or record the gap on the ticket; '
+                             'do not ask the owner to request it upstream.')
+
+issue_kind = r'(?:issues?|(?:feature\s+)?requests?|bug\s+reports?)'
+herdr = r'herdr\b(?!-)'
+new_feature = r'(?:an?\s+)?(?:new\s+)?(?:feature|option)s?\b'
+herdr_upstream = re.compile(
+    r'\b(?:open(?:ing)?|fil(?:e|ing)|submit(?:ting)?|post(?:ing)?|rais(?:e|ing))\s+'
+    r'(?:(?:an?|the|new|upstream|github)\s+){0,3}'
+    rf'(?:{issue_kind}\s+(?:upstream\s+)?(?:on|in|with|to)\s+(?:the\s+)?{herdr}'
+    rf"|{herdr}(?:['’]s)?\s+(?:upstream\s+)?{issue_kind}\b)"
+    rf'|\brequest(?:ing)?\s+{new_feature}\s+(?:from|on|with)\s+{herdr}'
+    rf'|\bask(?:ing)?\s+{herdr}\s+for\s+{new_feature}',
+    re.IGNORECASE,
+)
+
+
+def herdr_upstream_question(program, args):
+    if program not in ('docket', 'docket-cli'):
+        return False
+    words = iter(args)
+    for verb in ('question', 'new'):
+        if next((arg for arg in words if arg != '--json'), None) != verb:
+            return False
+
+    matches = False
+    for arg in words:
+        if arg == '--':
+            break
+        if arg in ('-h', '--help'):
+            return False
+        if not arg.startswith('--') or arg == '--json':
+            continue
+        flag, equals, value = arg.partition('=')
+        if not equals:
+            value = next(words, '')
+        if flag in ('--title', '--ask') and herdr_upstream.search(value):
+            matches = True
+    return matches
 
 
 def unsafe_step(program, args):
@@ -333,7 +387,7 @@ def wrapped(program, rest, raw, shell, indirect, destructive_only):
 
 
 def check(args, raw, shell, indirect=False, *, destructive_only=False):
-    global refuse_step, saw_push
+    global refuse_step, refuse_upstream_question, saw_push
     name, *rest = args
     if pushes or destructive_git:
         strict_name = step_words.get(raw[0], name)
@@ -357,8 +411,14 @@ def check(args, raw, shell, indirect=False, *, destructive_only=False):
     if name == 'rm' and not destructive_only:
         sys.exit(bare)
     program = os.path.basename(name)
+    if not destructive_only and (program == 'killall' or (
+            program == 'pkill' and any(re.fullmatch(r'--full|-[A-Za-z]*f[A-Za-z]*', a) for a in rest))):
+        sys.exit(pattern_kill)
+    # Finish the walk so existing refusals take precedence.
     if steps and not destructive_only and unsafe_step(program, [step_words[w] for w in raw[1:]]):
-        refuse_step = True  # Finish the walk so existing refusals take precedence.
+        refuse_step = True
+    if upstream_questions and not destructive_only and herdr_upstream_question(program, rest):
+        refuse_upstream_question = True
     if program == 'claude' and not destructive_only:
         raw = check_plugins(rest, raw)
     if program == 'hc' and not destructive_only and rest[:1] == ['rm']:
@@ -404,6 +464,11 @@ def check(args, raw, shell, indirect=False, *, destructive_only=False):
         sys.exit(bare)
 
 
+@cache
+def parser_deadline():
+    return time.monotonic() + PARSER_LIMIT
+
+
 def parse(text, shell=True, *, destructive_only=False):
     # shfmt drops the opaque expansion marker when reparsing a shell string.
     indirect = request and shell and '\0' in text
@@ -415,8 +480,12 @@ def parse(text, shell=True, *, destructive_only=False):
             parse(text, destructive_only=True)
     source = text.encode()
     for dialect in ('bash', 'zsh'):
+        # Nested shell strings and the second dialect share one limit, so they cannot multiply the wait.
+        remaining = parser_deadline() - time.monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired('shfmt', PARSER_LIMIT)
         try:
-            tree = subprocess.check_output(['shfmt', '-ln', dialect, '--to-json'], input=source,
+            tree = subprocess.check_output(['shfmt', '-ln', dialect, '--to-json'], input=source, timeout=remaining,
                                            cwd=hook_dir, stderr=subprocess.DEVNULL)
             break
         except FileNotFoundError:
@@ -455,6 +524,7 @@ steps = refuse_step = False
 pushes = saw_push = shfmt_missing = False
 destructive_git = False
 other_triggers = False
+upstream_questions = refuse_upstream_question = False
 step_words = {}
 try:
     with open(3) as stream:
@@ -471,7 +541,9 @@ try:
         merge = approval['checker'](command, cwd, enforce)
     plugins = bool(re.search(r'\bclaude\b', plain) and re.search(r'\bplugins?\b', plain))
     steps = '--machine' in plain and 'step' in plain and ('docket' in plain or 'ask.py' in plain)
-    # Cheap candidate filter only. The walk distinguishes commands from quoted data.
+    # Cheap candidate filters only. The walk distinguishes commands from quoted data.
+    upstream_questions = ('herdr' in plain.lower() and ('--title' in plain or '--ask' in plain)
+                          and all(token in plain for token in ('docket', 'question', 'new')))
     request = 'owner-request' in plain
     if request or 'HC_TERMINAL_ID' in os.environ and (
             'launch.py' in plain or 'closeout.py' in plain or
@@ -490,14 +562,17 @@ try:
     subcommand_named = bool(destructive_git_pattern.search(plain))
     has_expansion = '$' in plain or '`' in plain
     destructive_git = (git_named and subcommand_named) or (has_expansion and (git_named or subcommand_named))
-    other_triggers = bool(role_check or merge or link_check or plugins or steps or re.search(r'\brm\b', plain))
+    other_triggers = bool(role_check or merge or link_check or plugins or steps or upstream_questions
+                          or re.search(r'\b(rm|pkill|killall)\b', plain))
     if pushes or other_triggers or destructive_git:
         parse(command, shell=False)
     if refuse_step:
         sys.exit(step_refusal)
+    if refuse_upstream_question:
+        sys.exit(upstream_question_refusal)
     if saw_push:
         sys.exit(10)
-except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError, RecursionError):
+except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError, RecursionError) as error:
     if destructive_git:
         check_destructive_git_fallback(command)
         if not (pushes or other_triggers):
@@ -519,6 +594,8 @@ except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, T
         sys.exit(step_refusal)
     if pushes:
         sys.exit('could not parse shell command for push checks.')
+    if isinstance(error, subprocess.TimeoutExpired):
+        sys.exit(parser_timeout)
     sys.exit('could not parse shell command for removal checks.')
 PY
 }

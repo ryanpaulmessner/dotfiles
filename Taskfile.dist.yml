@@ -95,6 +95,14 @@ tasks:
     desc: Merge the tracked Claude Code hooks into user settings
     cmd: agents/claude-hooks/hook-python.sh scripts/claude-hooks.py
 
+  codex:hooks:
+    desc: Merge and trust the tracked Codex shell guards in $CODEX_HOME/hooks.json (default ~/.codex)
+    cmd: agents/claude-hooks/hook-python.sh -B scripts/codex-hooks.py
+
+  pi:settings:
+    desc: Merge the tracked Pi harness settings into ~/.pi/agent/settings.json
+    cmd: agents/claude-hooks/hook-python.sh -B scripts/pi-settings.py
+
   docket:install:
     desc: Install docket from DOCKET_DIR (defaults to ~/dev/utils/docket)
     env:
@@ -148,8 +156,10 @@ tasks:
       - Symlink status
       - Git hooks are owned by lefthook
       - The dispatch recheck service, once installed, is running
+      - Herdr core matches the dispatch CLI contract, when the check is available
 
       Use this to diagnose issues before or after installation.
+    silent: true
     cmds:
       - cmd: |
           echo "🔍 Dotfiles Health Check"
@@ -260,6 +270,18 @@ tasks:
           fi
           echo ""
 
+          echo "Codex hooks"
+          if ! agents/claude-hooks/hook-python.sh -B scripts/codex-hooks.py --check; then
+            FAILURES=$((FAILURES + 1))
+          fi
+          echo ""
+
+          echo "Pi settings"
+          if ! agents/claude-hooks/hook-python.sh -B scripts/pi-settings.py --check; then
+            FAILURES=$((FAILURES + 1))
+          fi
+          echo ""
+
           # Git hooks: lefthook must own the active hooks (core.hooksPath unset)
           echo "🪝 Git Hooks"
           if command -v docket &>/dev/null; then
@@ -288,6 +310,9 @@ tasks:
           if ! bash services/dispatch-recheck/service.sh doctor; then
             FAILURES=$((FAILURES + 1))
           fi
+          echo ""
+
+          bash scripts/herdr-contract.sh || FAILURES=$((FAILURES + 1))
           echo ""
 
           # macOS specific checks

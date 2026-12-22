@@ -1,0 +1,29 @@
+# Loop: dot-qot
+
+- Build name: dotfiles-no-squash
+- Tickets: dot-qot
+- Worktree: ~/dev/dotfiles-no-squash
+- Branch: fix/dot-qot-no-squash
+- Base SHA: c2d4a0a4123157e900cd0e3e22adf50d9ed531db
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-haiku-5-5
+- Brief: ~/dev/dotfiles/builds/dot-qot/brief.md
+- Report: ~/dev/dotfiles/builds/dot-qot/report.md
+- Fix rounds: 0
+- Model policy: default
+- Stage log: {"at": "2026-12-19T20:45:08Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-no-squash --branch fix/dot-qot-no-squash", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T20:45:08Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-no-squash --branch fix/dot-qot-no-squash", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t30s
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T20:46:05Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-haiku-5-5", "evidence": "terminal t30s", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-qot/report.md at 2026-12-19T21:12:12Z
+- Stage log: {"at": "2026-12-19T21:13:09Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head c1de86ead7acbde77512aae3fc1a4c4a22cbb6c8", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T21:13:09Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head c1de86ead7acbde77512aae3fc1a4c4a22cbb6c8", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T21:13:19Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/138 at c1de86ead7acbde77512aae3fc1a4c4a22cbb6c8", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T21:17:57Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/138 at c1de86ead7acbde77512aae3fc1a4c4a22cbb6c8", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T21:18:32Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/138", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T21:18:34Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 138: merge guard refuses gh pr merge --squash/--rebase/-s/-r before any approval lookup.", "foreman": "t2j8"}

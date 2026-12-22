@@ -1,0 +1,17 @@
+{
+  "base": "64e87c5a021235a4cabda4fe62b35da45278934d",
+  "tip": "3a44a314e7c5e3a740b90fcf92ac3e4d244912e6",
+  "gates": [
+    {
+      "command": "nice -n 19 task --concurrency 4 ci:hooks",
+      "exit": 0,
+      "time": "2026-12-19T07:11:34.916886+00:00"
+    },
+    {
+      "command": "nice -n 19 task --concurrency 4 ci:run",
+      "exit": 0,
+      "time": "2026-12-19T07:12:36.927497+00:00"
+    }
+  ],
+  "tested": "4497d1df322ae62ebeb374b41908831bba9b9b89"
+}

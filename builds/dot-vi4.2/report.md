@@ -4,7 +4,7 @@ Versions read: herdr-app 0.1.21, Omarchy 4.0.0.alpha, quickshell 0.3.2, qt6-decl
 
 ## (a) Herdr app mod
 
-Sources: `/home/rpmessner/.config/herdr-app/AGENTS.md` (read in full), `/home/rpmessner/.config/herdr-app/herdr.d.ts`, `/home/rpmessner/.config/herdr-app/gpui-kit.d.ts` (searched), `/home/rpmessner/.config/herdr-app/mods/`, `herdr-app --help`, `--skill`, `commands`, `status`.
+Sources: `~/.config/herdr-app/AGENTS.md` (read in full), `~/.config/herdr-app/herdr.d.ts`, `~/.config/herdr-app/gpui-kit.d.ts` (searched), `~/.config/herdr-app/mods/`, `herdr-app --help`, `--skill`, `commands`, `status`.
 
 **What it is.** A folder `~/.config/herdr-app/mods/<name>/` with `main.js` (a class extending `View`) and `mod.json`. The JavaScript describes native GPUI elements. There is no DOM, HTML, CSS, web view, Node API or `setTimeout` [V, AGENTS.md:39-51].
 

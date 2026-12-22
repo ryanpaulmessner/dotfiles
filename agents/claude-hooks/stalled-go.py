@@ -1,4 +1,5 @@
 """Claude Stop hook: surface stalled tickets, stale holds and reports once per coordinator turn."""
+from datetime import UTC, datetime
 import hashlib
 import json
 import os
@@ -82,6 +83,27 @@ def go_state(repo, timeout):
     return holds, reports
 
 
+def not_queued(tickets, repo, deadline):
+    """Drop tickets waiting for a slot or holding a live grant."""
+    try:
+        capacity = json.loads(probe('docket', 'capacity', '--json', cwd=repo, timeout=remaining(deadline)))
+        queued = {w['ticket'] for w in capacity['waiting']}
+        granted = capacity.get('granted', [])
+        if not isinstance(granted, list):
+            return tickets
+        now = datetime.now(UTC)
+        for grant in granted:
+            try:
+                expires = datetime.fromisoformat(grant['expires'])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if expires.tzinfo is not None and expires > now:
+                queued.add(grant['ticket'])
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, TimeoutError):
+        return tickets  # An unreadable queue explains nothing.
+    return [t for t in tickets if t['id'] not in queued]
+
+
 def main():
     event = json.load(sys.stdin)
     if (event.get('hook_event_name') != 'Stop' or event.get('agent_id')
@@ -116,6 +138,8 @@ def main():
                 warnings.add('docket skipped checks; the stalled list could not be trusted.')
             else:
                 tickets = [t for t in result['tickets'] if t['accounted']['kind'] == 'stalled']
+                if tickets:
+                    tickets = not_queued(tickets, repo, deadline)
                 if global_session:
                     if any(not isinstance(t['id'], str) or not t['id'] for t in tickets):
                         raise ValueError

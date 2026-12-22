@@ -1,0 +1,30 @@
+# Loop: dot-jip
+
+- Build name: dotfiles-codex-hooks
+- Tickets: dot-jip
+- Worktree: ~/dev/dotfiles-codex-hooks
+- Branch: feat/dot-jip-codex-hooks
+- Base SHA: a014414f6a294ec8bf11ee116cad824a2543ddac
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-opus-5-5
+- Brief: ~/dev/dotfiles/builds/dot-jip/brief.md
+- Report: ~/dev/dotfiles/builds/dot-jip/report.md
+- Fix rounds: 0
+- Model policy: complex
+- Stage log: {"at": "2026-12-19T17:32:07Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-codex-hooks --branch feat/dot-jip-codex-hooks", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:32:07Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-codex-hooks --branch feat/dot-jip-codex-hooks", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t2z9
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T17:35:39Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-opus-5-5", "evidence": "terminal t2z9", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-jip/report.md at 2026-12-19T17:57:21Z
+- Stage log: {"at": "2026-12-19T17:58:12Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head a748a0c9a74e3b03ffb479bb825cf1a69ccf6c93", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:58:12Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head a748a0c9a74e3b03ffb479bb825cf1a69ccf6c93", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:58:19Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/127 at a748a0c9a74e3b03ffb479bb825cf1a69ccf6c93", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:12:54Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/127 at a748a0c9a74e3b03ffb479bb825cf1a69ccf6c93", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:13:14Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/127", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:13:15Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 127: task codex:hooks registers and trusts the two house shell guards in Codex (install, sync), doctor checks them. Owner runs the task (step filed).", "foreman": "t2j8"}

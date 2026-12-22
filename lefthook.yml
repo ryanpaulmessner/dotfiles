@@ -12,6 +12,9 @@ pre-commit:
     - name: Check formatting
       run: dprint check --allow-no-files {staged_files}
 
+    - name: Check absolute home paths
+      run: python3 -B scripts/check_home_paths.py
+
     - name: tickets (docket check)
       run: docket check
 

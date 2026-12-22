@@ -2,24 +2,42 @@
 """Refuse `git push` of a branch whose name carries no ticket id, in repos that use docket.
 
 Reads the hook payload on stdin. Exit 1 with a reason on stdout to block. Fails open: when the
-repository cannot be worked out from the command text, the push is allowed.
+repository cannot be worked out from the command text, the push is allowed. A git that does not
+answer in time is refused: it could be a docket repo.
 """
+from functools import cache
 import json
 import os
 import re
 import shlex
 import subprocess
 import sys
+import time
 
 EXEMPT = {'pr-assets'}
+# Every lookup in a run shares this limit. It runs inside block-dangerous-shell.sh's 15-second
+# budget after docket-owner.py (docket 4 s, parser 3 s, git 2 s) and before its removal parser (3 s).
+GIT_LIMIT = 1
+
+
+@cache
+def git_deadline():
+    return time.monotonic() + GIT_LIMIT
 
 
 def prefix_for(directory):
+    remaining = git_deadline() - time.monotonic()
     try:
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired('git', GIT_LIMIT)
         top = subprocess.check_output(['git', '-C', directory, 'rev-parse', '--show-toplevel'],
-                                      stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True).strip()
+                                      stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True,
+                                      timeout=remaining).strip()
         with open(os.path.join(top, 'docket.toml'), encoding='utf-8') as handle:
             found = re.search(r'^prefix\s*=\s*"([a-z0-9]+)"', handle.read(), re.M)
+    except subprocess.TimeoutExpired:
+        raise ValueError(f'git did not answer within {GIT_LIMIT} second, so the branch name could not be '
+                         'checked for a ticket id. Try the push again once git responds.') from None
     except (OSError, subprocess.CalledProcessError):
         return None
     return found.group(1) if found else None

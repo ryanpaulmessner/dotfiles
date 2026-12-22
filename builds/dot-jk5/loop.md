@@ -1,0 +1,29 @@
+# Loop: dot-jk5
+
+- Build name: dotfiles-owner-commands
+- Tickets: dot-jk5
+- Worktree: ~/dev/dotfiles-owner-commands
+- Branch: fix/dot-jk5-owner-commands
+- Base SHA: 90c83c87961aa843b44fd1af178fb8527a7e217e
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-haiku-5-5
+- Brief: ~/dev/dotfiles/builds/dot-jk5/brief.md
+- Report: ~/dev/dotfiles/builds/dot-jk5/report.md
+- Fix rounds: 0
+- Model policy: default
+- Stage log: {"at": "2026-12-19T19:28:41Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-owner-commands --branch fix/dot-jk5-owner-commands", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:28:41Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-owner-commands --branch fix/dot-jk5-owner-commands", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t30h
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T19:34:35Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-haiku-5-5", "evidence": "terminal t30h", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-jk5/report.md at 2026-12-19T19:47:58Z
+- Stage log: {"at": "2026-12-19T19:48:52Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 8eec1bcf6d76ea967c658964df56551065fc9d38", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:48:52Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 8eec1bcf6d76ea967c658964df56551065fc9d38", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:48:58Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/137 at 8eec1bcf6d76ea967c658964df56551065fc9d38", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:53:54Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/137 at 8eec1bcf6d76ea967c658964df56551065fc9d38", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:55:06Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/137", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:55:07Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 137: test pins that the 12 newer owner commands are refused on fallback. The guard was already correct: every docket command at command head is refused when guard paths fails.", "foreman": "t2j8"}

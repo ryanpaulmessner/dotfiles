@@ -268,6 +268,59 @@ esac''')
             self.assertIn(text, response['reason'].lower())
         self.assertNotIn('demo-2', response['reason'])
 
+    def test_waiting_for_slot_is_accounted(self):
+        # Until docket-nwi.13, docket stalled can call a prepared ticket stalled while capacity queues it.
+        self.fixture('stalled', 'stalled')
+        self.capacity(waiting=[dict(ticket='demo-1', place=13)])
+        out, err = self.stop()
+        self.assertEqual(err, '')
+        reason = json.loads(out)['reason']
+        self.assertIn('demo-2', reason)
+        self.assertNotIn('demo-1', reason)
+
+    def capacity(self, **data):
+        (self.repo / 'capacity.json').write_text(json.dumps(data))
+        self.tool('docket', '''case "$*" in
+  'stalled --json') cat stalled.json ;;
+  'capacity --json') cat capacity.json ;;
+  *) exit 2 ;;
+esac''')
+
+    def test_unexpired_grant_is_accounted(self):
+        self.fixture('stalled', 'stalled')
+        self.capacity(waiting=[], granted=[
+            dict(ticket='demo-1', project='demo', job='new', slot='guaranteed',
+                 at='2000-01-01T00:00:00Z', expires='2099-01-01T00:00:00Z'),
+        ])
+        out, err = self.stop()
+        self.assertEqual(err, '')
+        reason = json.loads(out)['reason']
+        self.assertNotIn('demo-1', reason)
+        self.assertIn('demo-2', reason)
+
+    def test_only_unexpired_grants_are_accounted(self):
+        self.fixture(*('stalled',) * 7)
+        self.capacity(waiting=[dict(ticket='demo-7', place=13)], granted=[
+            dict(ticket='demo-1', expires='2000-01-01T00:01:00Z'),
+            dict(ticket='demo-2'),
+            dict(ticket='demo-3', expires='not a timestamp'),
+            dict(ticket='demo-4', expires=None),
+            dict(ticket='demo-5', expires='2099-01-01T00:00:00'),
+            dict(ticket='demo-6', expires='2099-01-01T00:00:00Z'),
+        ])
+        out, err = self.stop()
+        self.assertEqual(err, '')
+        reason = json.loads(out)['reason']
+        self.assertEqual([i for i in range(1, 8) if f'demo-{i}:' in reason], [1, 2, 3, 4, 5])
+
+    def test_unreadable_capacity_keeps_stalled(self):
+        self.fixture('stalled', 'stalled')
+        out, err = self.stop()  # The fixture's docket refuses capacity.
+        self.assertEqual(err, '')
+        reason = json.loads(out)['reason']
+        self.assertIn('demo-1', reason)
+        self.assertIn('demo-2', reason)
+
     def test_accounted(self):
         self.fixture('building', 'asked', 'held', 'in_review', 'blocked_by')
         self.assertEqual(self.stop(), ('', ''))
@@ -335,7 +388,8 @@ with open(os.environ['HOME'] + '/calls', 'a') as log:
                 self.assertCountEqual((self.home / 'calls').read_text().splitlines(), [
                     'hc ls --label role=coordinator --json', 'hc get repo --json',
                     *(f'hc get {t} --json' for t in live),
-                    f'docket stalled --json{scope}', f'go-state.py {terminal} []'])
+                    f'docket stalled --json{scope}', f'go-state.py {terminal} []',
+                    *(['docket capacity --json'] if expected else [])])
 
     def test_no_unique_initiative_owner_keeps_unfiltered_query(self):
         self.initiatives('repo', 'AB')

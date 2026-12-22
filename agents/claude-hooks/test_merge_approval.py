@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from test_docket_owner import stub_paths
-from test_roles import REFUSAL, SCOPED, pair, session
+from test_roles import REFUSAL, SCOPED, UNKNOWN, pair, session
 
 HOOK = Path(__file__).resolve().with_name('block-dangerous-shell.sh')
 URL = 'https://github.com/example/project/pull/42'
@@ -102,7 +102,7 @@ esac
         self.assertEqual(result.returncode, code, result.stderr)
         self.assertNotIn('docket question', result.stderr)
         self.assertIn(reason, result.stderr)
-        if reason in (SCOPED, REFUSAL):
+        if reason in (SCOPED, REFUSAL, UNKNOWN):
             self.assertEqual(result.stderr, f'BLOCKED: {reason}\nCommand: {command}\n')
         elif code == 2:
             self.assertIn('gh pr view <number> --repo <owner/name> --json headRefOid', result.stderr)
@@ -125,7 +125,7 @@ esac
         session(self.home, self.local, self.env, 'coordinator', scope='A')
         self.check(f'{MERGE} {PIN}', 2, SCOPED)
         session(self.home, self.local, self.env, 'coordinator', scope='')
-        self.check(f'{MERGE} {PIN}', 2, REFUSAL)
+        self.check(f'{MERGE} {PIN}', 2, UNKNOWN)
         self.assertFalse((self.home / 'lookups').exists())
 
     def test_merge_authority(self):
@@ -140,7 +140,7 @@ esac
         session(self.home, self.local, self.env, 'global-coordinator')
         self.check(command, 0)
         self.env['SELF'] = 'fail'
-        self.check(command, 2, REFUSAL)
+        self.check(command, 2, UNKNOWN)
         del self.env['HC_TERMINAL_ID']
         self.check(command, 0)
 
@@ -165,6 +165,91 @@ esac
         self.check(f'{MERGE} --match-head-commit {MOVED}', 2, 'Wrong head pin')
         self.output.write_text(json.dumps(dict(signed, head=MOVED)))
         self.check(f'{MERGE} {PIN}', 2, 'Wrong head pin')
+
+    def test_records_only_verdict_is_refused(self):
+        # docket-0my: docket allows a tickets-only pull into the work branch without Approve. This guard doesn't.
+        records = dict(APPROVED, reason='records_only', approved_at=None)
+        for record in (records, {k: v for k, v in records.items() if k != 'approved_at'}):
+            with self.subTest(record=record):
+                self.output.write_text(json.dumps(record))
+                self.check(f'{MERGE} {PIN}', 2, 'No approval on record')
+                self.check(f'{MERGE} --match-head-commit {MOVED}', 2, 'No approval on record')
+                self.check(f'{MERGE} {PIN} --auto', 2, 'Remove --auto')
+        for change, reason in ((dict(approved_at='2026-12-17T14:32:00Z'), 'No approval on record'),
+                               (dict(head=MOVED), 'No approval on record'), (dict(approved=False), 'No approval on record'),
+                               (dict(reason='records'), 'No approval on record'),
+                               (dict(reason='RECORDS_ONLY'), 'No approval on record')):
+            with self.subTest(change=change):
+                self.output.write_text(json.dumps(dict(records, **change)))
+                self.check(f'{MERGE} {PIN}', 2, reason)
+
+    def test_typed_merge_verdict_is_refused(self):
+        for reason in ('type_personal', 'type_prototyping'):
+            for pin in (PIN, f'--match-head-commit {MOVED}'):
+                with self.subTest(reason=reason, pin=pin):
+                    self.output.write_text(json.dumps(dict(APPROVED, reason=reason, approved_at=None)))
+                    self.check(f'{MERGE} {pin}', 2, 'No approval on record')
+
+    def test_invalid_typed_merge_verdict(self):
+        for reason in ('type_personal', 'type_prototyping'):
+            record = dict(APPROVED, reason=reason, approved_at=None)
+            for change, error in ((dict(approved=False), 'No approval on record'),
+                                  (dict(approved_at='2026-12-17T14:32:00Z'), 'No approval on record'),
+                                  (dict(approved_head=MOVED), 'Unexpected approval response'),
+                                  (dict(blockers=['a-1']), 'Unexpected approval response'),
+                                  (dict(reason='type_production'), 'No approval on record')):
+                with self.subTest(reason=reason, change=change):
+                    self.output.write_text(json.dumps(dict(record, **change)))
+                    self.check(f'{MERGE} {PIN}', 2, error)
+
+    def test_approval_carried_verdict_is_refused(self):
+        carried = dict(APPROVED, reason='approval_carried', approved_at='2026-12-15T00:00:00Z', approved_head=MOVED)
+        for fields in ({}, dict(head=MOVED), dict(approved=False)):
+            with self.subTest(fields=fields):
+                self.output.write_text(json.dumps(dict(carried, **fields)))
+                self.check(f'{MERGE} {PIN}', 2, 'No approval on record')
+
+    def test_approval_carried_requires_valid_approved_head(self):
+        carried = dict(APPROVED, reason='approval_carried', approved_at='2026-12-15T00:00:00Z')
+        for fields in ({}, dict(approved_head=None), dict(approved_head=True), dict(approved_head='b' * 39),
+                       dict(approved_head='g' * 40), dict(approved_head=MOVED.upper())):
+            with self.subTest(fields=fields):
+                self.output.write_text(json.dumps(dict(carried, **fields)))
+                self.check(f'{MERGE} {PIN}', 2, 'Unexpected approval response')
+
+    def test_approved_head_is_exclusive_to_approval_carried(self):
+        for reason in ('owner_approved', 'records_only', 'other'):
+            with self.subTest(reason=reason):
+                self.output.write_text(json.dumps(dict(APPROVED, reason=reason, approved_head=MOVED)))
+                self.check(f'{MERGE} {PIN}', 2, 'Unexpected approval response')
+        self.output.write_text(json.dumps(dict(APPROVED, reason='other')))
+        self.check(f'{MERGE} {PIN}', 2, 'No approval on record')
+
+    def test_blocked_verdict_names_tickets_to_resolve(self):
+        self.output.write_text(json.dumps(dict(APPROVED, reason='blocked', approved=False, approved_at=None,
+                                               blockers=['a-1', 'b-2'])))
+        self.check(f'{MERGE} {PIN}', 2,
+                   'Close or resolve the blocking tickets: a-1, b-2. Then retry with a fresh pin.')
+
+    def test_malformed_blocked_verdict_is_unexpected(self):
+        blocked = dict(APPROVED, reason='blocked', approved=False, approved_at=None, blockers=['a-1'])
+        for change in (dict(approved=True), dict(approved=0), dict(approved_at='2026-12-17T14:32:00Z'),
+                       dict(blockers=None), dict(blockers='a-1'), dict(blockers=[]), dict(blockers=['a-1', 7]),
+                       dict(blockers=['']), dict(blockers=['a-1\n'])):
+            with self.subTest(change=change):
+                self.output.write_text(json.dumps(dict(blocked, **change)))
+                self.check(f'{MERGE} {PIN}', 2, 'Unexpected approval response')
+        for key in ('blockers', 'approved_at'):
+            with self.subTest(missing=key):
+                self.output.write_text(json.dumps({k: v for k, v in blocked.items() if k != key}))
+                self.check(f'{MERGE} {PIN}', 2, 'Unexpected approval response')
+
+    def test_blockers_are_exclusive_to_blocked(self):
+        for reason, fields in (('owner_approved', {}), ('records_only', {}),
+                               ('approval_carried', dict(approved_head=MOVED)), ('missing', dict(approved=False))):
+            with self.subTest(reason=reason):
+                self.output.write_text(json.dumps(dict(APPROVED, reason=reason, blockers=['a-1'], **fields)))
+                self.check(f'{MERGE} {PIN}', 2, 'Unexpected approval response')
 
     def test_invalid_approved_at(self):
         for value in (123, True, '', 'yesterday', '2026-12-17', '2026-12-17T02:23:59',
@@ -197,7 +282,7 @@ esac
         for mode in ('fail', 'error', 'timeout'):
             with self.subTest(mode=mode):
                 self.env['MODE'] = mode
-                self.check(f'{MERGE} {PIN}', 2, 'Check docket pull show')
+                self.check(f'{MERGE} {PIN}', 2, 'Could not read approval')
 
     def test_approved_merge_does_not_require_guard_paths(self):
         self.approve(self.project)
@@ -341,6 +426,21 @@ esac
     def test_unrelated_command(self):
         self.check(f'gh pr view {URL} --json headRefOid,state', 0)
         self.check('cd .; gh pr view 42 --json mergeStateStatus', 0)
+
+    def test_squash_and_rebase_refused_before_lookup(self):
+        # No approval is on file: a refusal must come from the flag, not from the approval check.
+        for flag in ('--squash', '--rebase', '-s', '-r', '-sd', '-dr', '-ms', '--squash=false',
+                     '--rebase=true', '--squash=true', '--rebase=false'):
+            with self.subTest(flag=flag):
+                self.check(f'{MERGE} {PIN} {flag}', 2, 'Use --merge')
+                self.assertFalse((self.home / 'lookups').exists())
+
+    def test_plain_merge_flags_allowed(self):
+        self.approve(self.project)
+        for flags in ('--merge', '-m', '-md', '-d', '--delete-branch', '--admin', '--merge=true',
+                      '-dm', '--disable-auto=false'):
+            with self.subTest(flags=flags):
+                self.check(f'gh pr merge 42 --repo example/project {flags} {PIN}', 0)
 
     def test_disabled(self):
         self.switch.unlink()

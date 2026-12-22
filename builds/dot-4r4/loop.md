@@ -1,0 +1,33 @@
+# Loop: dot-4r4
+
+- Build name: dotfiles-read-only-scripts
+- Tickets: dot-4r4
+- Worktree: ~/dev/dotfiles-read-only-scripts
+- Branch: fix/dot-4r4-read-only-scripts
+- Base SHA: 50cdb466f592a9887253cefbb2a2845f1e581807
+- Coordinator: t4dv
+- Harness: pi
+- Model: openai-codex/gpt-6.2-sol
+- Brief: ~/dev/dotfiles/builds/dot-4r4/brief.md
+- Report: ~/dev/dotfiles/builds/dot-4r4/report.md
+- Fix rounds: 0
+- Stage log: {"at": "2026-12-20T19:25:40Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-read-only-scripts --branch fix/dot-4r4-read-only-scripts", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-20T19:25:41Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-read-only-scripts --branch fix/dot-4r4-read-only-scripts", "foreman": "t4dv"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t4m6
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-20T19:53:16Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on openai-codex/gpt-6.2-sol", "evidence": "terminal t4m6", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-20T20:05:00Z", "kind": "check", "check": "gate", "head": "cc347ebaf76d272dfa08c537091566919312493b", "result": "pass", "stage": "build", "foreman": "t4m7", "evidence": "builds/dot-4r4/gates.json"}
+- Reviewed: ~/dev/dotfiles/builds/dot-4r4/report.md at 2026-12-20T20:05:56Z
+- Stage log: {"at": "2026-12-20T20:06:59Z", "kind": "check", "check": "gate", "head": "8545fb7aca1bb9b142321a1285d510a1403e928b", "result": "pass", "stage": "build", "foreman": "t4dv", "evidence": "builds/dot-4r4/gates.json", "tested": "cc347ebaf76d272dfa08c537091566919312493b"}
+- Stage log: {"at": "2026-12-20T20:06:59Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 8545fb7aca1bb9b142321a1285d510a1403e928b", "foreman": "t4dv", "head": "8545fb7aca1bb9b142321a1285d510a1403e928b"}
+- Stage log: {"at": "2026-12-20T20:07:00Z", "kind": "check", "check": "review", "head": "8545fb7aca1bb9b142321a1285d510a1403e928b", "result": "pass", "stage": "review", "foreman": "t4dv", "evidence": "builds/dot-4r4/pr.md"}
+- Stage log: {"at": "2026-12-20T20:07:00Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 8545fb7aca1bb9b142321a1285d510a1403e928b", "foreman": "t4dv", "head": "8545fb7aca1bb9b142321a1285d510a1403e928b"}
+- Stage log: {"at": "2026-12-20T20:07:06Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/147 at 8545fb7aca1bb9b142321a1285d510a1403e928b", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-20T20:11:36Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/147 at 8545fb7aca1bb9b142321a1285d510a1403e928b", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-20T20:11:54Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/147", "foreman": "t4dv"}
+- Stage log: {"at": "2026-12-20T20:11:57Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 147; read-only inline Python filters allowed", "foreman": "t4dv"}
+- Scores: {"first_pass_clean": true, "fix_rounds": 0, "minutes_to_publish": 13.733333333333333, "model_switches": 0}

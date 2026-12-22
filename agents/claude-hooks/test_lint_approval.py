@@ -482,6 +482,42 @@ else:
         self.answer(self.fingerprint())
         self.hook(0, 'git add . && git commit -m test')
 
+    def test_commit_all_does_not_write_index(self):
+        self.stage('source.txt', 'before')
+        unchanged = self.stage('unchanged.txt', 'same content')
+        self.commit('tracked files')
+        (self.repo / 'source.txt').write_text('after')
+        # Stale stat data gives Git something to refresh without changing the diff.
+        os.utime(unchanged, (1, 1))
+        self.git('config', 'diff.autoRefreshIndex', 'true')
+        trace = self.base / 'trace.jsonl'
+        self.env['GIT_TRACE2_EVENT'] = str(trace)
+
+        self.hook(0, 'git commit -a -m x')
+
+        events = [json.loads(line) for line in trace.read_text().splitlines()]
+        self.assertTrue(any(event.get('event') == 'cmd_name' and event.get('name') == 'diff'
+                            for event in events))
+        writes = [event for event in events if event.get('event') == 'region_enter'
+                  and event.get('category') == 'index' and event.get('label') == 'do_write_index']
+        self.assertEqual(writes, [])
+
+    def test_commit_all_blocks_unstaged_sensitive_content(self):
+        source = self.stage('source.txt', 'before')
+        self.commit('tracked file')
+        for text, reason in [
+            ('-----BEGIN OPENSSH ' 'PRIVATE KEY' '-----\n', 'private key material'),
+            ('~/' '.ssh/fixture-identity\n', 'a local SSH secret path'),
+        ]:
+            with self.subTest(reason=reason):
+                source.write_text(text)
+                self.assertIn(reason, self.hook(2, 'git commit --all -m x'))
+
+    def test_plain_commit_blocks_staged_sensitive_content(self):
+        source = self.stage('source.txt', '~/' '.ssh/fixture-identity\n')
+        source.write_text('clean working copy')
+        self.assertIn('a local SSH secret path', self.hook(2))
+
     def test_ignored_and_raw_bytes(self):
         (self.repo / '.gitignore').write_text('scripts/gate.sh\n')
         (self.repo / 'scripts').mkdir()
