@@ -277,13 +277,15 @@ class ShellRoles(RoleFixture):
         session(self.home, self.repo, self.env, 'coordinator')
         cwd = self.home / 'build-worktree'
         cwd.mkdir(exist_ok=True)
-        folder = self.repo / 'builds' / 'docket-mrx'
+        ticket = labels.get('ticket', 'docket-mrx').partition(',')[0]
+        folder = self.repo / 'builds' / ticket
         folder.mkdir(parents=True, exist_ok=True)
         self.env.update(KILL_TARGET=json.dumps(dict(address='t686', state='live', cwd=str(cwd), labels=labels)),
-                        REPORT_PATH=json.dumps(dict(path=str(folder / 'report.md'))), TARGET_CWD=str(cwd))
+                        REPORT_PATH=json.dumps(dict(path=str(folder / 'report.md'))), TARGET_CWD=str(cwd),
+                        REPORT_TICKET=ticket)
         docket = self.home / 'docket'
         docket.write_text(docket.read_text().replace('\n[ "$*"', '''
-if [ "$*" = 'doc path report docket-mrx --json' ]; then
+if [ "$*" = "doc path report $REPORT_TICKET --json" ]; then
     [ "$PWD" = "$TARGET_CWD" ] || exit 1
     printf '%s\\n' "$REPORT_PATH"
     exit 0
@@ -341,6 +343,11 @@ fi
     def test_kill_leaves_issue_chat_alone(self):
         self.kill_target(ticket='docket-mrx', role='issue-chat')
         self.env['REPORT_PATH'] = 'unavailable'
+        self.check('hc kill t686')
+
+    def test_kill_allows_ticket_labelled_scratch_terminal_without_report(self):
+        folder = self.kill_target(ticket='demo-1', scratch='1')
+        self.kill_file(folder, 'brief.md', 100)
         self.check('hc kill t686')
 
     def test_other_cleanup_does_not_require_report(self):

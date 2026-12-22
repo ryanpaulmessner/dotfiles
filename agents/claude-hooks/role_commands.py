@@ -157,7 +157,7 @@ def check_build_kill(address, row):
     if row is None:
         raise SystemExit(f'Could not read Herdr terminal {address} to check whether it has reported.')
     labels = row['labels']
-    if 'ticket' not in labels or labels.get('role') == 'issue-chat':
+    if 'ticket' not in labels or labels.get('role') == 'issue-chat' or labels.get('scratch') == '1':
         return
     # Dispatch stores a multi-ticket build under the first ticket's ID.
     ticket = labels['ticket'].partition(',')[0] if isinstance(labels['ticket'], str) else ''
