@@ -2,7 +2,7 @@
 id: dot-t1g
 title: "Coordinator killed a build before its report -> shell guard refuses hc kill on an unreported build"
 type: chore
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: ["lesson"]
 created: 2026-12-21
-closed: null
-close_reason: null
-stage: "correct"
+closed: 2026-12-22
+close_reason: "Merged in PR 153 (merge 01165a3). The shell guard refuses a literal hc kill on a ticket-labelled build whose newest report is missing or older than its newest brief, unless a loop.md recovery event with evidence \"hc kill <address>\" is newer than the brief. No-ticket, issue-chat and scratch=1 terminals pass. 71 hook tests and ci:run plus ci:hooks passed at 7b42ea5. No claude-hooks.json change, so no restart."
+stage: "end"
 ---
 
 ## For you
