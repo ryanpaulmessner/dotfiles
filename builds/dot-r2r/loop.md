@@ -1,0 +1,36 @@
+# Loop: dot-r2r
+
+- Build name: dot-r2r-instruction-guard
+- Tickets: dot-r2r
+- Worktree: ~/dev/dotfiles-worktrees/dot-r2r-instruction-guard
+- Branch: fix/dot-r2r-instruction-guard
+- Base SHA: 9777c83e12b7633e20a90467b6f7365c04f0be24
+- Coordinator: t5cb
+- Harness: pi
+- Model: openai-codex/gpt-6.2-sol
+- Brief: ~/dev/dotfiles/builds/dot-r2r/brief.md
+- Report: ~/dev/dotfiles/builds/dot-r2r/report.md
+- Fix rounds: 0
+- Model policy: default
+- Stage log: {"at": "2026-12-22T22:36:55Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dot-r2r-instruction-guard --branch fix/dot-r2r-instruction-guard", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T22:36:55Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dot-r2r-instruction-guard --branch fix/dot-r2r-instruction-guard", "foreman": "t5cb"}
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t6t0
+- Fallback: anthropic/claude-haiku-5-5 -> openai-codex/gpt-6.2-sol: requested model is limited
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-22T22:37:21Z", "kind": "event", "event": "fallback", "stage": "prepare", "foreman": "t5cb", "reason": "requested model is limited", "evidence": "t6t0 anthropic/claude-haiku-5-5 -> openai-codex/gpt-6.2-sol: requested model is limited"}
+- Stage log: {"at": "2026-12-22T22:37:21Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on openai-codex/gpt-6.2-sol", "evidence": "terminal t6t0", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T22:54:47Z", "kind": "check", "check": "gate", "head": "63b6255fdf6651eb13f9e68aa54173f231585506", "result": "pass", "stage": "build", "foreman": "t6tj", "evidence": "builds/dot-r2r/gates.json"}
+- Stage log: {"at": "2026-12-22T22:58:21Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "coordinator started review", "evidence": "branch HEAD 63b6255fdf6651eb13f9e68aa54173f231585506", "foreman": "t5cb", "head": "63b6255fdf6651eb13f9e68aa54173f231585506"}
+- Reviewed: ~/dev/dotfiles/builds/dot-r2r/report.md at 2026-12-22T22:58:23Z
+- Stage log: {"at": "2026-12-22T22:59:35Z", "kind": "check", "check": "gate", "head": "b38bd239d98986852bb3b81998e5406df27f8eb8", "result": "pass", "stage": "review", "foreman": "t5cb", "evidence": "builds/dot-r2r/gates.json", "tested": "63b6255fdf6651eb13f9e68aa54173f231585506"}
+- Stage log: {"at": "2026-12-22T22:59:36Z", "kind": "check", "check": "review", "head": "b38bd239d98986852bb3b81998e5406df27f8eb8", "result": "pass", "stage": "review", "foreman": "t5cb", "evidence": "builds/dot-r2r/pr.md"}
+- Stage log: {"at": "2026-12-22T22:59:36Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head b38bd239d98986852bb3b81998e5406df27f8eb8", "foreman": "t5cb", "head": "b38bd239d98986852bb3b81998e5406df27f8eb8"}
+- Stage log: {"at": "2026-12-22T22:59:42Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/157 at b38bd239d98986852bb3b81998e5406df27f8eb8", "foreman": "t5cb", "pull_pin": {"pull": "https://github.com/rpmessner/dotfiles/pull/157", "head": "b38bd239d98986852bb3b81998e5406df27f8eb8", "target": "master", "base": "9777c83e12b7633e20a90467b6f7365c04f0be24"}}
+- Approval attempt: {"pull": "https://github.com/rpmessner/dotfiles/pull/157", "head": "b38bd239d98986852bb3b81998e5406df27f8eb8", "status": "started"}
+- Stage log: {"at": "2026-12-22T23:01:37Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/157 at b38bd239d98986852bb3b81998e5406df27f8eb8", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T23:01:57Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/157", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T23:02:00Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 157. The shell guard (Claude Code and pi) refuses docket note / docket update --body text containing \"[instruction \" and instruct.py new|outcome|stop unless the session is owner chat or the unscoped repo coordinator; unknown identity gets the retry message. 123 guard tests, ci:run and ci:hooks passed at 63b6255; the pi house-guard suite passed. No claude-hooks.json change, so no restart.", "foreman": "t5cb"}
+- Scores: {"first_pass_clean": true, "fix_rounds": 0, "minutes_to_publish": 22.25, "model_switches": 0}
