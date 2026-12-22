@@ -208,6 +208,8 @@ def checker(cwd, request=False):
         if session.role in ('owner-chat', 'conflict', 'unknown'):
             row = target(action) if isinstance(action, str) else None
             if not row or 'ticket' in row['labels']:
+                if session.role == 'unknown':
+                    raise SystemExit('Herdr identity unknown: lookup timed out or failed; retry the command.')
                 raise SystemExit('coordinator-only: write an instruction note on the ticket instead')
         if (isinstance(action, str) and '\0' not in action and os.path.basename(args[0]) == 'hc'
                 and operands(args[1:])[:1] == ['kill'] and args[-1] not in ('--help', '-h')):

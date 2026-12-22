@@ -25,7 +25,9 @@ case "$*" in
   "get $HC_TERMINAL_ID --json")
     case "$SELF" in fail) exit 1 ;; slow) exec sleep 10 ;; esac
     echo "$SELF" ;;
-  "ls --label role=$ROLE --json") echo "$HOLDERS" ;;
+  "ls --label role=$ROLE --json")
+    case "$HOLDERS" in slow) exec sleep 10 ;; esac
+    echo "$HOLDERS" ;;
   'get peer --json') echo "$PEER" ;;
   'get build --json') echo '{"address":"build","labels":{"ticket":"demo-1"}}' ;;
   'get t686 --json') echo "$KILL_TARGET" ;;
@@ -131,6 +133,7 @@ class Identity(RoleFixture):
 
 
 REFUSAL = 'coordinator-only: write an instruction note on the ticket instead'
+UNKNOWN = 'Herdr identity unknown: lookup timed out or failed; retry the command.'
 SCOPED = 'Only the repo coordinator merges. Hand the approved pull request to it with a docket note.'
 UNREPORTED = ('This build has not reported yet. Wait for its [<ticket> report] message, '
               'or stop it deliberately with a reason in loop_record.py event.')
@@ -226,6 +229,11 @@ class ShellRoles(RoleFixture):
     def test_request_data_cannot_hide_writes(self):
         self.check("env touch -- docket --owner-request '.git/docket/approvals/demo'; echo $(true)", True, None)
 
+    def test_coordinator_listing_timeout(self):
+        session(self.home, self.repo, self.env, 'coordinator')
+        self.env['HOLDERS'] = 'slow'
+        self.check('docket hold demo-1', True, UNKNOWN)
+
     def test_restricted(self):
         for state in ('owner-chat', 'conflict', 'unknown'):
             with self.subTest(state=state):
@@ -234,7 +242,7 @@ class ShellRoles(RoleFixture):
                 if state == 'unknown':
                     self.env['SELF'] = 'fail'
                 for command in (*LISTED, 'hc kill build'):
-                    self.check(command, True)
+                    self.check(command, True, UNKNOWN if state == 'unknown' else REFUSAL)
                 self.check('docket note demo-1 "launch.py start"')
                 self.check('hc send loop "docket close demo-1"')
 
