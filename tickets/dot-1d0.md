@@ -2,7 +2,7 @@
 id: dot-1d0
 title: "Guard hook declares docket consumer contract v1 and docket:install uses the checked installer"
 type: chore
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,9 +11,9 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-21
-closed: null
-close_reason: null
-stage: "review"
+closed: 2026-12-22
+close_reason: "Merged in PR 154 (merge 3455756). From the main checkout after merge: task docket:declare-guard wrote ~/.config/docket/consumer-contract/guard-hook.json {\"version\":1}, and docket-owner.py --check-contract reports v1. Linux docket:install runs scripts/install.py; it named only the skills launcher as behind (exit 201, nothing replaced), so the first v1 docket install waits on skills writing launcher.json. Gates passed at 932f4cb."
+stage: "end"
 ---
 
 ## For you

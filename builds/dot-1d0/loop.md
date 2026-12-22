@@ -1,0 +1,54 @@
+# Loop: dot-1d0
+
+- Build name: dot-1d0-docket-contract
+- Tickets: dot-1d0
+- Worktree: ~/dev/dotfiles-worktrees/dot-1d0-docket-contract
+- Branch: chore/dot-1d0-docket-contract
+- Base SHA: d80263d65afeca270637a3cac3272db9691cf92e
+- Harness: pi
+- Model: openai-codex/gpt-6.2-sol
+- Model policy: default
+- Stage log: {"at": "2026-12-22T19:03:22Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dot-1d0-docket-contract --branch chore/dot-1d0-docket-contract", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T19:03:22Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dot-1d0-docket-contract --branch chore/dot-1d0-docket-contract", "foreman": "t5cb"}
+- Design: None: nothing a user sees changes
+- Fallback: anthropic/claude-haiku-5-5 -> openai-codex/gpt-6.2-sol: requested model is limited
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-22T19:03:45Z", "kind": "event", "event": "fallback", "stage": "prepare", "foreman": "t5cb", "reason": "requested model is limited", "evidence": "t6g1 anthropic/claude-haiku-5-5 -> openai-codex/gpt-6.2-sol: requested model is limited"}
+- Stage log: {"at": "2026-12-22T19:03:45Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on openai-codex/gpt-6.2-sol", "evidence": "terminal t6g1", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T19:17:26Z", "kind": "check", "check": "gate", "head": "e38e0a6551f80ae3be682faf8207a9bab5485dc4", "result": "pass", "stage": "build", "foreman": "t6gd", "evidence": "builds/dot-1d0/gates.json"}
+- Startup: state=live status=working turn=1
+- Stage log: {"at": "2026-12-22T19:19:45Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review findings sent as a fix round", "evidence": "~/dev/dotfiles/builds/dot-1d0/brief-r2.md", "foreman": "t5cb", "head": "e38e0a6551f80ae3be682faf8207a9bab5485dc4"}
+- Stage log: {"at": "2026-12-22T19:19:45Z", "kind": "check", "check": "review", "head": "e38e0a6551f80ae3be682faf8207a9bab5485dc4", "result": "findings", "stage": "review", "foreman": "t5cb", "evidence": "~/dev/dotfiles/builds/dot-1d0/brief-r2.md"}
+- Stage log: {"at": "2026-12-22T19:19:45Z", "kind": "stage", "from": "review", "to": "correct", "graph": "allowed", "reason": "review findings sent as a fix round", "evidence": "~/dev/dotfiles/builds/dot-1d0/brief-r2.md", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T19:29:07Z", "kind": "check", "check": "gate", "head": "0b37f3a483953fb949dedc666078f9216d56fb6d", "result": "pass", "stage": "correct", "foreman": "t6gy", "evidence": "builds/dot-1d0/gates.json"}
+- Reviewed: ~/dev/dotfiles/builds/dot-1d0/report-r2.md at 2026-12-22T19:30:02Z
+- Stage log: {"at": "2026-12-22T19:39:10Z", "kind": "check", "check": "gate", "head": "571e902feaf3b66cc1336f9476b8a21a2ce1e766", "result": "pass", "stage": "correct", "foreman": "t5cb", "evidence": "builds/dot-1d0/gates.json"}
+- Stage log: {"at": "2026-12-22T19:39:10Z", "kind": "stage", "from": "correct", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 571e902feaf3b66cc1336f9476b8a21a2ce1e766", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T19:39:10Z", "kind": "check", "check": "review", "head": "571e902feaf3b66cc1336f9476b8a21a2ce1e766", "result": "pass", "stage": "review", "foreman": "t5cb", "evidence": "builds/dot-1d0/pr.md"}
+- Stage log: {"at": "2026-12-22T19:39:10Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 571e902feaf3b66cc1336f9476b8a21a2ce1e766", "foreman": "t5cb", "head": "571e902feaf3b66cc1336f9476b8a21a2ce1e766"}
+- Stage log: {"at": "2026-12-22T19:39:17Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/154 at 571e902feaf3b66cc1336f9476b8a21a2ce1e766", "foreman": "t5cb", "pull_pin": {"pull": "https://github.com/rpmessner/dotfiles/pull/154", "head": "571e902feaf3b66cc1336f9476b8a21a2ce1e766", "target": "master", "base": "01165a3d00cce99c532522b04221b344dd04a497"}}
+- Coordinator: t5cb
+- Brief: ~/dev/dotfiles/builds/dot-1d0/brief-r3.md
+- Report: ~/dev/dotfiles/builds/dot-1d0/report-r3.md
+- Fix rounds: 2
+- Round HEAD: 571e902feaf3b66cc1336f9476b8a21a2ce1e766
+- Previous terminal: t6g1
+- Launch: attempted
+- Terminal: t6g1
+- Startup: state=live status=working turn=2
+- Stage log: {"at": "2026-12-22T20:21:56Z", "kind": "stage", "from": "merge-approval", "to": "review", "graph": "allowed", "reason": "review findings sent as a fix round", "evidence": "~/dev/dotfiles/builds/dot-1d0/brief-r3.md", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T20:21:56Z", "kind": "check", "check": "review", "head": "571e902feaf3b66cc1336f9476b8a21a2ce1e766", "result": "findings", "stage": "review", "foreman": "t5cb", "evidence": "~/dev/dotfiles/builds/dot-1d0/brief-r3.md"}
+- Stage log: {"at": "2026-12-22T20:21:56Z", "kind": "stage", "from": "review", "to": "correct", "graph": "allowed", "reason": "review findings sent as a fix round", "evidence": "~/dev/dotfiles/builds/dot-1d0/brief-r3.md", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T20:30:46Z", "kind": "check", "check": "gate", "head": "932f4cb0913a46ea9e82b3997d27439e9e3c767e", "result": "pass", "stage": "correct", "foreman": "t6kc", "evidence": "builds/dot-1d0/gates.json"}
+- Stage log: {"at": "2026-12-22T20:31:16Z", "kind": "stage", "from": "correct", "to": "review", "graph": "allowed", "reason": "coordinator started review", "evidence": "branch HEAD 932f4cb0913a46ea9e82b3997d27439e9e3c767e", "foreman": "t5cb"}
+- Reviewed: ~/dev/dotfiles/builds/dot-1d0/report-r3.md at 2026-12-22T20:31:19Z
+- Stage log: {"at": "2026-12-22T20:32:42Z", "kind": "check", "check": "gate", "head": "e1b741552b1a0664f5d59ce8febf90bee8c5dcb5", "result": "pass", "stage": "review", "foreman": "t5cb", "evidence": "builds/dot-1d0/gates.json", "tested": "932f4cb0913a46ea9e82b3997d27439e9e3c767e"}
+- Stage log: {"at": "2026-12-22T20:32:42Z", "kind": "check", "check": "review", "head": "e1b741552b1a0664f5d59ce8febf90bee8c5dcb5", "result": "pass", "stage": "review", "foreman": "t5cb", "evidence": "builds/dot-1d0/pr.md"}
+- Stage log: {"at": "2026-12-22T20:32:42Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head e1b741552b1a0664f5d59ce8febf90bee8c5dcb5", "foreman": "t5cb", "head": "e1b741552b1a0664f5d59ce8febf90bee8c5dcb5"}
+- Stage log: {"at": "2026-12-22T20:32:46Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/154 at e1b741552b1a0664f5d59ce8febf90bee8c5dcb5", "foreman": "t5cb", "pull_pin": {"pull": "https://github.com/rpmessner/dotfiles/pull/154", "head": "e1b741552b1a0664f5d59ce8febf90bee8c5dcb5", "target": "master", "base": "5890ec7a84a2a3700fa35235bc180fb4e6e0ff4f"}}
+- Approval attempt: {"pull": "https://github.com/rpmessner/dotfiles/pull/154", "head": "e1b741552b1a0664f5d59ce8febf90bee8c5dcb5", "status": "started"}
+- Stage log: {"at": "2026-12-22T20:35:27Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/154 at e1b741552b1a0664f5d59ce8febf90bee8c5dcb5", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T20:35:48Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/154", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T20:35:52Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 154 (merge 3455756). From the main checkout after merge: task docket:declare-guard wrote ~/.config/docket/consumer-contract/guard-hook.json {\"version\":1}, and docket-owner.py --check-contract reports v1. Linux docket:install runs scripts/install.py; it named only the skills launcher as behind (exit 201, nothing replaced), so the first v1 docket install waits on skills writing launcher.json. Gates passed at 932f4cb.", "foreman": "t5cb"}
+- Scores: {"first_pass_clean": false, "fix_rounds": 2, "minutes_to_publish": 35.416666666666664, "model_switches": 0}
