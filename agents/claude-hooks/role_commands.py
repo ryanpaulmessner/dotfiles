@@ -138,6 +138,8 @@ def checker(cwd, request=False):
             row = target(action)
             if row and 'ticket' not in row['labels']:
                 return
+        if session.role == 'unknown':
+            raise SystemExit('Herdr identity unknown: lookup timed out or failed; retry the command.')
         raise SystemExit('coordinator-only: write an instruction note on the ticket instead')
 
     return check

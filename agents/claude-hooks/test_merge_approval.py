@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from test_docket_owner import stub_paths
-from test_roles import REFUSAL, SCOPED, pair, session
+from test_roles import REFUSAL, SCOPED, UNKNOWN, pair, session
 
 HOOK = Path(__file__).resolve().with_name('block-dangerous-shell.sh')
 URL = 'https://github.com/example/project/pull/42'
@@ -98,7 +98,7 @@ echo '{"url":"https://github.com/example/local"}'
         self.assertEqual(result.returncode, code, result.stderr)
         self.assertNotIn('docket question', result.stderr)
         self.assertIn(reason, result.stderr)
-        if reason in (SCOPED, REFUSAL):
+        if reason in (SCOPED, REFUSAL, UNKNOWN):
             self.assertEqual(result.stderr, f'BLOCKED: {reason}\nCommand: {command}\n')
         elif code == 2:
             self.assertIn('gh pr view <number> --repo <owner/name> --json headRefOid', result.stderr)
@@ -121,7 +121,7 @@ echo '{"url":"https://github.com/example/local"}'
         session(self.home, self.local, self.env, 'coordinator', scope='A')
         self.check(f'{MERGE} {PIN}', 2, SCOPED)
         session(self.home, self.local, self.env, 'coordinator', scope='')
-        self.check(f'{MERGE} {PIN}', 2, REFUSAL)
+        self.check(f'{MERGE} {PIN}', 2, UNKNOWN)
         self.assertFalse((self.home / 'lookups').exists())
 
     def test_merge_authority(self):
@@ -136,7 +136,7 @@ echo '{"url":"https://github.com/example/local"}'
         session(self.home, self.local, self.env, 'global-coordinator')
         self.check(command, 0)
         self.env['SELF'] = 'fail'
-        self.check(command, 2, REFUSAL)
+        self.check(command, 2, UNKNOWN)
         del self.env['HC_TERMINAL_ID']
         self.check(command, 0)
 
