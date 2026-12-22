@@ -57,10 +57,14 @@ from the installed dispatch skill, and `task doctor` checks it.
 
 ## Checks
 
-- `task ci:run`: commit-msg checks (format, lint, parallel guard subset, hook registration, Omarchy backup and recheck service tests).
+- `task ci:run`: commit-msg checks (format, lint, parallel guard subset, hook registration, Omarchy backup and recheck
+  service tests). Runs `ci:house-guard:test` only when `agents/claude-hooks/` or `agents/claude-hooks.json` is staged.
 - `task ci:push`: full pre-push checks, including `task ci:hooks` and `task dot:leaks`. GitHub CI runs only by hand.
 - `task ci:editorconfig:lint`: standalone, not part of pre-push. Existing files fail this check.
-- `task ci:hooks`: discover all tests in `agents/claude-hooks` and print skip reasons. Requires shfmt and jq.
+- `task ci:hooks`: discover all tests in `agents/claude-hooks` and print skip reasons. Requires shfmt and jq. Also runs
+  skills' `pi/house-guard/test.ts` against this checkout's `agents/claude-hooks` (via `HOUSE_GUARD_HOOKS_DIR`). It reads
+  `~/dev/utils/skills`, or `~/dev/skills` when that is missing (override with `SKILLS_DIR=`), and prints one skip line
+  when node or the checkout is missing.
   Strip inherited `GIT_*` variables from every scratch Git subprocess. With `GIT_DIR` set by a hook, even
   `git init <tempdir>` can reinitialize the calling repository.
 - `task ci:fmt:check` / `task fmt`: check / apply dprint formatting.
@@ -69,6 +73,8 @@ from the installed dispatch skill, and `task doctor` checks it.
 - `task dot:leaks`: gitleaks over full history with `.gitleaks.toml`; `.gitleaksignore` is the history baseline.
 - `task doctor`: prerequisites, symlinks, that lefthook owns the git hooks, and that the dispatch recheck service
   runs once `task dot:dispatch-recheck-enable` installed it (`services/dispatch-recheck/`).
+  With `hc` on PATH it runs skills' `hc-contract.py` (`scripts/herdr-contract.sh`, `SKILLS_DIR` override) and
+  counts a failure on mismatch; a fresh Herdr install in `pacman.yml` runs it once without failing the install.
 
 ## Agent hooks
 
@@ -87,6 +93,10 @@ them, link `~/.claude/docket-hooks` to the main checkout's `agents/claude-hooks`
 This mode manages only the commands under the separate link. Check with
 `agents/claude-hooks/hook-python.sh scripts/claude-hooks.py --check`. For pi, point `HOUSE_GUARD_HOOKS_DIR`
 at the separate link only after reviewing how pi will retain local protections.
+
+`task codex:hooks` (also in install and sync) merges `agents/codex-hooks.json`, the two shell guards on `^Bash$`, into `$CODEX_HOME/hooks.json` (default `~/.codex`), owning only its exact commands, and records Codex trust for those two via `codex app-server`. Codex skips untrusted hooks and runs the tool call when a hook can't run, so `task doctor` runs the guards and asks Codex they are registered, enabled and trusted. `apply_patch` edits stay unguarded: Codex sends patch text, not a path. When `~/.claude/hooks` is a real directory, it registers the guards under the separate `docket-hooks` link.
+
+`task pi:settings` (also in install and sync) merges `agents/pi/settings.json` (`settings.mac.json` on macOS) into `~/.pi/agent/settings.json`, owning only the fragment's keys, each list (`packages`, `skills`, `defaultTools`) outright; `task doctor` reports drift and notes unloaded npm installs.
 
 Guards need Python 3.14 or newer. `hook-python.sh` checks `python3.14` first (Homebrew on macOS), then
 `python3` (Omarchy system Python). If neither works, run `task install` and `task doctor` from a human terminal.
@@ -126,8 +136,9 @@ still refuse matching commands.
 
 For `docket step create` and `ask.py step` with `--machine`, the guard requires literal machine and run values.
 Each `--run` may contain at most 60 characters and no `&&`, `|` or `;`.
+The guard refuses `docket question new` if its title or ask proposes filing an issue or feature request upstream with Herdr.
 
-The same walk blocks Claude plugin and marketplace changes but allows inspection, help and quoted messages.
+The same walk blocks Claude plugin and marketplace changes but allows inspection, help and quoted messages. It also refuses `pkill -f`/`--full` and `killall` (stop a process by its recorded PID with `kill <pid>`); plain `pkill <name>` stays allowed.
 
 The shell guard refuses `gh pr merge` from sessions labelled `scope=<epic id>` before checking approval.
 Scoped coordinators hand approved pull requests to the repo coordinator with a docket note.
@@ -141,9 +152,10 @@ names the reason. A missing config file means no links. With readable config and
 apply. The merge approval check still follows `require-merge-approval`; the owner enables it for linked repos.
 
 Wait for the owner to select **Approve** for the current head on docket's **Pull requests** screen. Never ask for
-merge approval. A changed or unrecorded head needs fresh approval. Get the full SHA with
+merge approval. A changed or unrecorded head needs fresh approval. The guard also refuses docket's `records_only`, `type_personal`,
+`type_prototyping` and `approval_carried` verdicts, which upstream accepts. Get the full SHA with
 `gh pr view <number> --repo <owner/name> --json headRefOid`. Run
-`gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>` alone from any directory. Never use `--auto`.
+`gh pr merge <number> --merge --repo <owner/name> --match-head-commit <sha>` alone from any directory. Never use `--auto`. The guard refuses `--squash`, `--rebase` and their short or `=true`/`=false` spellings; merge with `--merge`.
 Without a repo flag or PR URL, the hook resolves the repo with `gh repo view` in the working directory.
 `docket pull checkout URL --json` must return `tracked` and an absolute checkout path. Watch-only repos
 cannot merge. Only `docket pull show URL --json` in that checkout can confirm approval for the exact URL and pin.
@@ -160,9 +172,10 @@ controls in the running window. `agents/claude-hooks/docket-owner.py` reads reco
 and window actions from `docket guard paths --json` once when needed. Listed commands can have non-owner
 forms. Owner flags count even on unknown commands. Linked worktrees share Git's common directory.
 `block-file-write.py` calls `docket-owner.py`'s `file_write` with the destination, never the edit text.
-Both guards protect Git records, checkout records and docket's data under `$XDG_DATA_HOME` (default
-`~/.local/share`). Only the docket window writes approvals. If `guard paths` fails, writes use the built-in
-protections and docket commands are refused. Merges still require both pull queries. For missing queries,
+Both guards protect Git records, checkout records, docket's data under `$XDG_DATA_HOME` (default `~/.local/share`),
+and `projects.toml`, `projects.local.toml` and their `docket` folder under `$XDG_CONFIG_HOME` (default `~/.config`).
+Only the docket window writes approvals. If `guard paths` fails, writes use the built-in protections and docket
+commands are refused. Merges still require both pull queries. For missing queries,
 run `task docket:install`.
 For owner tests use an unregistered Git repo and separate XDG config, data and runtime directories. Unknown targets
 are refused. This deters mistakes; it isn't proof of identity and doesn't cover arbitrary programs or MCP tools.
@@ -193,7 +206,7 @@ with live initiative peers in the same checkout or an unreadable peer, and no fl
 work to the repo queue when an initiative coordinator exits. `go-state.py` reads `HC_TERMINAL_ID` itself.
 The checks cover:
 
-- `docket stalled --json` tickets marked `stalled`: launch a build, record a hold with a reason, or file the pending question or owner step.
+- `docket stalled --json` tickets marked `stalled`: launch a build, record a hold with a reason, or file the pending question or owner step. Tickets in `docket capacity --json` `waiting` and tickets in `granted` with an unexpired slot are not stalled.
 - `stale_holds` from `$HOME/.claude/skills/dispatch/scripts/go-state.py`: do it yourself, check the fact directly,
   or release the hold. Leave a hold that records the owner's own answer. Never file an owner step only to pass on information.
 - `unreported` from the same script: read the report and review the build.

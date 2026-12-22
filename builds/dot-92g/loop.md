@@ -1,0 +1,28 @@
+# Loop: dot-92g
+
+- Build name: dotfiles-hc-contract-doctor
+- Tickets: dot-92g
+- Worktree: ~/dev/dotfiles-hc-contract-doctor
+- Branch: feat/dot-92g-hc-contract-doctor
+- Base SHA: 2e671a4098e8b9ef7c3b99afb41a976923322c41
+- Coordinator: t2j8
+- Harness: pi
+- Model: openai-codex/gpt-6.2-sol
+- Brief: ~/dev/dotfiles/builds/dot-92g/brief.md
+- Report: ~/dev/dotfiles/builds/dot-92g/report.md
+- Fix rounds: 0
+- Stage log: {"at": "2026-12-20T01:50:31Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-hc-contract-doctor --branch feat/dot-92g-hc-contract-doctor", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T01:50:31Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-hc-contract-doctor --branch feat/dot-92g-hc-contract-doctor", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t3gb
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-20T01:51:43Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on openai-codex/gpt-6.2-sol", "evidence": "terminal t3gb", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-92g/report.md at 2026-12-20T02:01:57Z
+- Stage log: {"at": "2026-12-20T02:04:26Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 9af1ed4785cfcba34e21089dc36023f27546209a", "foreman": "t2j8", "head": "9af1ed4785cfcba34e21089dc36023f27546209a"}
+- Stage log: {"at": "2026-12-20T02:04:26Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 9af1ed4785cfcba34e21089dc36023f27546209a", "foreman": "t2j8", "head": "9af1ed4785cfcba34e21089dc36023f27546209a"}
+- Stage log: {"at": "2026-12-20T02:04:32Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/143 at 9af1ed4785cfcba34e21089dc36023f27546209a", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T02:09:29Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/143 at 9af1ed4785cfcba34e21089dc36023f27546209a", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T02:09:49Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/143", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T02:09:51Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 143; doctor runs the hc contract check", "foreman": "t2j8"}

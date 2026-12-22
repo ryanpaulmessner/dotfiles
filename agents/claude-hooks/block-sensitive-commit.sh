@@ -83,7 +83,7 @@ unset GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS GIT_CONFIG_GLOBAL GIT_CONFIG_SYSTEM
 while IFS=$'\t' read -r repo all_flag; do
   git -C "$repo" rev-parse --is-inside-work-tree >/dev/null 2>&1 || continue
   if [[ $all_flag == 1 ]]; then
-    staged="$(git -C "$repo" diff HEAD --no-ext-diff 2>/dev/null || git -C "$repo" diff --cached --no-ext-diff || true)"
+    staged="$(GIT_OPTIONAL_LOCKS=0 git -C "$repo" -c diff.autoRefreshIndex=false diff HEAD --no-ext-diff 2>/dev/null || git -C "$repo" diff --cached --no-ext-diff || true)"
   else
     staged="$(git -C "$repo" diff --cached --no-ext-diff || true)"
   fi

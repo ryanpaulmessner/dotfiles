@@ -115,7 +115,9 @@ come from [config/ghostty/house.conf](./config/ghostty/house.conf), so `omarchy 
 
 Also in this repo for Omarchy: a nightly, verified backup job with a guided first run
 ([backup/README.md](./backup/README.md)), and the guard hooks that Claude Code and pi agents run under
-([agents/README.md](./agents/README.md)).
+([agents/README.md](./agents/README.md)). Pi's harness settings (default model and provider, theme, startup
+and changelog display) come from [agents/pi/settings.json](./agents/pi/settings.json), merged by `task pi:settings`.
+macOS uses [settings.mac.json](./agents/pi/settings.mac.json) there instead.
 
 On both platforms, `task dot:dispatch-recheck-enable` runs the dispatch skill's `recheck.py` watcher as a user
 service: systemd on Omarchy, launchd on macOS. It wakes a repo's coordinator when held or waiting work clears.

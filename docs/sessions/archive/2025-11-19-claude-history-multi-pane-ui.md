@@ -53,13 +53,13 @@ Using `Snacks.layout.new()` gives us full control over window creation, buffer m
 **Storage Location:** `~/.local/share/nvim/claude-history/`
 
 **File Naming:** Each directory gets a separate JSON file based on the sanitized path:
-- `/Users/ryan/dotfiles` → `_Users_ryan_dotfiles.json`
-- `/Users/ryan/projects/foo` → `_Users_ryan_projects_foo.json`
+- `~/dotfiles` → `_Users_ryan_dotfiles.json`
+- `~/projects/foo` → `_Users_ryan_projects_foo.json`
 
 **Data Structure:**
 ```json
 {
-  "cwd": "/Users/ryan/dotfiles",
+  "cwd": "~/dotfiles",
   "current_session_id": "1732051234",
   "sessions": {
     "1732051234": {
@@ -281,7 +281,7 @@ vim.notify(
 
 1. **First time in a directory:**
    - Open Claude Code terminal
-   - Tracker detects CWD: `/Users/ryan/dotfiles`
+   - Tracker detects CWD: `~/dotfiles`
    - Tries to load: `~/.local/share/nvim/claude-history/_Users_ryan_dotfiles.json`
    - File doesn't exist → starts fresh
    - Creates new session
@@ -289,14 +289,14 @@ vim.notify(
 
 2. **Second time (after restart):**
    - Open Claude Code terminal in same directory
-   - Tracker detects CWD: `/Users/ryan/dotfiles`
+   - Tracker detects CWD: `~/dotfiles`
    - Loads existing file: `_Users_ryan_dotfiles.json`
    - Restores all previous sessions
    - Continues current session (or starts new one)
    - Previous history is immediately available in `<leader>ah`
 
 3. **Different directory:**
-   - Open Claude Code in: `/Users/ryan/projects/foo`
+   - Open Claude Code in: `~/projects/foo`
    - Tracker detects different CWD
    - Loads different file: `_Users_ryan_projects_foo.json`
    - Shows only sessions from `foo` project
@@ -427,7 +427,7 @@ This creates a smooth experience where preview updates instantly as you navigate
 **Solution:** `sanitize_path()` replaces all problematic characters (`/\:*?"<>|`) with underscores
 
 **Result:**
-- `/Users/ryan/dotfiles` → `_Users_ryan_dotfiles.json`
+- `~/dotfiles` → `_Users_ryan_dotfiles.json`
 - Works cross-platform (handles both `/` and `\`)
 - No collisions (full path preserved, just escaped)
 

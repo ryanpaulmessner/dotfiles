@@ -2,7 +2,7 @@
 id: dot-4jl
 title: "Declare the guard's Docket contract version at install"
 type: task
-status: in_progress
+status: closed
 priority: 1
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-22
-closed: null
-close_reason: null
+closed: 2026-12-22
+close_reason: "Merged and installed. task claude:hooks wrote the version 1 declaration, and the Docket consumer check no longer reports the guard hook."
 ---
 
 ## For you

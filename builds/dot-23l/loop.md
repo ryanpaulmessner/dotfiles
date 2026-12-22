@@ -1,0 +1,28 @@
+# Loop: dot-23l
+
+- Build name: dotfiles-commit-guard-index
+- Tickets: dot-23l
+- Worktree: ~/dev/dotfiles-commit-guard-index
+- Branch: fix/dot-23l-commit-guard-index
+- Base SHA: 2e671a4098e8b9ef7c3b99afb41a976923322c41
+- Coordinator: t2j8
+- Harness: pi
+- Model: openai-codex/gpt-6.2-sol
+- Brief: ~/dev/dotfiles/builds/dot-23l/brief.md
+- Report: ~/dev/dotfiles/builds/dot-23l/report.md
+- Fix rounds: 0
+- Stage log: {"at": "2026-12-20T01:30:15Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-commit-guard-index --branch fix/dot-23l-commit-guard-index", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T01:30:15Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-commit-guard-index --branch fix/dot-23l-commit-guard-index", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t3gh
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-20T02:00:15Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on openai-codex/gpt-6.2-sol", "evidence": "terminal t3gh", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-23l/report.md at 2026-12-20T02:17:19Z
+- Stage log: {"at": "2026-12-20T02:26:11Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head c71f1a30897cc767c9e77c836df0ef62d727a786", "foreman": "t2j8", "head": "c71f1a30897cc767c9e77c836df0ef62d727a786"}
+- Stage log: {"at": "2026-12-20T02:26:11Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head c71f1a30897cc767c9e77c836df0ef62d727a786", "foreman": "t2j8", "head": "c71f1a30897cc767c9e77c836df0ef62d727a786"}
+- Stage log: {"at": "2026-12-20T02:26:17Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/144 at c71f1a30897cc767c9e77c836df0ef62d727a786", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T02:31:51Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/144 at c71f1a30897cc767c9e77c836df0ef62d727a786", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T02:32:13Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/144", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T02:32:15Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 144; commit-all guard read no longer writes the index", "foreman": "t2j8"}

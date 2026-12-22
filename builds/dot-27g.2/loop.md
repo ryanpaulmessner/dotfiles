@@ -1,0 +1,29 @@
+# Loop: dot-27g.2
+
+- Build name: dotfiles-projects-guard
+- Tickets: dot-27g.2
+- Worktree: ~/dev/dotfiles-projects-guard
+- Branch: fix/dot-27g.2-projects-guard
+- Base SHA: f0bdedb2c01246e7c573ee5f3427da62b812f5cc
+- Coordinator: t2j8
+- Harness: pi
+- Model: openai-codex/gpt-6.2-sol
+- Brief: ~/dev/dotfiles/builds/dot-27g.2/brief.md
+- Report: ~/dev/dotfiles/builds/dot-27g.2/report.md
+- Fix rounds: 0
+- Model policy: default
+- Stage log: {"at": "2026-12-19T21:42:56Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-projects-guard --branch fix/dot-27g.2-projects-guard", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T21:42:56Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-projects-guard --branch fix/dot-27g.2-projects-guard", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t325
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T21:49:07Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on openai-codex/gpt-6.2-sol", "evidence": "terminal t325", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-27g.2/report.md at 2026-12-19T22:03:44Z
+- Stage log: {"at": "2026-12-19T22:05:50Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head ca9330dc19f7590bb2efbe22db2c61cd19471beb", "foreman": "t2j8", "head": "ca9330dc19f7590bb2efbe22db2c61cd19471beb"}
+- Stage log: {"at": "2026-12-19T22:05:51Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head ca9330dc19f7590bb2efbe22db2c61cd19471beb", "foreman": "t2j8", "head": "ca9330dc19f7590bb2efbe22db2c61cd19471beb"}
+- Stage log: {"at": "2026-12-19T22:05:59Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/141 at ca9330dc19f7590bb2efbe22db2c61cd19471beb", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T01:29:00Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/141 at ca9330dc19f7590bb2efbe22db2c61cd19471beb", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T01:29:39Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/141", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-20T01:29:42Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged; guard verified by CI", "foreman": "t2j8"}

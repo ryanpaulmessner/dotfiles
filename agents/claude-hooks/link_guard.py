@@ -4,11 +4,13 @@ The local Docket config lists ticket folders. A listed folder whose committed do
 and work_branch links the code repo it names. Repos with no link keep the guard's existing rules.
 Anything that cannot be resolved refuses wherever a link could apply.
 """
+from functools import cache
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 import tomllib
 from typing import NamedTuple
 
@@ -23,6 +25,10 @@ LISTED_MISSING = 'a folder listed in the Docket config is missing or unreadable.
 FOLDER_UNREADABLE = 'the committed docket.toml of a listed ticket folder is unreadable.'
 INVALID_LINK = 'a ticket folder docket.toml sets code_repo without a valid work_branch (invalid link).'
 CODE_MISSING = 'a linked code repo is missing or unreadable.'
+# Every git call in a run shares this limit, inside block-dangerous-shell.sh's 15-second budget.
+GIT_LIMIT = 2
+GIT_SLOW = (f'git did not answer within {GIT_LIMIT} seconds, so the guard could not tell whether a repo is linked. '
+            'Try again once git responds.')
 AMBIGUOUS = 'two ticket folders link this checkout. Fix the links so each code repo has one ticket folder.'
 
 
@@ -37,6 +43,18 @@ class Link(NamedTuple):
     work_branch: str
 
 
+@cache
+def _git_deadline():
+    return time.monotonic() + GIT_LIMIT
+
+
+def _remaining():
+    remaining = _git_deadline() - time.monotonic()
+    if remaining <= 0:
+        raise Refusal(GIT_SLOW)
+    return remaining
+
+
 def _env():
     return {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
 
@@ -45,7 +63,9 @@ def _common_dir(path):
     try:
         out = subprocess.check_output(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
                                       cwd=str(path), env=_env(), stdin=subprocess.DEVNULL,
-                                      stderr=subprocess.DEVNULL, text=True, timeout=5).strip()
+                                      stderr=subprocess.DEVNULL, text=True, timeout=_remaining()).strip()
+    except subprocess.TimeoutExpired as error:
+        raise Refusal(GIT_SLOW) from error
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
     return str(Path(out).resolve()) if out else None
@@ -68,7 +88,9 @@ def _committed_docket(folder):
     try:
         result = subprocess.run(['git', 'cat-file', 'blob', 'HEAD:docket.toml'], cwd=str(folder), env=_env(),
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                timeout=5)
+                                timeout=_remaining())
+    except subprocess.TimeoutExpired as error:
+        raise Refusal(GIT_SLOW) from error
     except (OSError, subprocess.SubprocessError) as error:
         raise Refusal(FOLDER_UNREADABLE) from error
     if result.returncode != 0:

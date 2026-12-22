@@ -20,11 +20,11 @@ local spec = {
       },
       -- python = {
       --   -- Force Pyright to use your asdf Python
-      --   pythonPath = "/Users/ryanmessner/.asdf/shims/python",
+      --   pythonPath = "~/.asdf/shims/python",
       --   analysis = {
       --     -- Add your site-packages path explicitly
       --     extraPaths = {
-      --       "/Users/ryanmessner/.asdf/installs/python/3.14.0/lib/python3.14/site-packages",
+      --       "~/.asdf/installs/python/3.14.0/lib/python3.14/site-packages",
       --     },
       --   },
       -- },

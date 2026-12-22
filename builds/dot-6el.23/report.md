@@ -48,12 +48,12 @@ Level 4 proof: actual Task command in scratch HOME. An important file-vs-directo
 - `python3 scripts/test-herdr-symlink.py`: `PASS: migration task, plugin spelling, verified leftovers, rerun, unexpected links, no-op rerun, live terminal files, plan, live socket round trip, old mod links, backups, state, repeat link, refresh, drift detection, Settings write-through`.
 - `task ci:run` standalone and commit hook: `✅ All CI checks passed`. `git diff --check` clean. Main `docket check`: valid, no errors, five existing stale go warnings.
 - Disposable clone at the commit populated with copies of all 18 main checkout entries: `task ci:run` → `✅ All CI checks passed`; scratch HOME `task dot:migrate-links` → 18 moves; `git ls-files --others -- config` empty, `git diff --exit-code` clean; rerun → `Everything matches; nothing to do.`; `task ci:run` → `✅ All CI checks passed`.
-- Original absolute `typos --config <worktree>/.typos.toml --format brief /home/rpmessner/dev/dotfiles` on unchanged main exits 2 (41 plugin findings; also misses existing relative excludes). That command cannot see the new root `.gitignore`. A read-only `bwrap` view of main with worktree `.gitignore` and unchanged `.typos.toml` mounted over their counterparts, cwd main: `typos --config .typos.toml --format brief .`, `task ci:shell:lint`, `dprint check --incremental=false --list-different` all exited 0. No writes to the live config or main source files. Coordinator confirmed this overlay plus the before/after CI replay replaces the original absolute command.
+- Original absolute `typos --config <worktree>/.typos.toml --format brief ~/dev/dotfiles` on unchanged main exits 2 (41 plugin findings; also misses existing relative excludes). That command cannot see the new root `.gitignore`. A read-only `bwrap` view of main with worktree `.gitignore` and unchanged `.typos.toml` mounted over their counterparts, cwd main: `typos --config .typos.toml --format brief .`, `task ci:shell:lint`, `dprint check --incremental=false --list-different` all exited 0. No writes to the live config or main source files. Coordinator confirmed this overlay plus the before/after CI replay replaces the original absolute command.
 
 Overlay command from the feature worktree:
 
 ```sh
-main=/home/rpmessner/dev/dotfiles
+main=~/dev/dotfiles
 bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp \
   --ro-bind "$PWD/.gitignore" "$main/.gitignore" \
   --ro-bind "$PWD/.typos.toml" "$main/.typos.toml" --chdir "$main" -- \

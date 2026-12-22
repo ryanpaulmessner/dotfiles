@@ -1,6 +1,6 @@
 # dot-7zo.11 and dot-7zo.12 build report
 
-Implemented and committed on `feat/dot-7zo.11-shell-cleanup` in `/home/rpmessner/dev/dot-shell-cleanup`. No push, PR, merge, ticket edits, or child agents.
+Implemented and committed on `feat/dot-7zo.11-shell-cleanup` in `~/dev/dot-shell-cleanup`. No push, PR, merge, ticket edits, or child agents.
 
 Commit: `ed5ffccff33e8fb61d7c7bfa2f4d9fa0c0090808`
 

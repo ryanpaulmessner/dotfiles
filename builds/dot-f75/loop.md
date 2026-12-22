@@ -1,0 +1,29 @@
+# Loop: dot-f75
+
+- Build name: dotfiles-home-path
+- Tickets: dot-f75
+- Worktree: ~/dev/dotfiles-home-path
+- Branch: chore/dot-f75-home-path
+- Base SHA: 0fef04896e54f627a52667816a54de5677e6f86b
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-haiku-5-5
+- Brief: ~/dev/dotfiles/builds/dot-f75/brief.md
+- Report: ~/dev/dotfiles/builds/dot-f75/report.md
+- Fix rounds: 0
+- Model policy: default
+- Stage log: {"at": "2026-12-19T18:45:42Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-home-path --branch chore/dot-f75-home-path", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:45:42Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-home-path --branch chore/dot-f75-home-path", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t309
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T18:53:25Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-haiku-5-5", "evidence": "terminal t309", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-f75/report.md at 2026-12-19T19:07:51Z
+- Stage log: {"at": "2026-12-19T19:11:54Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head c96039cd23522d4ad679e9bfb19d83d4767d4521", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:11:54Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head c96039cd23522d4ad679e9bfb19d83d4767d4521", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:12:00Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/134 at c96039cd23522d4ad679e9bfb19d83d4767d4521", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:24:43Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/134 at c96039cd23522d4ad679e9bfb19d83d4767d4521", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:25:35Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/134", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T19:25:36Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 134: tracked files use ~ instead of the absolute home path, and a pre-commit and ci:run check refuses new ones.", "foreman": "t2j8"}

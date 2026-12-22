@@ -1,0 +1,30 @@
+# Loop: dot-slp
+
+- Build name: dotfiles-capacity-commands
+- Tickets: dot-slp
+- Worktree: ~/dev/dotfiles-capacity-commands
+- Branch: fix/dot-slp-capacity-owner-commands
+- Base SHA: 2d57e666b0ea9bd5399415874a279e9d9b85d1a3
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-haiku-5-5
+- Brief: ~/dev/dotfiles/builds/dot-slp/brief.md
+- Report: ~/dev/dotfiles/builds/dot-slp/report.md
+- Fix rounds: 0
+- Model policy: default
+- Stage log: {"at": "2026-12-19T16:21:37Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-capacity-commands --branch fix/dot-slp-capacity-owner-commands", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T16:21:37Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-capacity-commands --branch fix/dot-slp-capacity-owner-commands", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t2yx
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T16:37:34Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-haiku-5-5", "evidence": "terminal t2yx", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-slp/report.md at 2026-12-19T17:04:54Z
+- Stage log: {"at": "2026-12-19T17:06:33Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head b4f3869d43b981903abc4df1e0f9f5b1cca36e0a", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:06:33Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head b4f3869d43b981903abc4df1e0f9f5b1cca36e0a", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:06:39Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/125 at b4f3869d43b981903abc4df1e0f9f5b1cca36e0a", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:10:57Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/125 at b4f3869d43b981903abc4df1e0f9f5b1cca36e0a", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:11:21Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/125", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:11:23Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 125: MINIMUM owner_commands includes capacity set and capacity order. owner_commands doesn't refuse owner commands piped into scripts; that would be a new rule.", "foreman": "t2j8"}

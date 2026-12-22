@@ -1,0 +1,13 @@
+{
+  "defaultModel": "gpt-6-astra",
+  "defaultProvider": "openai-codex",
+  "theme": "dark",
+  "packages": [
+    "npm:@mohan-cao/pi-jev-response-router",
+    "npm:pi-bifrost",
+    "npm:@y0usaf/pi-jev",
+    "npm:pi-playwright@0.1.2",
+    "../../dev/skills/pi/house-guard",
+    "npm:@pots/pi-agy"
+  ]
+}

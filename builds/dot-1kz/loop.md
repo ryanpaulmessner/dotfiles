@@ -1,0 +1,30 @@
+# Loop: dot-1kz
+
+- Build name: dotfiles-review-record
+- Tickets: dot-1kz
+- Worktree: ~/dev/dotfiles-review-record
+- Branch: fix/dot-1kz-review-record
+- Base SHA: e6747f6e172e6ca02cc08afce74eb4fa24920a94
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-haiku-5-5
+- Brief: ~/dev/dotfiles/builds/dot-1kz/brief.md
+- Report: ~/dev/dotfiles/builds/dot-1kz/report.md
+- Fix rounds: 0
+- Model policy: default
+- Stage log: {"at": "2026-12-19T18:18:59Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-review-record --branch fix/dot-1kz-review-record", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:18:59Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-review-record --branch fix/dot-1kz-review-record", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t2zy
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T18:21:28Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-haiku-5-5", "evidence": "terminal t2zy", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-1kz/report.md at 2026-12-19T18:41:44Z
+- Stage log: {"at": "2026-12-19T18:43:35Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 1e3ed12ead3cddf437df273134448f5562fb6da5", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:43:35Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 1e3ed12ead3cddf437df273134448f5562fb6da5", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:43:40Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/130 at 1e3ed12ead3cddf437df273134448f5562fb6da5", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:48:24Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/130 at 1e3ed12ead3cddf437df273134448f5562fb6da5", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:48:42Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/130", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T18:48:43Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 130: MINIMUM git_common includes docket/review; review verdicts were already covered (docket/questions, owner-only window answer). docket/jev is still missing from MINIMUM.", "foreman": "t2j8"}

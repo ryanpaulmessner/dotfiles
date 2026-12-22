@@ -1,0 +1,30 @@
+# Loop: dot-dce
+
+- Build name: dotfiles-record-folders
+- Tickets: dot-dce
+- Worktree: ~/dev/dotfiles-record-folders
+- Branch: fix/dot-dce-record-folder-moves
+- Base SHA: 0f8fbc33e9518e05b9a4dd5d41663a4341816890
+- Coordinator: t2j8
+- Harness: pi
+- Model: anthropic/claude-opus-5-5
+- Brief: ~/dev/dotfiles/builds/dot-dce/brief.md
+- Report: ~/dev/dotfiles/builds/dot-dce/report.md
+- Fix rounds: 0
+- Model policy: complex
+- Stage log: {"at": "2026-12-19T17:04:01Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-record-folders --branch fix/dot-dce-record-folder-moves", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:04:01Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-record-folders --branch fix/dot-dce-record-folder-moves", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes
+- Launch: attempted
+- Terminal: t2z3
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T17:04:04Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on anthropic/claude-opus-5-5", "evidence": "terminal t2z3", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-dce/report.md at 2026-12-19T17:24:38Z
+- Stage log: {"at": "2026-12-19T17:26:46Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 2ce1d19592b28c41e7ba17ddab66a5a80f8a3636", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:26:47Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 2ce1d19592b28c41e7ba17ddab66a5a80f8a3636", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:26:53Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/126 at 2ce1d19592b28c41e7ba17ddab66a5a80f8a3636", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:31:11Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/126 at 2ce1d19592b28c41e7ba17ddab66a5a80f8a3636", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:31:56Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/126", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T17:31:57Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 126: docket-owner.py refuses removing or moving a folder that is or contains docket's data root or a configured repo's git docket store.", "foreman": "t2j8"}

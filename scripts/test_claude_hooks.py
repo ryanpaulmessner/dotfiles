@@ -241,7 +241,7 @@ class Registration(unittest.TestCase):
 
         # The guard before it learned Docket's project settings, and one that drops a listed folder.
         for old, new in ((", 'projects_local': 'projects.local.toml'}", '}'),
-                         ('result[key] = set(values) | minimum', 'result[key] = minimum')):
+                         ('result[key] = name_list(result[key], pattern) | minimum', 'result[key] = minimum')):
             with self.subTest(new=new):
                 self.assertEqual(source.count(old), 1)
                 guard.write_text(source.replace(old, new))

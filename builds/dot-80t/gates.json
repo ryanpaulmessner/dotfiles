@@ -1,0 +1,25 @@
+{
+  "base": "eb54f94d9bb9aea2a86189741f523a20cb2a775e",
+  "base_source": "local_tracking_ref",
+  "tip": "5f5c1bacb2631e470561c5feddf559bda4e5d177",
+  "gates": [
+    {
+      "command": "nice -n 19 task --concurrency 4 ci:hooks",
+      "exit": 0,
+      "time": "2026-12-21T01:21:55.235469+00:00"
+    },
+    {
+      "command": "nice -n 19 task --concurrency 4 ci:run",
+      "exit": 0,
+      "time": "2026-12-21T01:24:03.591746+00:00"
+    }
+  ],
+  "documents": [
+    "builds/dot-80t/brief.md",
+    "builds/dot-80t/pr.md",
+    "builds/dot-80t/report.md",
+    "tickets/dot-80t.md",
+    "tickets/dot-yrj.md"
+  ],
+  "tested": "821410112824b7a984daec8537e59f9b09e77f98"
+}

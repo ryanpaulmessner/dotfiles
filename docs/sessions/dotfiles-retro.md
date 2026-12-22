@@ -151,7 +151,7 @@ flagged as `github-pat`, so the default rules still apply.
 | `safe.directory = <windows-user-dir>/ElvUI` | `gitconfig` | `~/.gitconfig.local` (new) |
 | `[beads] role = maintainer` (uncommitted, tool-written) | `gitconfig` | `~/.gitconfig.local` |
 | gh credential helper `!/usr/bin/gh auth git-credential` (×2) | absolute path | `!gh auth git-credential` |
-| Antigravity `export PATH="/home/rpmessner/.local/bin:$PATH"` | `zshrc` end | deleted (duplicate of `path_prepend "$HOME/.local/bin"`) |
+| Antigravity `export PATH="~/.local/bin:$PATH"` | `zshrc` end | deleted (duplicate of `path_prepend "$HOME/.local/bin"`) |
 | `tnnl()` function with the private key path | `aliases` | `~/.aliases.local` (new) |
 
 The user's `alias gct='git commit --verbose'` is still in `aliases`.
@@ -162,12 +162,12 @@ Evidence:
 $ script -qc "zsh -ic 'echo ok; exit'" /dev/null
 ok                                   # clean under a pty
 $ zsh -ic 'type tnnl; alias gct'
-tnnl is a shell function from /home/rpmessner/.aliases.local
+tnnl is a shell function from ~/.aliases.local
 gct='git commit --verbose'
 $ git config --get user.email
 rpmessner@gmail.com
 $ git config --show-origin --get-all safe.directory
-file:/home/rpmessner/.gitconfig.local  <windows-user-dir>/ElvUI
+file:~/.gitconfig.local  <windows-user-dir>/ElvUI
 $ printf 'protocol=https\nhost=github.com\n\n' | git credential fill   # password redacted
 username=rpmessner
 password=<redacted>

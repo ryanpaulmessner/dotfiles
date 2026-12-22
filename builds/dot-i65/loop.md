@@ -1,0 +1,29 @@
+# Loop: dot-i65
+
+- Build name: dotfiles-approval-carried
+- Tickets: dot-i65
+- Worktree: ~/dev/dotfiles-approval-carried
+- Branch: fix/dot-i65-approval-carried
+- Base SHA: c2d4a0a4123157e900cd0e3e22adf50d9ed531db
+- Coordinator: t2j8
+- Harness: pi
+- Model: openai-codex/gpt-6.2-sol
+- Brief: ~/dev/dotfiles/builds/dot-i65/brief.md
+- Report: ~/dev/dotfiles/builds/dot-i65/report.md
+- Fix rounds: 0
+- Model policy: complex
+- Stage log: {"at": "2026-12-19T21:01:16Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-approval-carried --branch fix/dot-i65-approval-carried", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T21:01:16Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dotfiles-approval-carried --branch fix/dot-i65-approval-carried", "foreman": "t2j8"}
+- Design: None: nothing a user sees changes.
+- Launch: attempted
+- Terminal: t315
+- Startup: state=live status=None turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-19T21:18:14Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on openai-codex/gpt-6.2-sol", "evidence": "terminal t315", "foreman": "t2j8"}
+- Reviewed: ~/dev/dotfiles/builds/dot-i65/report.md at 2026-12-19T21:31:36Z
+- Stage log: {"at": "2026-12-19T21:39:05Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 2390f81f2f8d6ffcfe9385be97e14dfe449afc13", "foreman": "t2j8", "head": "2390f81f2f8d6ffcfe9385be97e14dfe449afc13"}
+- Stage log: {"at": "2026-12-19T21:39:05Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 2390f81f2f8d6ffcfe9385be97e14dfe449afc13", "foreman": "t2j8", "head": "2390f81f2f8d6ffcfe9385be97e14dfe449afc13"}
+- Stage log: {"at": "2026-12-19T21:39:11Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/140 at 2390f81f2f8d6ffcfe9385be97e14dfe449afc13", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T21:44:13Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/140 at 2390f81f2f8d6ffcfe9385be97e14dfe449afc13", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T21:44:35Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/140", "foreman": "t2j8"}
+- Stage log: {"at": "2026-12-19T21:44:36Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 140: merge-approval.py accepts approval_carried (approved true, 40-hex approved_head, head equal to the pin); every other answer judged as before.", "foreman": "t2j8"}

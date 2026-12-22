@@ -8,6 +8,12 @@ vars:
   # Pick Python the way the guards do: Homebrew's python3.14 works even when /usr/bin/python3 comes first on PATH.
   PYTHON:
     sh: '"{{.ROOT_DIR}}/agents/claude-hooks/hook-python.sh" --resolve || echo python3'
+  # Skills checkout for house-guard:test; override with SKILLS_DIR=/path on the command line.
+  SKILLS_DIR:
+    sh: |
+      default="$HOME/dev/utils/skills"
+      [ -d "$default" ] || default="$HOME/dev/skills"
+      echo "${SKILLS_DIR:-$default}"
 
 tasks:
   fmt:check:
@@ -75,6 +81,8 @@ tasks:
 
   hooks:
     desc: Run all Claude guard tests
+    deps:
+      - task: house-guard:test
     cmds:
       - shfmt --version
       - jq --version
@@ -85,6 +93,25 @@ tasks:
             exec "$python" -B -m unittest discover -s agents/claude-hooks -v
           '
 
+  house-guard:test:
+    desc: Run pi's house-guard test against this checkout's Claude hooks (skips when node or the skills checkout is missing)
+    cmd: |
+      if ! command -v node >/dev/null 2>&1; then
+        echo "skip house-guard:test: node is not on PATH"
+      elif [ ! -f "{{.SKILLS_DIR}}/pi/house-guard/test.ts" ]; then
+        echo "skip house-guard:test: no skills checkout (missing {{.SKILLS_DIR}}/pi/house-guard/test.ts; set SKILLS_DIR)"
+      else
+        HOUSE_GUARD_HOOKS_DIR="{{.ROOT_DIR}}/agents/claude-hooks" node "{{.SKILLS_DIR}}/pi/house-guard/test.ts"
+      fi
+
+  house-guard:when-hooks-staged:
+    internal: true
+    # Root-qualified name: a bare name does not resolve from a shell command in an included file.
+    cmd: |
+      if git diff --cached --name-only | grep -Eq '^agents/claude-hooks(/|\.json$)'; then
+        task ci:house-guard:test
+      fi
+
   hook-file:
     internal: true
     dir: agents/claude-hooks
@@ -93,11 +120,25 @@ tasks:
   claude-hooks:test:
     cmd: '{{.PYTHON}} -B scripts/test_claude_hooks.py'
 
+  codex-hooks:test:
+    cmd: '{{.PYTHON}} -B scripts/test_codex_hooks.py'
+
+  pi-settings:test:
+    cmd: '{{.PYTHON}} -B scripts/test_pi_settings.py'
+
   backup:test:
     desc: Run the Omarchy backup tests against scratch directories
     status:
       - test ! -d /usr/share/omarchy
     cmd: '{{.PYTHON}} -B -m unittest discover -s backup'
+
+  home-paths:test:
+    desc: Run the absolute home path check's tests against scratch repos
+    cmd: '{{.PYTHON}} -B scripts/test_check_home_paths.py'
+
+  home-paths:check:
+    desc: Fail when staged lines add an absolute home path (/home/<name>/ or /Users/<name>/)
+    cmd: '{{.PYTHON}} -B scripts/check_home_paths.py'
 
   dispatch-recheck:test:
     desc: Run the dispatch recheck service tests with stubbed service managers
@@ -124,6 +165,10 @@ tasks:
       - task: :dot:leaks
       - task: hooks
 
+  herdr-contract:test:
+    desc: Run the Herdr contract check against a stub skills checkout
+    cmd: '{{.PYTHON}} -B scripts/test_herdr_contract.py'
+
   run:
     cmds:
       - task: python:check
@@ -138,9 +183,28 @@ tasks:
       - task: dispatch-recheck:test
         silent: true
 
+      - task: herdr-contract:test
+        silent: true
+
+      - task: home-paths:test
+        silent: true
+
+      - task: home-paths:check
+        silent: true
+
       - task: claude-hooks:test
         silent: true
 
+      - task: codex-hooks:test
+        silent: true
+
+      - task: pi-settings:test
+        silent: true
+
+      - task: house-guard:when-hooks-staged
+        silent: true
+
+      # Keep the commit checks parallel. GitHub runs full discovery via ci:hooks.
       - for:
           - branch_ticket
           - block_file_write

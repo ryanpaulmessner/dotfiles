@@ -4,9 +4,11 @@
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
 from test_docket_owner import stub_paths
@@ -44,6 +46,86 @@ def isolated_tool_path(directory):
         if src := shutil.which(tool):
             Path(directory, tool).symlink_to(src)
     return dict(HOOK_ENV, PATH=directory)
+
+
+class QuotedSearchPatterns(unittest.TestCase):
+    def test_backticks_after_angle_brackets_are_literal_pattern_text(self):
+        for command in (
+            "rg -n 'archives `archive/<branch>`'",
+            "rg -n 'literal `<` in a pattern'",
+            """rg -n 'then `python3 "$D/launch.py" go <ticket>`'""",
+            r'''rg -n -o 'open or answered|same command after a pick|refuses a dirty worktree or a live prototype terminal|archives the local branch as `archive/<branch>`|then `python3 "\$D/launch.py" go <ticket> --name <name> --branch <branch> --from <fills file>`' skills/dispatch/closeout.md skills/dispatch/launch.md''',
+        ):
+            with self.subTest(command=command):
+                result = invoke(command)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class InlinePythonRecords(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        checkout = tempfile.TemporaryDirectory(dir=HOOK_ENV['HOME'])
+        cls.addClassCleanup(checkout.cleanup)
+        cls.repo = Path(checkout.name)
+        subprocess.run(['git', 'init', '-q', cls.repo], env=HOOK_ENV, check=True)
+        for name in ('questions', 'steps'):
+            (cls.repo / name).mkdir()
+
+    def check_script(self, source, *, prefix='', suffix='', code=0):
+        self.check_command(f'{prefix}python3 -c {shlex.quote(source)}{suffix}', code=code)
+
+    def check_command(self, command, *, code):
+        payload = {'hook_event_name': 'PreToolUse', 'tool_name': 'Bash',
+                   'cwd': str(self.repo), 'tool_input': {'command': command}}
+        result = subprocess.run(['bash', HOOK], input=json.dumps(payload), env=HOOK_ENV,
+                                text=True, capture_output=True)
+        self.assertEqual(result.returncode, code, result.stderr)
+        if code:
+            self.assertIn('BLOCKED:', result.stderr)
+
+    def test_inline_dict_lookup(self):
+        self.check_script('d={};d.get("questions",[])')
+
+    def test_filter_docket_json(self):
+        self.check_script('''
+import json, sys
+rows = json.load(sys.stdin)
+rows = rows if isinstance(rows, list) else rows.get("questions", [])
+[print(row.get("title")) for row in rows if row.get("state") == "open"]
+''', prefix='docket question ls --json 2>/dev/null | ')
+
+    def test_filter_scratch_json(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            data = Path(scratch) / 'questions.json'
+            data.write_text('{"questions": []}')
+            self.check_script(f'''
+import json
+path = {str(data)!r}
+rows = json.load(open(path))
+rows = rows if isinstance(rows, list) else rows.get("questions", [])
+[print({{key: row.get(key) for key in ("state", "title")}}) for row in rows]
+''')
+
+    def test_writes_or_unclear_actions_stay_refused(self):
+        for source in ('open("questions/q.md", "w")',
+                       'Path("steps/x").write_text("y")',
+                       'os.remove("questions/q.md")',
+                       'open("questions/q.md", mode)',
+                       'd={}; d.get("questions", []); open(dest, mode)',
+                       'd={}; d.get("questions", []); exec("pass")',
+                       'd={}; d.get("steps", []); eval("1")',
+                       'reader.get("questions", [])'):
+            with self.subTest(source=source):
+                self.check_script(source, code=2)
+
+    def test_read_only_script_does_not_exempt_shell_redirect(self):
+        self.check_script('d={};print(d.get("questions",[]))', suffix=' > steps/x', code=2)
+
+    def test_backtick_substitution_does_not_exempt_record_write(self):
+        self.check_command('echo `printf text > steps/x`', code=2)
+
+    def test_backtick_substitution_in_redirect_target_is_checked(self):
+        self.check_command('printf text >`touch steps/x`', code=2)
 
 
 class RemoteSteps(unittest.TestCase):
@@ -127,6 +209,52 @@ class RemoteSteps(unittest.TestCase):
                       r"--machine lab --run=$'a\x7cb'"):
             with self.subTest(flags=flags):
                 self.assertRefused(f'docket step create Check --action Check {flags} --expect ok --then Done')
+
+
+class HerdrUpstreamQuestions(unittest.TestCase):
+    incident = "Open an issue on Herdr's public project asking for an hc option that never starts a server"
+    question = 'docket question new --ticket docket-c9s --kind confirm'
+
+    def test_refuses_upstream_proposal_in_title_or_ask(self):
+        proposal = shlex.quote(self.incident)
+        for command in (
+            f'{self.question} --title {proposal}',
+            f'{self.question} --title "Next steps" --ask {proposal}',
+            f'{self.question} --title={proposal}',
+            "docket-cli question new --kind confirm --title 'File a FEATURE REQUEST upstream with HERDR'",
+            f'{self.question} --title "Next steps" --ask={proposal}',
+            f"{self.question} --title 'Approve filing a Herdr issue?'",
+            f"{self.question} --ask 'Can I request a feature from Herdr upstream?' --title 'Next steps'",
+            f"{self.question} --title 'Should we ask Herdr for a new feature?'",
+            f"{self.question} --title 'Open an issue in the Herdr repo?'",
+            f'command docket --json question new --kind confirm --title {proposal}',
+        ):
+            with self.subTest(command=command):
+                result = invoke(command)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stderr, 'BLOCKED: Solve it in docket or the skills, or record the gap '
+                                 'on the ticket; do not ask the owner to request it upstream.\n'
+                                 f'Command: {command}\n')
+
+    def test_allows_other_questions_and_messages(self):
+        proposal = shlex.quote(self.incident)
+        for command in (
+            "docket question new --kind design --title 'Offline machine tab: where should the offline icon go?'",
+            "docket question new --kind design --title 'Which Herdr key should open the workspace?'",
+            f"{self.question} --title {shlex.quote(self.incident.replace('Herdr', 'another project'))}",
+            f'{self.question} --title "Next steps" --option {proposal}',
+            f"{self.question} --title 'Should I open a docket issue about Herdr integration?'",
+            f"{self.question} --title 'Should I file a feature request with another project about Herdr?'",
+            f"{self.question} --title 'Can I open a feature in Herdr to check the keybinding?'",
+            f"{self.question} --title 'Can we ask Herdr for help with the current keybinding?'",
+            f'hc send t42 {proposal}',
+            f'docket note docket-c9s {proposal}',
+            f'docket note docket-c9s {shlex.quote(f"{self.question} --title {proposal}")}',
+            f'{self.question} --title {proposal} --help',
+        ):
+            with self.subTest(command=command):
+                result = invoke(command)
+                self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class RefusalText(unittest.TestCase):
@@ -523,6 +651,103 @@ class PushCommands(unittest.TestCase):
                                   "tool_input": {"command": "git push origin feat/demo-1:feat/demo-1"}})
             result = subprocess.run(["bash", HOOK], input=payload, env=env, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class PatternKill(unittest.TestCase):
+    refusal = ('BLOCKED: pkill -f, pkill --full and killall match processes by name or command line; '
+               'stop a process by its recorded PID with kill <pid>.')
+
+    def test_pattern_and_name_kills_are_refused(self):
+        for command in [
+            'pkill -f closeout', 'pkill --full x', 'pkill -fx y', 'killall node',
+            'true && pkill -f x', "bash -c 'pkill -f x'", 'pkill node -f', 'pkill -9 -f x',
+            'find . -exec pkill -f x {} +', 'xargs pkill -f', 'sudo killall node', '/usr/bin/pkill -f x',
+        ]:
+            with self.subTest(command=command):
+                result = invoke(command)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertTrue(result.stderr.startswith(self.refusal), result.stderr)
+                self.assertEqual(result.stderr, self.refusal + f'\nCommand: {command}\n')
+
+    def test_recorded_pid_and_inspection_are_allowed(self):
+        for command in [
+            'kill 12345', 'pkill node', 'pgrep -f x', "echo 'pkill -f x'", 'hc kill t1',
+            'echo killall node', 'pkill -x node',
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(run(command), 0)
+
+
+PARSER_LIMIT = 3
+PARSER_TIMEOUT = 'BLOCKED: the shell parser (shfmt) did not answer within 3 seconds; the removal check refuses'
+
+
+class ParserLimit(unittest.TestCase):
+    """A stand-in shfmt first on PATH; the real one stays reachable as $shfmt."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tools = Path(tmp.name)
+        self.env = dict(HOOK_ENV, PATH=f'{self.tools}:{HOOK_ENV["PATH"]}')
+
+    def parser(self, body):
+        stub = self.tools / 'shfmt'
+        stub.write_text(f'#!/bin/sh\nshfmt={shlex.quote(shutil.which("shfmt", path=HOOK_ENV["PATH"]))}\n{body}\n')
+        stub.chmod(0o755)
+
+    def hook(self, command, env=None):
+        payload = json.dumps({'cwd': os.path.expanduser('~'), 'tool_input': {'command': command}})
+        start = time.monotonic()
+        result = subprocess.run(['bash', HOOK], input=payload, env=env or self.env, text=True,
+                                capture_output=True, timeout=20)
+        return result, time.monotonic() - start
+
+    def assertTimedOut(self, command):
+        result, elapsed = self.hook(command)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertTrue(result.stderr.startswith(PARSER_TIMEOUT), result.stderr)
+        self.assertEqual(result.stderr, result.stderr.split('\n', 1)[0] + f'\nCommand: {command}\n')
+        self.assertNotIn('Traceback', result.stderr)
+        return elapsed
+
+    def test_slow_parser_keeps_verdicts(self):
+        # Seconds to start under load is an answer, not an outage.
+        self.parser('sleep 1.2\nexec "$shfmt" "$@"')
+        result, _ = self.hook('/usr/bin/rm /tmp/x')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result, _ = self.hook('rm x')
+        self.assertEqual(result.returncode, 2)
+        self.assertTrue(result.stderr.startswith('BLOCKED: bare rm is blocked'), result.stderr)
+
+    def test_hung_parser_refuses_promptly(self):
+        self.parser('exec sleep 30')
+        elapsed = self.assertTimedOut('/usr/bin/rm /tmp/x')
+        self.assertLess(elapsed, PARSER_LIMIT + 2)
+
+    def test_parses_share_one_limit(self):
+        # Each parse answers within the limit; four nested parses together do not.
+        self.parser('sleep 1.2\nexec "$shfmt" "$@"')
+        self.assertTimedOut('''bash -c "bash -c 'bash -c /usr/bin/rm\\ /tmp/x'"''')
+
+    def test_dialects_share_one_limit(self):
+        # Bash fails slowly, then zsh answers slowly: together they exceed the one limit.
+        self.parser('sleep 1.6\n[ "$2" = zsh ] || exit 1\nexec "$shfmt" "$@"')
+        self.assertTimedOut('/usr/bin/rm /tmp/x')
+
+    def test_missing_or_failing_parser_still_refuses(self):
+        tools = self.tools / 'no-shfmt'
+        tools.mkdir()
+        for name in ('bash', 'cat', 'dirname', 'grep', 'jq', 'python3', 'docket'):
+            (tools / name).symlink_to(shutil.which(name, path=HOOK_ENV['PATH']))
+        for env in (dict(self.env, PATH=str(tools)), None):
+            if env is None:
+                self.parser('exit 1')
+            with self.subTest(missing=env is not None):
+                result, _ = self.hook('/usr/bin/rm /tmp/x', env)
+                self.assertEqual(result.returncode, 2)
+                self.assertTrue(result.stderr.startswith(
+                    'BLOCKED: could not parse shell command for removal checks.'), result.stderr)
 
 
 if __name__ == "__main__":

@@ -75,12 +75,34 @@ def require_approval(url, cwd, pin):
     except ValueError:
         refuse(f'Could not read approval for {url}. Check docket pull show {url} --json in {cwd} and retry.')
 
+    failure = f'Unexpected approval response for {url}. Check the installed docket version and PR URL.'
+    if not isinstance(record, dict):
+        refuse(failure)
+    reason = record.get('reason')
     required = {'version', 'pull', 'head', 'approved', 'reason'}
-    if (not isinstance(record, dict) or set(record) - {'approved_at'} != required
-            or not valid_approved_at(record.get('approved_at'))
+    if reason == 'approval_carried':
+        # Docket verifies the intervening clean merges; the pin still binds to the current head.
+        required.add('approved_head')
+        approved_head = record.get('approved_head')
+        if not isinstance(approved_head, str) or not re.fullmatch('[0-9a-f]{40}', approved_head):
+            refuse(failure)
+    elif reason == 'blocked':
+        required.add('blockers')
+    if (set(record) - {'approved_at'} != required or not valid_approved_at(record.get('approved_at'))
             or type(record['version']) is not int or record['version'] != 1 or record['pull'] != url):
-        refuse(f'Unexpected approval response for {url}. Check the installed docket version and PR URL.')
-    if record['approved'] is not True or record['reason'] != 'owner_approved':
+        refuse(failure)
+    if reason == 'blocked':
+        blockers = record['blockers']
+        if (record['approved'] is not False or 'approved_at' not in record or record['approved_at'] is not None
+                or not isinstance(blockers, list) or not blockers
+                or not all(isinstance(ticket, str) and ticket.strip() and ticket.isprintable()
+                           for ticket in blockers)):
+            refuse(failure)
+        refuse(f'{url} is blocked. Close or resolve the blocking tickets: {", ".join(blockers)}. '
+               'Then retry with a fresh pin.')
+    # Docket also allows records_only, type_personal, type_prototyping and approval_carried merges.
+    # Upstream accepts them. Here only the owner's approval of this exact head counts.
+    if record['approved'] is not True or reason != 'owner_approved':
         refuse(f'No approval on record for {url}. Wait for owner approval of the current head.')
     if record['head'] != pin:
         refuse(f'Wrong head pin for {url}. Check the current head and retry with a fresh pin.')
@@ -112,7 +134,9 @@ def target(args, cwd, pin_required=True):
         elif flag in ('-A', '--author-email', '-b', '--body', '-F', '--body-file', '-t', '--subject'):
             if not equals and next(words, None) is None:
                 raise ValueError(f'Missing value for {flag}.')
-        elif re.fullmatch(r'(-[dmrs]+|--(admin|delete-branch|disable-auto|merge|rebase|squash))(=(true|false))?', word):
+        elif re.fullmatch(r'--(squash|rebase)(=(true|false))?|-[dmrs]*[sr][dmrs]*', word):
+            raise ValueError(f'Use --merge, not {word}. Squash and rebase rewrite the pull request commits.')
+        elif re.fullmatch(r'(-[dm]+|--(admin|delete-branch|disable-auto|merge))(=(true|false))?', word):
             continue
         elif word.startswith('-') or selector is not None:
             raise ValueError('Unsupported flags or ambiguous pull request.')
