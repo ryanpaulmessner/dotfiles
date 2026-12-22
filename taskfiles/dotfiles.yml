@@ -122,6 +122,7 @@ tasks:
       - task: fonts:sync
       - task: brew:sync
       - task: pacman:sync
+      - task: :docket:declare-guard
       - task: :docket:install
         if: test -d /usr/share/omarchy
       - task: :claude:hooks
@@ -158,6 +159,7 @@ tasks:
       - task: git:hooks:sync
       - task: brew:sync
       - task: pacman:sync
+      - task: :docket:declare-guard
       - task: :docket:install
         if: test -d /usr/share/omarchy
       - task: :claude:hooks
