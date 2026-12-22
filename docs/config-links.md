@@ -25,7 +25,8 @@ command if you migrated before this cleanup was added.
 
 Run `bash scripts/config-files.sh link` from the main checkout. It links the tracked Herdr, Ghostty and tmux
 files, replaces an old whole-folder `copy` or `leader` mod link with a real directory, and prints a backup
-directory for anything it replaces. `task doctor` checks the result.
+directory for anything it replaces. An old whole-folder `~/.config/ghostty` or `~/.config/tmux` link to this
+checkout is left as it is. `task doctor` checks the result.
 
 Herdr shortcuts and settings differ by platform. macOS links `keys.mac.json` and `settings.mac.json` as
 `keys.json` and `settings.json`; Omarchy links the files without `.mac`.
