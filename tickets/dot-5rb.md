@@ -61,3 +61,4 @@ Reproduced on master at ebb6d3b:
 
 ## Notes
 - 2026-12-23 docket: Backlog: Created without an approved epic
+- 2026-12-23 user: Publish is waiting for system load to drop. Two timing-sensitive hook tests failed under load (recorded-asks, then stalled-go); both pass alone and neither hook is changed here.
