@@ -11,6 +11,10 @@ import stat
 import subprocess
 import sys
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from commit_words import segments  # noqa: E402
+
 TOOLS = {'clippy.toml', '.clippy.toml', 'rustfmt.toml', '.rustfmt.toml', 'deny.toml',
          'rust-toolchain', 'rust-toolchain.toml', 'mise.toml', '.mise.toml'}
 TREES = ('.cargo/', 'guard/', '.github/workflows/')
@@ -318,22 +322,6 @@ def is_docket(main, cwd):
             return False
         metadata = config.read_bytes()
     return bool(re.search(rb'^prefix\s*=\s*"docket"', metadata, re.M))
-
-
-def segments(command):
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=';&|()\n')
-    lexer.whitespace = ' \t\r'
-    lexer.whitespace_split = True
-    words = []
-    for token in lexer:
-        if re.fullmatch('[;&|()\n]+', token):
-            if words:
-                yield words
-                words = []
-        else:
-            words.append(token)
-    if words:
-        yield words
 
 
 def resolve(base, path):

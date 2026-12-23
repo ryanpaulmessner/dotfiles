@@ -50,7 +50,7 @@ check_push_fallback() {
   fi
 }
 # Root AGENTS.md says rm is aliased to trash in the human shell. In agent shells, block bare rm so deletes
-# are explicit and reviewable. /usr/bin/rm remains possible when the user really asked for removal.
+# are explicit and reviewable. The system rm's full path remains possible when the user really asked for removal.
 # Parse from the hook directory so mise/asdf finds the pinned shfmt even outside this repo.
 # Bash 3.2 misparses backticks in a here-document nested inside $(...).
 check_shell_command() {
@@ -72,7 +72,9 @@ sys.path.insert(0, str(hook_dir))
 PARSER_LIMIT = 3
 parser_timeout = (f'the shell parser (shfmt) did not answer within {PARSER_LIMIT} seconds; '
                   'the removal check refuses what it cannot parse.')
-bare = 'bare rm is blocked; use /usr/bin/rm only for explicit, intentional throwaway deletes.'
+# macOS has only /bin/rm.
+system_rm = '/usr/bin/rm' if os.path.exists('/usr/bin/rm') else '/bin/rm'
+bare = f'bare rm is blocked; use {system_rm} only for explicit, intentional throwaway deletes.'
 plugin_refusal = 'leave Claude plugin installs to the owner, with no sessions open'
 pattern_kill = ('pkill -f, pkill --full and killall match processes by name or command line; '
                 'stop a process by its recorded PID with kill <pid>.')
