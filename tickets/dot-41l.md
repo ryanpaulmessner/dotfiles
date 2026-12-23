@@ -2,7 +2,7 @@
 id: dot-41l
 title: "Take upstream guard, Pi and Codex updates"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-22
-closed: null
-close_reason: null
+closed: 2026-12-22
+close_reason: "Merged and installed. The Codex guards are registered and trusted, the Pi settings match, and task doctor passes on the Mac."
 ---
 
 ## For you
