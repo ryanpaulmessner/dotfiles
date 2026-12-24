@@ -2,7 +2,7 @@
 id: dot-ron
 title: "Hook tests pass on a busy machine"
 type: bug
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-24
-closed: null
-close_reason: null
+closed: 2026-12-24
+close_reason: "Hook tests share one stand-in script that macOS has already checked, instead of writing a new executable for each case. Three full runs at once passed while the load rose from 18 to 31. Merged in PR 22."
 ---
 
 ## For you
