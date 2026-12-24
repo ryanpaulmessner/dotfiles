@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from test_roles import session
+from test_stand_in import stand_in
 
 HOOK = Path(__file__).with_name('stalled-go.py').resolve()
 
@@ -50,7 +51,7 @@ esac''')
         self.tool('docket', '''case "$1" in
   stalled) cat stalled.json ;;
   hold) echo '{"demo-1":{"waits_on":"rescope","at":"2000-01-01T00:00:00Z","reason":"waiting for logs"}}' ;;
-  ls|ready|question|step) echo '[]' ;;
+  ls|ready|question|step|instruction) echo '[]' ;;
   *) exit 2 ;;
 esac''')
         out, err = self.stop()
@@ -242,9 +243,7 @@ esac''')
                 self.assertNotIn('demo-1', out)
 
     def tool(self, name, script):
-        path = self.home / name
-        path.write_text('#!/bin/sh\n' + script + '\n')
-        path.chmod(0o755)
+        stand_in(self.home / name, script)
 
     def fixture(self, *kinds, skipped=None):
         tickets = [dict(id=f'demo-{i}', title=f'Task {i}', accounted=dict(kind=kind))
