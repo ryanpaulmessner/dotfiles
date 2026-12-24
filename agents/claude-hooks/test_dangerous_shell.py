@@ -4,6 +4,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
 import subprocess
@@ -352,6 +353,14 @@ class RemovalCommands(unittest.TestCase):
     def test_explicit_removal_and_unforced_git_subcommand_pass(self):
         self.assertEqual(run('git rm old.txt'), 0)
         self.assertEqual(run('/usr/bin/rm old.txt'), 0)
+        self.assertEqual(run('/bin/rm old.txt'), 0)
+
+    def test_refusal_names_an_rm_that_exists(self):
+        payload = json.dumps({'tool_input': {'command': 'rm x'}})
+        result = subprocess.run(['bash', HOOK], input=payload, env=HOOK_ENV, text=True, capture_output=True)
+        path = re.search(r'use (\S+) only', result.stderr)[1]
+        self.assertTrue(os.access(path, os.X_OK), path)
+        self.assertEqual(run(f'{path} x'), 0)
 
     def test_refusals_identify_the_rule(self):
         for command, reason in [

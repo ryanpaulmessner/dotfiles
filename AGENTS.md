@@ -240,6 +240,10 @@ stage lint changes separately. The hook compares the index to HEAD. It protects:
   `rust-toolchain`, `rust-toolchain.toml`, `mise.toml` and `.mise.toml`.
 - Lint tables and profile overflow checks in every `Cargo.toml`. Dependency-only edits outside protected trees pass.
 
+Both commit checks split commands with `commit_words.py`. It uses `shfmt` to leave out comments and heredoc text
+read by programs such as `cat`, `git` or `docket`. Heredoc text stays in the check when the command also runs a
+shell or a script, or when `shfmt` fails.
+
 For `-a`, paths or a preceding `git add`, protected files must already match the index byte for byte. Interactive commits are refused. If the hook cannot determine
 which directory a commit targets, run the commit separately with a literal path instead of a shell variable.
 

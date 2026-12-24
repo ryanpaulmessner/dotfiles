@@ -43,7 +43,7 @@ This makes sure you find the real problem so your fix can actually solve it.
 
 ## Environment (Omarchy and macOS)
 
-- `rm` is aliased to `trash` and **fails in the agent shell — use `/usr/bin/rm`** for throwaway deletes.
+- `rm` is aliased to `trash` and **fails in the agent shell — use `/usr/bin/rm`, or `/bin/rm` on macOS** for throwaway deletes.
 - Claude Code plugins are installed only by the owner with no sessions open; never answer another session's dialog.
 - `fd`, `rg`, `bat`, `lazygit` are available.
 - Check the WoW workspace instructions for the local client path.

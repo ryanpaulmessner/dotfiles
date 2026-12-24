@@ -9,44 +9,29 @@ cwd="$(printf '%s' "$input" | jq -r '.cwd // ""')"
 
 [[ -z $command ]] && exit 0
 
-if [[ $command == *git*commit* ]]; then
-  if ! reason="$("$python" -I "$(dirname "$0")/lint-approval.py" <<<"$input" 2>&1)"; then
-    printf 'BLOCKED: %s\n' "${reason:-could not check work email and lint approval.}" >&2
-    exit 2
-  fi
-fi
+[[ $command == *git*commit* ]] || exit 0
 
-if ! grep -Eq '(^|[;&|([:space:]])git[[:space:]].*commit' <<<"$command"; then
-  exit 0
+if ! reason="$("$python" -I "$(dirname "$0")/lint-approval.py" <<<"$input" 2>&1)"; then
+  printf 'BLOCKED: %s\n' "${reason:-could not check work email and lint approval.}" >&2
+  exit 2
 fi
 
 # Resolve which repo each `git commit` targets: `cd <dir>` earlier in the command, `git -C <dir>`, else the
 # tool call's cwd. Checking the hook's own cwd instead let commits in other repos through unchecked.
 # Prints one line per commit: <dir><TAB><1 if -a/--all else 0>.
-targets="$(
-  CMD="$command" BASE="$cwd" "$python" -I - <<'PY'
-import os, re, shlex
+if ! targets="$(
+  CMD="$command" BASE="$cwd" HOOKS="$(dirname "$0")" "$python" -I - <<'PY'
+import os, re, sys
+from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(os.environ["HOOKS"]).resolve()))
+from commit_words import segments
 cmd, base = os.environ["CMD"], os.environ["BASE"]
 def resolve(path, cur):
     path = os.path.expandvars(os.path.expanduser(path))
     return os.path.normpath(path if os.path.isabs(path) else os.path.join(cur, path))
-try:
-    lex = shlex.shlex(cmd, posix=True, punctuation_chars=True)
-    lex.whitespace_split = True
-    tokens = list(lex)
-except ValueError:
-    tokens = cmd.split()
-segments, seg = [], []
-for tok in tokens:
-    if tok in ("&&", "||", ";", "|", "&", "(", ")"):
-        segments.append(seg); seg = []
-    else:
-        seg.append(tok)
-segments.append(seg)
 cur = base
-for seg in segments:
-    if not seg:
-        continue
+for seg in segments(cmd):
     if seg[0] in ("cd", "pushd"):
         cur = resolve(seg[1] if len(seg) > 1 else "~", cur)
         continue
@@ -68,7 +53,10 @@ for seg in segments:
         all_flag = any(a == "--all" or (a.startswith("-") and not a.startswith("--") and "a" in a[1:]) for a in rest)
         print(f"{target}\t{1 if all_flag else 0}")
 PY
-)"
+)"; then
+  printf 'BLOCKED: could not read this command to find its commits. Run the commit as a separate command.\n' >&2
+  exit 2
+fi
 [[ -z $targets ]] && exit 0
 
 block() {

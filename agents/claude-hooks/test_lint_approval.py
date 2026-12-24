@@ -33,7 +33,7 @@ class WorkEmail(unittest.TestCase):
         dotfiles = self.home / 'dotfiles'
         hooks = dotfiles / 'agents' / HOOK.parent.name
         hooks.mkdir(parents=True)
-        for name in (HOOK.name, 'hook-python.sh', 'lint-approval.py'):
+        for name in (HOOK.name, 'hook-python.sh', 'lint-approval.py', 'commit_words.py'):
             shutil.copy2(HOOK.with_name(name), hooks)
         self.hook = self.home / 'hooks'
         self.hook.symlink_to(hooks)
@@ -517,6 +517,73 @@ else:
         source = self.stage('source.txt', '~/' '.ssh/fixture-identity\n')
         source.write_text('clean working copy')
         self.assertIn('a local SSH secret path', self.hook(2))
+
+    def use_shfmt(self):
+        # Shims need the real home to find the pinned version.
+        real = shutil.which('shfmt')
+        stub = self.base / 'shfmt'
+        stub.write_text(f"#!/bin/sh\nHOME={shlex.quote(os.environ['HOME'])} exec {shlex.quote(real)} \"$@\"\n")
+        stub.chmod(0o755)
+
+    def test_heredoc_text_is_not_a_command(self):
+        self.use_shfmt()
+        self.stage('clippy.toml', 'x=false')  # Any commit the check sees here is refused.
+        for text in ["git commit isn't run here", 'git commit is not run here', 'say "git commit',
+                     'cd /missing\ngit commit', 'git commit $HOME']:
+            for cmd in [f"cat > n.md <<'EOF'\n{text}\nEOF", f"cat <<-'EOF' >> n.md\n\t{text}\n\tEOF\necho done",
+                        f"cat <<'A' > a; cat <<'B' > b\n{text}\nA\n{text}\nB",
+                        f"docket note x --body \"$(cat <<'EOF'\n{text}\nEOF\n)\""]:
+                with self.subTest(cmd=cmd):
+                    self.hook(0, cmd)
+        self.hook(0, "# don't git commit yet\necho ok")
+
+    def test_commits_around_heredocs_are_checked(self):
+        self.use_shfmt()
+        self.stage('clippy.toml', 'x=false')
+        note = "cat > n.md <<'EOF'\nit isn't git commit\nEOF"
+        for cmd in [f'{note}\ngit commit -m x', f'git commit -m x\n{note}',
+                    "cat > n.md <<'EOF' && git commit -m x\nit isn't\nEOF",
+                    "git commit -F - <<'EOF'\nit isn't\nEOF",
+                    "git commit -m \"$(cat <<'EOF'\nsay \"it isn't\nEOF\n)\"",
+                    'echo a#b && git commit -m x', "echo hi # don't\ngit commit -m x",
+                    'git \\\n  commit -m x', 'git commit>log']:
+            with self.subTest(cmd=cmd):
+                self.assertIn('question new', self.hook(2, cmd))
+
+    def test_heredoc_that_may_run_is_checked(self):
+        self.use_shfmt()
+        self.stage('clippy.toml', 'x=false')
+        body = "<<'EOF'\ngit commit -m x\nEOF"
+        for cmd in [f'bash {body}', f'env bash {body}', f'sudo -s {body}', f'unknown {body}', f'"$SHELL" {body}',
+                    f'cat {body}'.replace("'EOF'", "'EOF' | bash"), f'cat > x.sh {body}\nbash x.sh',
+                    f'cat > x.sh {body}\n./x.sh', f'cat > x.sh {body}\n. ./x.sh', f'source <(cat {body}\n)',
+                    'cat <<EOF\n$(\ngit commit -m x\n)\nEOF', f'while read -r x; do $x; done {body}']:
+            with self.subTest(cmd=cmd):
+                self.assertIn('question new', self.hook(2, cmd))
+
+    def test_unreadable_commands_are_refused(self):
+        self.use_shfmt()
+        for cmd in ["git commit -m 'open", "bash <<'EOF'\ngit commit -m 'open\nEOF",
+                    "cat <<'EOF'\nit isn't\nEOF\ngit commit -m 'open"]:
+            with self.subTest(cmd=cmd):
+                self.assertIn('Cannot verify', self.hook(2, cmd))
+
+    def test_missing_parser_refuses_heredocs(self):
+        if shutil.which('shfmt', path=self.env['PATH']):
+            self.skipTest('shfmt is installed in a system directory')
+        self.stage('clippy.toml', 'x=false')
+        self.assertIn('shfmt', self.hook(2, "cat > n.md <<'EOF'\nit isn't git commit\nEOF"))
+        self.assertIn('question new', self.hook(2, 'echo ok; git commit -m x'))
+
+    def test_secret_scan_reads_every_line(self):
+        self.use_shfmt()
+        self.stage('source.txt', '~/' '.ssh/fixture-identity\n')
+        for cmd in ['echo hi\ngit commit -m x', 'cd docket\ngit commit -m x', 'echo a#b && git commit -m x',
+                    'echo hi # note\ngit commit -m x', 'git \\\n  commit -m x', 'git commit>log',
+                    "cat > n.md <<'EOF'\nit isn't\nEOF\ngit commit -m x"]:
+            with self.subTest(cmd=cmd):
+                cwd = self.base if cmd.startswith('cd') else None
+                self.assertIn('a local SSH secret path', self.hook(2, cmd, cwd))
 
     def test_ignored_and_raw_bytes(self):
         (self.repo / '.gitignore').write_text('scripts/gate.sh\n')
