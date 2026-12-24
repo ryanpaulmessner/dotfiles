@@ -2,7 +2,7 @@
 id: dot-5rb
 title: "Fix two wrong refusals in the shell guards"
 type: bug
-status: in_progress
+status: closed
 priority: 3
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-23
-closed: null
-close_reason: null
+closed: 2026-12-24
+close_reason: "Merged and live. The original refusals no longer happen on this Mac, unclosed quotes are still refused, and task doctor passes."
 ---
 
 ## For you
