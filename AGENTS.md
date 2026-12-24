@@ -57,8 +57,9 @@ from the installed dispatch skill, and `task doctor` checks it.
 
 ## Checks
 
-- `task ci:run`: commit-msg checks (format, lint, parallel guard subset, hook registration, Omarchy backup and recheck
-  service tests). Runs `ci:house-guard:test` only when `agents/claude-hooks/` or `agents/claude-hooks.json` is staged.
+- `task ci:run`: commit-msg checks (format, lint, Taskfile loading, installer syntax, parallel guard subset, hook
+  registration, Omarchy backup and recheck service tests). Runs `ci:house-guard:test` only when `agents/claude-hooks/`
+  or `agents/claude-hooks.json` is staged.
 - `task ci:push`: full pre-push checks, including `task ci:hooks` and `task dot:leaks`. GitHub CI runs only by hand.
 - `task ci:editorconfig:lint`: standalone, not part of pre-push. Existing files fail this check.
 - `task ci:hooks`: discover all tests in `agents/claude-hooks` and print skip reasons. Requires shfmt and jq. Also runs
@@ -84,11 +85,6 @@ from the installed dispatch skill, and `task doctor` checks it.
 merges `agents/claude-hooks.json` into `~/.claude/settings.json`. It owns only the exact command strings in
 that fragment and retires the three former `python3 -I` commands. `task doctor` checks for drift. Run these from
 the main checkout. Restart Claude Code after changes.
-
-`task claude:hooks` also declares the Docket consumer contract version the guard supports, in
-`~/.config/docket/consumer-contract/guard-hook.json`. Docket refuses to install without it. The task writes the
-file only after the guard's own reader accepts every settings key in that version. Never write it by hand: for a
-new version, teach `docket-owner.py` the keys, then update `CONTRACT` and the sample in `scripts/claude-hooks.py`.
 
 If `~/.claude/hooks` is a real directory, keep the local policies there. To register the shared guards alongside
 them, link `~/.claude/docket-hooks` to the main checkout's `agents/claude-hooks`, then run `task claude:hooks`.
@@ -124,9 +120,16 @@ status changes, Git pushes and PR creation, editing and merging. `hc send`, `key
 for ticket-labelled or unreadable targets. Notes, questions, reads (including `closeout.py approved`) and
 messages to the repo coordinator remain available. Other commands need no Herdr lookup. All roles still pass
 through the existing guards.
+`hc kill` refuses unreported builds. Wait for the report, or add the `Stage log` line from the refusal to the build's
+`loop.md` with a reason and retry.
 
 Only a live `role=owner-chat` session in its own main checkout can pass `--owner-request` to docket.
 Quote the owner's exact request. Otherwise file normally with `docket new`. Other owner flags stay blocked.
+
+Instruction notes: only owner chat and the repo coordinator (unscoped, in its main checkout) may write
+`[instruction ` text with `docket note` or `docket update --body`, or run `instruct.py new`, `outcome` or `stop`.
+Outside Herdr, a configured main checkout counts as the repo coordinator. If Herdr identity is unreadable,
+retry the command. Builds report to the coordinator; ordinary notes are unaffected.
 
 The removal check runs `shfmt --to-json` from the resolved hook directory so mise/asdf finds the repo pin.
 It tries Bash, then zsh. Missing `shfmt` or failure in both dialects blocks removal candidates. Quote message
@@ -178,7 +181,13 @@ Both guards protect Git records, checkout records, docket's data under `$XDG_DAT
 and `projects.toml`, `projects.local.toml` and their `docket` folder under `$XDG_CONFIG_HOME` (default `~/.config`).
 Only the docket window writes approvals. If `guard paths` fails, writes use the built-in protections and docket
 commands are refused. Merges still require both pull queries. For missing queries,
-run `task docket:install`.
+run `task docket:declare-guard` then `task docket:install`. Install and sync declare on both platforms before
+any Docket install, and after the guards are registered so a contract error cannot leave them out. The declaration checks all `guard_paths_keys` from `docket contract --json` (or the
+`DOCKET_DIR` checkout on older Docket) before writing `~/.config/docket/consumer-contract/guard-hook.json`.
+Never write that file by hand: for a new version, teach `docket-owner.py` the keys and update `CONTRACT_VERSION`.
+The declaring task skips when neither Docket nor the checkout is present. `task doctor` checks the declaration
+when `docket` is on PATH. Docket's checked installer also requires the launcher declaration; update skills if
+it reports the launcher is behind.
 For owner tests use an unregistered Git repo and separate XDG config, data and runtime directories. Unknown targets
 are refused. This deters mistakes; it isn't proof of identity and doesn't cover arbitrary programs or MCP tools.
 
@@ -244,7 +253,7 @@ stage lint changes separately. The hook compares the index to HEAD. It protects:
 
 Both commit checks split commands with `commit_words.py`. It uses `shfmt` to leave out comments and heredoc text
 read by programs such as `cat`, `git` or `docket`. Heredoc text stays in the check when the command also runs a
-shell or a script, or when `shfmt` fails.
+shell or a script. If `shfmt` fails, the command is refused.
 
 For `-a`, paths or a preceding `git add`, protected files must already match the index byte for byte. Interactive commits are refused. If the hook cannot determine
 which directory a commit targets, run the commit separately with a literal path instead of a shell variable.

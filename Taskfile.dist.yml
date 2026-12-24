@@ -103,8 +103,14 @@ tasks:
     desc: Merge the tracked Pi harness settings into ~/.pi/agent/settings.json
     cmd: agents/claude-hooks/hook-python.sh -B scripts/pi-settings.py
 
+  docket:declare-guard:
+    desc: Declare the guard hook's Docket consumer contract after checking its keys
+    env:
+      DOCKET_DIR: '{{.DOCKET_DIR | default (joinPath .HOME "dev/utils/docket")}}'
+    cmd: agents/claude-hooks/hook-python.sh agents/claude-hooks/docket-owner.py --declare-contract
+
   docket:install:
-    desc: Install docket from DOCKET_DIR (defaults to ~/dev/utils/docket)
+    desc: Run Docket's checked installer from DOCKET_DIR (defaults to ~/dev/utils/docket)
     env:
       DOCKET_DIR: '{{.DOCKET_DIR | default (joinPath .HOME "dev/utils/docket")}}'
     cmds:
@@ -113,8 +119,12 @@ tasks:
             echo "Skipping docket install: checkout not found at $DOCKET_DIR (set DOCKET_DIR to override)"
             exit 0
           fi
-          # Use the Rust toolchain pinned in docket's mise.toml.
-          mise -C "$DOCKET_DIR" exec -- cargo install --path crates/docket-cli --locked
+          if [ "$(uname -s)" = Darwin ]; then
+            "$DOCKET_DIR/scripts/mac/install.sh"
+          else
+            # Use the Rust toolchain pinned in docket's mise.toml.
+            mise -C "$DOCKET_DIR" exec -- python3 -B scripts/install.py
+          fi
         silent: true
 
   install:postgres-role:
@@ -155,6 +165,7 @@ tasks:
       - SSH key configuration
       - Symlink status
       - Git hooks are owned by lefthook
+      - The guard hook declares its Docket consumer contract version
       - The dispatch recheck service, once installed, is running
       - Herdr core matches the dispatch CLI contract, when the check is available
 
@@ -278,6 +289,12 @@ tasks:
 
           echo "Pi settings"
           if ! agents/claude-hooks/hook-python.sh -B scripts/pi-settings.py --check; then
+            FAILURES=$((FAILURES + 1))
+          fi
+          echo ""
+
+          echo "Docket guard hook contract"
+          if ! agents/claude-hooks/hook-python.sh agents/claude-hooks/docket-owner.py --check-contract; then
             FAILURES=$((FAILURES + 1))
           fi
           echo ""

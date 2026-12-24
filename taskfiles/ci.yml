@@ -42,6 +42,7 @@ tasks:
       fi
 
   installer:lint:
+    desc: Check Bash syntax in setup.sh and installer scripts
     cmds:
       - bash -n setup.sh
       - find installer -type f -name '*.sh' -exec bash -c 'for script do bash -n "$script" || exit 1; done' _ {} +
@@ -78,6 +79,10 @@ tasks:
   yaml:lint:
     desc: Runs yamllint on this repo
     cmd: yamllint --strict --config-file ./config/yamllint/config .
+
+  taskfile:lint:
+    desc: Validate the root Taskfile and its includes
+    cmd: task --list >/dev/null
 
   hooks:
     desc: Run all Claude guard tests
@@ -154,7 +159,7 @@ tasks:
     desc: Run the full pre-push checks
     cmds:
       - task: python:check
-      - task --list >/dev/null
+      - task: taskfile:lint
       - task: yaml:lint
       - task: shell:lint
       - task: lua:format
@@ -204,7 +209,6 @@ tasks:
       - task: house-guard:when-hooks-staged
         silent: true
 
-      # Keep the commit checks parallel. GitHub runs full discovery via ci:hooks.
       - for:
           - branch_ticket
           - block_file_write
@@ -231,6 +235,12 @@ tasks:
         silent: true
 
       - task: spelling:lint
+        silent: true
+
+      - task: taskfile:lint
+        silent: true
+
+      - task: installer:lint
         silent: true
     cmds:
       - cmd: command -v lolcrab >/dev/null && figlet -f rectangles done! | lolcrab -g warm || echo "✅ All CI checks passed"
