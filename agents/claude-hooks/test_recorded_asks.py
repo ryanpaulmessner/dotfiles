@@ -9,6 +9,7 @@ import unittest
 
 sys.dont_write_bytecode = True
 from test_roles import pair, session
+from test_stand_in import stand_in
 
 HOOK = Path(__file__).with_name('recorded-asks.py').resolve()
 ASK = 'Create the link ~/.local/bin/coordinator-start pointing at the merged script?'
@@ -38,14 +39,10 @@ class RecordedAsks(unittest.TestCase):
         self.config = config
         config.write_text('repos = ["~/repo"]\n')
         session(self.home, self.repo, self.env, 'coordinator')
-        tool = self.home / 'docket'
-        tool.write_text('''#!/bin/sh
-[ "$1 $2 $4" = "question show --json" ] || exit 1
+        stand_in(self.home / 'docket', '''[ "$1 $2 $4" = "question show --json" ] || exit 1
 [ ! -f slow ] || exec sleep 6
 [ ! -f busy ] || sleep 0.6
-cat "$3.json"
-''')
-        tool.chmod(0o755)
+cat "$3.json"''')
 
     def stop(self, remind, text=ASK, events=(), cwd=None, gap=None, **fields):
         transcript = self.home / 'session.jsonl'

@@ -9,6 +9,8 @@ import sys
 import tempfile
 import unittest
 
+from test_stand_in import stand_in
+
 HOOK = Path(__file__).resolve().with_name('block-sensitive-commit.sh')
 ROOT = '''[workspace.lints.clippy]
 unwrap_used = "deny"
@@ -323,8 +325,7 @@ class Approval(unittest.TestCase):
         question.update(overrides)
         stub = self.base / 'docket-bin' / 'docket'
         stub.parent.mkdir(exist_ok=True)
-        stub.write_text('''#!/usr/bin/env python3
-import json, os, sys
+        stub.with_name('docket.py').write_text('''import json, os, sys
 assert os.getcwd() == %r
 q = %r
 if sys.argv[1:] == ['question', 'ls', '--json']:
@@ -334,7 +335,7 @@ else:
     open('../shown', 'w').close()
     print(json.dumps(q))
 ''' % (str(self.repo), question))
-        stub.chmod(0o755)
+        stand_in(stub, 'exec python3 "$0.py" "$@"')
         self.env['PATH'] = f'{stub.parent}:{self.base}:/usr/bin:/bin'
 
     def fingerprint(self):
@@ -389,12 +390,13 @@ else:
         digest = self.fingerprint()
         self.answer(digest)
         stub = self.base / 'docket-bin/docket'
-        stub.write_text(stub.read_text().replace('print(json.dumps(q))',
-                                                'print(json.dumps(dict(q, status="open")))'))
+        answer = stub.with_name('docket.py')
+        answer.write_text(answer.read_text().replace('print(json.dumps(q))',
+                                                    'print(json.dumps(dict(q, status="open")))'))
         self.hook(2)
-        stub.write_text('#!/bin/sh\necho invalid\n')
+        stand_in(stub, 'echo invalid')
         self.assertIn('Cannot verify docket lint approval', self.hook(2).splitlines()[0])
-        stub.write_text('#!/bin/sh\nexit 1\n')
+        stand_in(stub, 'exit 1')
         self.hook(2)
 
     def test_bootstrap(self):
@@ -521,9 +523,7 @@ else:
     def use_shfmt(self):
         # Shims need the real home to find the pinned version.
         real = shutil.which('shfmt')
-        stub = self.base / 'shfmt'
-        stub.write_text(f"#!/bin/sh\nHOME={shlex.quote(os.environ['HOME'])} exec {shlex.quote(real)} \"$@\"\n")
-        stub.chmod(0o755)
+        stand_in(self.base / 'shfmt', f"HOME={shlex.quote(os.environ['HOME'])} exec {shlex.quote(real)} \"$@\"")
 
     def test_heredoc_text_is_not_a_command(self):
         self.use_shfmt()
