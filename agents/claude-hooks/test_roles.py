@@ -374,14 +374,13 @@ class ShellRoles(RoleFixture):
         self.env.update(KILL_TARGET=json.dumps(dict(address='t686', state='live', cwd=str(cwd), labels=labels)),
                         REPORT_PATH=json.dumps(dict(path=str(folder / 'report.md'))), TARGET_CWD=str(cwd),
                         REPORT_TICKET=ticket)
-        docket = self.home / 'docket'
-        docket.write_text(docket.read_text().replace('\n[ "$*"', '''
-if [ "$*" = "doc path report $REPORT_TICKET --json" ]; then
+        paths = (self.home / 'docket.body').read_text()
+        stand_in(self.home / 'docket', '''if [ "$*" = "doc path report $REPORT_TICKET --json" ]; then
     [ "$PWD" = "$TARGET_CWD" ] || exit 1
     printf '%s\\n' "$REPORT_PATH"
     exit 0
 fi
-[ "$*"''', 1))
+''' + paths)
         return folder
 
     def test_kill_refuses_build_without_report(self):
