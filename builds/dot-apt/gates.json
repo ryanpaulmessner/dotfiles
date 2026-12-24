@@ -1,0 +1,25 @@
+{
+  "base": "7d3c177b231a74d607c73623246663413f0db64f",
+  "base_source": "local_tracking_ref",
+  "tip": "c47cc45d7665354f2a2c26cc38e1eeb08bbf323a",
+  "gates": [
+    {
+      "command": "task --concurrency 4 ci:run",
+      "exit": 0,
+      "time": "2026-12-22T01:07:40.267278+00:00"
+    },
+    {
+      "command": "output=$(task --concurrency 4 ci:hooks 2>&1) || { printf \"%s\\n\" \"$output\"; exit 1; }; printf \"%s\\n\" \"$output\"; printf \"%s\\n\" \"$output\" | grep -Fx \"all ok\"",
+      "exit": 0,
+      "time": "2026-12-22T01:16:01.420873+00:00"
+    }
+  ],
+  "documents": [
+    "builds/dot-apt/brief.md",
+    "builds/dot-apt/pr.md",
+    "builds/dot-apt/report.md",
+    "builds/dot-apt/review.md",
+    "tickets/dot-apt.md"
+  ],
+  "tested": "8d616795651d4afed7047349cc028190c5cafe73"
+}

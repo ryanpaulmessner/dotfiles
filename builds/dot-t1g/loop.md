@@ -1,0 +1,44 @@
+# Loop: dot-t1g
+
+- Build name: dot-t1g-kill-guard
+- Tickets: dot-t1g
+- Worktree: ~/dev/dot-t1g-kill-guard
+- Branch: fix/dot-t1g-kill-guard
+- Base SHA: 7d3c177b231a74d607c73623246663413f0db64f
+- Harness: pi
+- Model: openai-codex/gpt-6.2-sol
+- Model policy: default
+- Stage log: {"at": "2026-12-22T00:57:50Z", "kind": "stage", "from": "start", "to": "select", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dot-t1g-kill-guard --branch fix/dot-t1g-kill-guard", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T00:57:51Z", "kind": "stage", "from": "select", "to": "prepare", "graph": "allowed", "reason": "Go ticket selected; worktree, branch and loop record prepared", "evidence": "launch.py go --name dot-t1g-kill-guard --branch fix/dot-t1g-kill-guard", "foreman": "t5cb"}
+- Design: None: nothing a user sees changes
+- Fallback: anthropic/claude-haiku-5-5 -> openai-codex/gpt-6.2-sol: requested model is limited
+- Startup: state=live status=None turn=0
+- Startup: state=live status=idle turn=0
+- Startup: state=live status=working turn=0
+- Stage log: {"at": "2026-12-22T00:58:04Z", "kind": "event", "event": "fallback", "stage": "prepare", "foreman": "t5cb", "reason": "requested model is limited", "evidence": "t6cp anthropic/claude-haiku-5-5 -> openai-codex/gpt-6.2-sol: requested model is limited"}
+- Stage log: {"at": "2026-12-22T00:58:04Z", "kind": "stage", "from": "prepare", "to": "build", "graph": "allowed", "reason": "pi build started on openai-codex/gpt-6.2-sol", "evidence": "terminal t6cp", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T01:14:58Z", "kind": "check", "check": "gate", "head": "69599f491ab777d30d0ae7bd23fcd036a94c6998", "result": "pass", "stage": "build", "foreman": "t6d2", "evidence": "builds/dot-t1g/gates.json"}
+- Stage log: {"at": "2026-12-22T01:15:32Z", "kind": "stage", "from": "build", "to": "review", "graph": "allowed", "reason": "coordinator started review", "evidence": "branch HEAD 69599f491ab777d30d0ae7bd23fcd036a94c6998", "foreman": "t5cb", "head": "69599f491ab777d30d0ae7bd23fcd036a94c6998"}
+- Coordinator: t5cb
+- Brief: ~/dev/dotfiles/builds/dot-t1g/brief-r2.md
+- Report: ~/dev/dotfiles/builds/dot-t1g/report-r2.md
+- Fix rounds: 1
+- Round HEAD: 69599f491ab777d30d0ae7bd23fcd036a94c6998
+- Previous terminal: t6cp
+- Launch: attempted
+- Terminal: t6cp
+- Startup: state=live status=working turn=1
+- Stage log: {"at": "2026-12-22T18:52:52Z", "kind": "check", "check": "review", "head": "69599f491ab777d30d0ae7bd23fcd036a94c6998", "result": "findings", "stage": "review", "foreman": "t5cb", "evidence": "~/dev/dotfiles/builds/dot-t1g/brief-r2.md"}
+- Stage log: {"at": "2026-12-22T18:52:52Z", "kind": "stage", "from": "review", "to": "correct", "graph": "allowed", "reason": "review findings sent as a fix round", "evidence": "~/dev/dotfiles/builds/dot-t1g/brief-r2.md", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T19:02:40Z", "kind": "check", "check": "gate", "head": "7b42ea53172e72a841ba780333ced8cce3fc831d", "result": "pass", "stage": "correct", "foreman": "t6fw", "evidence": "builds/dot-t1g/gates.json"}
+- Reviewed: ~/dev/dotfiles/builds/dot-t1g/report-r2.md at 2026-12-22T19:05:25Z
+- Stage log: {"at": "2026-12-22T19:06:34Z", "kind": "check", "check": "gate", "head": "17769ce5df647388ff8eaa5b6356f5f939701ee2", "result": "pass", "stage": "correct", "foreman": "t5cb", "evidence": "builds/dot-t1g/gates.json", "tested": "7b42ea53172e72a841ba780333ced8cce3fc831d"}
+- Stage log: {"at": "2026-12-22T19:06:34Z", "kind": "stage", "from": "correct", "to": "review", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 17769ce5df647388ff8eaa5b6356f5f939701ee2", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T19:06:35Z", "kind": "check", "check": "review", "head": "17769ce5df647388ff8eaa5b6356f5f939701ee2", "result": "pass", "stage": "review", "foreman": "t5cb", "evidence": "builds/dot-t1g/pr.md"}
+- Stage log: {"at": "2026-12-22T19:06:35Z", "kind": "stage", "from": "review", "to": "publish", "graph": "allowed", "reason": "review passed and the gates pass; publishing", "evidence": "head 17769ce5df647388ff8eaa5b6356f5f939701ee2", "foreman": "t5cb", "head": "17769ce5df647388ff8eaa5b6356f5f939701ee2"}
+- Stage log: {"at": "2026-12-22T19:06:41Z", "kind": "stage", "from": "publish", "to": "merge-approval", "graph": "allowed", "reason": "pull request open for the owner's Approve", "evidence": "https://github.com/rpmessner/dotfiles/pull/153 at 17769ce5df647388ff8eaa5b6356f5f939701ee2", "foreman": "t5cb", "pull_pin": {"pull": "https://github.com/rpmessner/dotfiles/pull/153", "head": "17769ce5df647388ff8eaa5b6356f5f939701ee2", "target": "master", "base": "d80263d65afeca270637a3cac3272db9691cf92e"}}
+- Approval attempt: {"pull": "https://github.com/rpmessner/dotfiles/pull/153", "head": "17769ce5df647388ff8eaa5b6356f5f939701ee2", "status": "started"}
+- Stage log: {"at": "2026-12-22T19:15:13Z", "kind": "stage", "from": "merge-approval", "to": "integrate", "graph": "allowed", "reason": "owner approved this head", "evidence": "https://github.com/rpmessner/dotfiles/pull/153 at 17769ce5df647388ff8eaa5b6356f5f939701ee2", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T19:15:36Z", "kind": "stage", "from": "integrate", "to": "close-out", "graph": "allowed", "reason": "merge verified on the base branch", "evidence": "https://github.com/rpmessner/dotfiles/pull/153", "foreman": "t5cb"}
+- Stage log: {"at": "2026-12-22T19:15:39Z", "kind": "stage", "from": "close-out", "to": "end", "graph": "allowed", "reason": "build retired", "evidence": "retire --close Merged in PR 153 (merge 01165a3). The shell guard refuses a literal hc kill on a ticket-labelled build whose newest report is missing or older than its newest brief, unless a loop.md recovery event with evidence \"hc kill <address>\" is newer than the brief. No-ticket, issue-chat and scratch=1 terminals pass. 71 hook tests and ci:run plus ci:hooks passed at 7b42ea5. No claude-hooks.json change, so no restart.", "foreman": "t5cb"}
+- Scores: {"first_pass_clean": false, "fix_rounds": 1, "minutes_to_publish": 1088.5166666666667, "model_switches": 0}

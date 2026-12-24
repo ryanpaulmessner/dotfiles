@@ -1,0 +1,25 @@
+{
+  "base": "9777c83e12b7633e20a90467b6f7365c04f0be24",
+  "base_source": "local_tracking_ref",
+  "tip": "b38bd239d98986852bb3b81998e5406df27f8eb8",
+  "gates": [
+    {
+      "command": "task --concurrency 4 ci:run",
+      "exit": 0,
+      "time": "2026-12-22T22:48:07.939317+00:00"
+    },
+    {
+      "command": "task --concurrency 4 ci:hooks",
+      "exit": 0,
+      "time": "2026-12-22T22:54:47.332925+00:00"
+    }
+  ],
+  "documents": [
+    "builds/dot-r2r/brief.md",
+    "builds/dot-r2r/pr.md",
+    "builds/dot-r2r/report.md",
+    "builds/dot-r2r/review.md",
+    "tickets/dot-r2r.md"
+  ],
+  "tested": "63b6255fdf6651eb13f9e68aa54173f231585506"
+}

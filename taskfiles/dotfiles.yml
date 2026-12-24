@@ -122,11 +122,13 @@ tasks:
       - task: fonts:sync
       - task: brew:sync
       - task: pacman:sync
-      - task: :docket:install
-        if: test -d /usr/share/omarchy
       - task: :claude:hooks
       - task: :codex:hooks
       - task: :pi:settings
+      # Register the guards first: a Docket contract error stops here.
+      - task: :docket:declare-guard
+      - task: :docket:install
+        if: test -d /usr/share/omarchy
       - task: bat:sync
       - task: :nvim:restore
       - task: tmux:plugins:install
@@ -158,11 +160,13 @@ tasks:
       - task: git:hooks:sync
       - task: brew:sync
       - task: pacman:sync
-      - task: :docket:install
-        if: test -d /usr/share/omarchy
       - task: :claude:hooks
       - task: :codex:hooks
       - task: :pi:settings
+      # Register the guards first: a Docket contract error stops here.
+      - task: :docket:declare-guard
+      - task: :docket:install
+        if: test -d /usr/share/omarchy
       - task: bat:sync
       - task: :nvim:restore
       - task: tmux:sync

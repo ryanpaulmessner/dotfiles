@@ -12,8 +12,8 @@ discovered_from: null
 labels: []
 created: 2026-12-21
 closed: 2026-12-22
-close_reason: "Merged upstream in its pull request 152, which this merge includes."
-stage: "publish"
+close_reason: "Merged in PR 152 (merge d80263d). role_commands.py now refuses an unknown Herdr identity with \"Herdr identity unknown: lookup timed out or failed; retry the command.\"; owner chat keeps coordinator-only. Role tests and ci:hooks passed at c47cc45. No claude-hooks.json change, so no restart."
+stage: "end"
 ---
 
 ## For you
