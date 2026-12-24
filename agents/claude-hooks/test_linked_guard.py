@@ -12,7 +12,7 @@ import unittest
 
 from link_guard import PUBLISH_REFUSAL, PUSH_REFUSAL, UNKNOWN_CHECKOUT
 from test_docket_owner import stub_paths
-from test_roles import session
+from test_roles import BUILD_REFUSAL, session
 
 HOOK = Path(__file__).resolve().with_name('block-dangerous-shell.sh')
 GIT = ['-c', 'user.name=Demo', '-c', 'user.email=demo@example.test', '-c', 'commit.gpgsign=false']
@@ -112,6 +112,8 @@ class LinkedPush(LinkedFixture):
                     # The owner chat, and a coordinator in a linked worktree (conflict), are refused by the
                     # role rules before the linked rule runs.
                     role_first = label == 'owner chat' or (label == 'coordinator' and cwd == self.worktree)
+                    if label == 'build' and reason:
+                        reason = BUILD_REFUSAL  # Builds are refused every push, linked or not.
                     self.check(command, cwd, 2, '' if role_first else reason)
 
     def test_force_forms_refused_in_linked_repo(self):
@@ -143,19 +145,23 @@ class LinkedPush(LinkedFixture):
 
 
 class LinkedPublish(LinkedFixture):
+    # The build rule does not cover a build's helper terminal, so the linked rule decides.
+    HELPER = dict(ticket='demo-1', scratch='1')
+
     def test_publish_only_from_repo_coordinator(self):
         for label, role, labels, code, reason in [
             ('coordinator', 'coordinator', {}, 0, ''),
             ('scoped coordinator', 'coordinator', {'scope': 'A'}, 2, PUBLISH_REFUSAL),
-            ('build', None, {'ticket': 'demo-1'}, 2, PUBLISH_REFUSAL),
+            ('build', None, {'ticket': 'demo-1'}, 2, BUILD_REFUSAL),
+            ('helper terminal', None, self.HELPER, 2, PUBLISH_REFUSAL),
             ('owner chat', 'owner-chat', {}, 2, 'coordinator-only'),
         ]:
             with self.subTest(role=label):
                 self.role(role, **labels)
                 self.check(PUBLISH, self.tickets, code, reason)
 
-    def test_publish_wrapped_forms_refused_for_build(self):
-        self.role(None, ticket='demo-1')
+    def test_publish_wrapped_forms_refused(self):
+        self.role(None, **self.HELPER)
         script = '~/.claude/skills/dispatch/scripts/closeout.py'
         for command in (f'uv run {script} publish demo-1', f'nice -n 5 {PUBLISH}', f'env A=1 python3 {script} publish demo-1'):
             with self.subTest(command=command):
@@ -165,16 +171,18 @@ class LinkedPublish(LinkedFixture):
         self.role()
         self.check(PUBLISH, self.tickets, 0)
 
-    def test_publish_unlinked_folder_unchanged(self):
-        self.role(None, ticket='demo-1')
+    def test_publish_unlinked_folder(self):
+        self.role(None, **self.HELPER)
         self.check(PUBLISH, self.plain, 0)
+        self.role(None, ticket='demo-1')
+        self.check(PUBLISH, self.plain, 2, BUILD_REFUSAL)
 
     def test_publish_from_linked_path_by_cd_is_checked(self):
-        self.role(None, ticket='demo-1')
+        self.role(None, **self.HELPER)
         self.check(f'cd {self.tickets} && {PUBLISH}', self.plain, 2, PUBLISH_REFUSAL)
 
     def test_publish_from_unknown_folder_refused_when_links_exist(self):
-        self.role(None, ticket='demo-1')
+        self.role(None, **self.HELPER)
         self.check(f'cd "$FOLDER" && {PUBLISH}', self.plain, 2, UNKNOWN_CHECKOUT)
 
 
