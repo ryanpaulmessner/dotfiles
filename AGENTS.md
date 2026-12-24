@@ -66,6 +66,8 @@ from the installed dispatch skill, and `task doctor` checks it.
   skills' `pi/house-guard/test.ts` against this checkout's `agents/claude-hooks` (via `HOUSE_GUARD_HOOKS_DIR`). It reads
   `~/dev/utils/skills`, or `~/dev/skills` when that is missing (override with `SKILLS_DIR=`), and prints one skip line
   when node or the checkout is missing.
+  Tests create stand-in programs with `stand_in()` from `test_stand_in.py`, never by writing a new executable: macOS
+  checks each new executable on its first run, which outlasts the guards' time limits on a busy machine.
   Strip inherited `GIT_*` variables from every scratch Git subprocess. With `GIT_DIR` set by a hook, even
   `git init <tempdir>` can reinitialize the calling repository.
 - `task ci:fmt:check` / `task fmt`: check / apply dprint formatting.

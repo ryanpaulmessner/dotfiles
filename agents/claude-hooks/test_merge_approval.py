@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from test_docket_owner import stub_paths
 from test_roles import REFUSAL, SCOPED, UNKNOWN, pair, session
+from test_stand_in import stand_in
 
 HOOK = Path(__file__).resolve().with_name('block-dangerous-shell.sh')
 URL = 'https://github.com/example/project/pull/42'
@@ -38,11 +39,8 @@ class MergeApproval(unittest.TestCase):
         self.switch = self.home / '.config/docket/require-merge-approval'
         self.switch.parent.mkdir(parents=True)
         self.switch.touch()
-        docket = self.home / 'docket'
-        stub_paths(self.home, self.env)
-        docket.rename(self.home / 'paths')
-        docket.write_text('''#!/bin/sh
-echo "docket $*" >> "$HOME/lookups"
+        stub_paths(self.home, self.env, 'paths')
+        stand_in(self.home / 'docket', '''echo "docket $*" >> "$HOME/lookups"
 [ -z "$GIT_TEST_SENTINEL" ] || exit 1
 if [ "$*" = 'guard paths --json' ]; then exec "$HOME/paths" "$@"; fi
 if [ "$*" = "pull checkout $PR_URL --json" ]; then
@@ -59,20 +57,14 @@ case "$MODE" in
     timeout) exec sleep 10 ;;
     fail) exit 1 ;;
     error) echo unavailable >&2; exit 1 ;;
-esac
-''')
-        docket.chmod(0o755)
-        gh = self.home / 'gh'
+esac''')
         self.env['PR_URL'] = URL
-        gh.write_text('''#!/bin/sh
-echo "gh $*" >> "$HOME/lookups"
+        stand_in(self.home / 'gh', '''echo "gh $*" >> "$HOME/lookups"
 case "$*" in
   "repo view --json url") echo '{"url":"https://github.com/example/local"}' ;;
   "pr view $PR_URL --json baseRefName") echo '{"baseRefName":"'"$BASE"'"}' ;;
   *) exit 1 ;;
-esac
-''')
-        gh.chmod(0o755)
+esac''')
         self.local = self.checkout('local', 'https://github.com/example/local.git')
         self.project = self.checkout('project', 'git@github.com:example/project.git')
         self.output = self.project / 'pull.json'
@@ -295,9 +287,7 @@ esac
         for name in ('bash', 'cat', 'dirname', 'git', 'grep', 'jq', 'python3'):
             # The running interpreter, not whichever python3 is first on PATH.
             (tools / name).symlink_to(sys.executable if name == 'python3' else shutil.which(name))
-        parser = tools / 'shfmt'
-        parser.write_text('#!/bin/sh\nPATH="$ORIGINAL_PATH" exec shfmt "$@"\n')
-        parser.chmod(0o755)
+        stand_in(tools / 'shfmt', 'PATH="$ORIGINAL_PATH" exec shfmt "$@"')
         self.env.update(PATH=str(tools), ORIGINAL_PATH=os.environ['PATH'])
         self.check(f'{MERGE} {PIN}', 2, 'task docket:install')
 
@@ -347,10 +337,8 @@ esac
 
     def test_shared_walk(self):
         self.approve(self.project)
-        parser = self.home / 'shfmt'
         self.env['REAL_SHFMT'] = shutil.which('shfmt')
-        parser.write_text('#!/bin/sh\necho call >> "$HOME/calls"\nexec "$REAL_SHFMT" "$@"\n')
-        parser.chmod(0o755)
+        stand_in(self.home / 'shfmt', 'echo call >> "$HOME/calls"\nexec "$REAL_SHFMT" "$@"')
         self.check('gh pr list --repo example/project', 0)
         self.check(f'command gh pr merge {URL} {PIN}; echo "rm"', 0)
         self.assertEqual((self.home / 'calls').read_text(), 'call\n')

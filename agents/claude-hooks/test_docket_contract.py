@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from test_stand_in import stand_in
+
 SCRIPT = Path(__file__).resolve().with_name('docket-owner.py')
 OWNER = runpy.run_path(str(SCRIPT))
 V1_KEYS = [
@@ -56,10 +58,8 @@ class DocketContractTests(unittest.TestCase):
 
     def test_declaring_command_uses_contract_from_docket_when_available(self):
         self.source_contract()
-        docket = self.home / 'docket'
         contract = json.dumps({'version': 1, 'guard_paths_keys': [*V1_KEYS, 'projects_extra']})
-        docket.write_text(f'#!/bin/sh\n[ "$*" = "contract --json" ] || exit 1\nprintf "%s\\n" \'{contract}\'\n')
-        docket.chmod(0o755)
+        stand_in(self.home / 'docket', f'[ "$*" = "contract --json" ] || exit 1\nprintf "%s\\n" \'{contract}\'')
         result = self.cli('--declare-contract')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('projects_extra', result.stderr)
@@ -82,9 +82,7 @@ class DocketContractTests(unittest.TestCase):
         self.assertFalse(self.declaration.exists())
 
     def test_declaring_command_fails_with_old_docket_and_no_checkout(self):
-        docket = self.home / 'docket'
-        docket.write_text('#!/bin/sh\nexit 1\n')
-        docket.chmod(0o755)
+        stand_in(self.home / 'docket', 'exit 1')
         result = self.cli('--declare-contract')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('Cannot read docket contract --json or the checkout contract', result.stderr)
@@ -105,9 +103,7 @@ class DocketContractTests(unittest.TestCase):
         self.assertEqual(result.stderr, '')
 
     def test_doctor_rejects_missing_and_mismatched_declarations(self):
-        docket = self.home / 'docket'
-        docket.write_text('#!/bin/sh\nexit 99\n')
-        docket.chmod(0o755)
+        stand_in(self.home / 'docket', 'exit 99')
         missing = self.cli('--check-contract')
         self.assertNotEqual(missing.returncode, 0)
         self.assertIn('Missing or mismatched', missing.stderr)
