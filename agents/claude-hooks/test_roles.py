@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -136,6 +137,8 @@ REFUSAL = 'coordinator-only: write an instruction note on the ticket instead'
 UNKNOWN = 'Herdr identity unknown: lookup timed out or failed; retry the command.'
 INSTRUCTION_REFUSAL = ('Instruction notes come only from owner chat or the repo coordinator. '
                        'Report to the coordinator instead.')
+BUILD_REFUSAL = ('Builds do not push, open or merge pull requests, start builds, close out or change ticket status. '
+                 'Commit in your worktree and report to the coordinator.')
 INSTRUCTION_NOTE = "docket note demo-1 '[instruction abc123def456] resume'"
 SCOPED = 'Only the repo coordinator merges. Hand the approved pull request to it with a docket note.'
 UNREPORTED = 'This build has not reported yet. Wait for its [<ticket> report] message.'
@@ -170,6 +173,76 @@ class ShellRoles(RoleFixture):
     def request(self, command="docket new title --owner-request 'text'"):
         self.check(command, True, "Only the owner's chat session can file an owner request. "
                    'File the ticket normally with docket new.')
+
+    def build(self, **labels):
+        """A build session in a linked worktree that holds one ticket file."""
+        self.other_checkouts()
+        self.worktree = self.home / 'linked'
+        (self.worktree / 'tickets').mkdir()
+        (self.worktree / 'tickets/demo-2.md').touch()
+        (self.repo / 'builds/demo-1').mkdir(parents=True)
+        session(self.home, self.worktree, self.env, **dict(dict(ticket='demo-1'), **labels))
+
+    def test_build_cannot_publish_or_dispatch(self):
+        self.build()
+        for command in ('git push -u origin fix/demo-1-x:fix/demo-1-x', 'gh pr create --fill', 'gh pr edit 1',
+                        'gh pr merge 1', 'closeout.py publish demo-1', 'python3 /x/launch.py go demo-1',
+                        'docket close demo-1 --reason done', 'docket update demo-2 --status closed',
+                        'docket hold demo-2 --reason x', 'docket step create x --ticket=demo-1',
+                        'bash -c "git push origin fix/demo-1-x:fix/demo-1-x"'):
+            self.check(command, True, BUILD_REFUSAL)
+
+    def test_build_can_do_its_own_work(self):
+        self.build()
+        for command in ('git commit -m "git push later"', 'hc send loop "report"', 'hc run --label scratch=1 true',
+                        'hc kill loop', 'docket note demo-1 "close demo-1"', 'docket show demo-1',
+                        'docket update demo-1 --title x', 'docket close scratch-1 --reason x',
+                        'docket hold scratch-1 --reason x', 'closeout.py approved demo-1', 'gh pr view 1'):
+            self.check(command)
+
+    def test_build_rules_leave_other_sessions_alone(self):
+        self.build()
+        for labels in (dict(ticket='demo-1', scratch='1'), dict(ticket='demo-1', role='issue-chat'), {}):
+            session(self.home, self.worktree, self.env, **labels)
+            self.check('git push -u origin fix/demo-1-x:fix/demo-1-x')
+            self.edit(self.repo / 'README.md')
+        session(self.home, self.repo, self.env, 'coordinator')
+        self.check('closeout.py publish demo-1')
+        self.edit(self.repo / 'README.md')
+        del self.env['HC_TERMINAL_ID']
+        self.edit(self.repo / 'README.md')
+
+    def edit(self, path, reason=None):
+        with self.subTest(path=path):
+            payload = dict(cwd=str(self.worktree), tool_name='Write', tool_input=dict(file_path=str(path)))
+            result = subprocess.run([sys.executable, '-B', HOOK.with_name('block-file-write.py')], cwd=self.home,
+                                    env=self.env, text=True, capture_output=True, input=json.dumps(payload))
+            self.assertEqual(result.returncode, 2 if reason else 0, result.stderr)
+            if reason:
+                self.assertIn(reason, result.stderr)
+
+    def test_build_edits_stay_out_of_the_main_checkout(self):
+        self.build(ticket='demo-1,demo-3')
+        (self.worktree / 'to-main').symlink_to(self.repo)
+        for path in ('README.md', 'new/file', 'tickets/demo-1.md', 'builds/demo-9/report.md', 'builds/demo-1/../x'):
+            self.edit(self.repo / path, 'Builds edit only their own worktree')
+        self.edit(self.worktree / 'to-main/README.md', 'Builds edit only their own worktree')
+        for path in (self.repo / 'builds/demo-1/report.md', self.repo / 'builds/demo-3/evidence/a.png',
+                     self.worktree / 'README.md', self.home / 'other/README.md', self.home / 'notes.md'):
+            self.edit(path)
+
+    def test_build_edits_stay_out_of_a_separate_ticket_repo(self):
+        self.build()
+        (self.home / 'other/builds/demo-1').mkdir(parents=True)
+        self.edit(self.home / 'other/README.md', 'Builds edit only their own worktree')
+        self.edit(self.home / 'other/builds/demo-1/report.md')
+
+    def test_edit_needs_identity_only_in_a_main_checkout(self):
+        self.build()
+        self.env['SELF'] = 'fail'
+        self.edit(self.repo / 'README.md', 'retry the edit')
+        self.edit(self.worktree / 'README.md')
+        self.edit(self.home / 'notes.md')
 
     def test_build_cannot_write_instruction_note(self):
         session(self.home, self.repo, self.env, ticket='demo-1')

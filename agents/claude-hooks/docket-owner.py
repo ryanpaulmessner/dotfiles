@@ -1153,6 +1153,45 @@ def project_config_target(path, *, removal=False):
     return path in protected or (removal and any(target.is_relative_to(path) for target in protected))
 
 
+class BuildEdit(SystemExit):
+    """A message for the session. Pi's checker prints it as is; block-file-write.py turns it into a refusal."""
+
+
+def nearest_checkout(path):
+    for folder in (path, *path.parents):
+        if os.path.lexists(folder / '.git'):
+            return folder
+    return None
+
+
+def check_build_edit(target):
+    """Keep a build's file edits out of its repo's main checkout, except its own builds/<ticket>/ folder."""
+    terminal = os.getenv('HC_TERMINAL_ID')
+    if not terminal:
+        return
+    root = nearest_checkout(target)
+    # A linked worktree has a .git file. Only edits inside a main checkout need a Herdr lookup.
+    if root is None or not (root / '.git').is_dir():
+        return
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from coordinator import build_tickets, terminal_info
+    row = terminal_info(terminal)
+    if row is None:
+        raise BuildEdit('Herdr identity unknown: lookup timed out or failed; retry the edit.')
+    tickets = build_tickets(row)
+    if not tickets:
+        return
+    launch = nearest_checkout(Path(row.get('cwd') or '/').resolve())
+    if launch is not None and launch.samefile(root):
+        return  # This build was started in the main checkout, so it has no other place to work.
+    folders = [root / 'builds' / ticket for ticket in tickets]
+    # The ticket repo can differ from the code repo. Its build folder identifies it.
+    own = launch is not None and common(launch) == common(root) or any(map(Path.is_dir, folders))
+    if own and not any(target.is_relative_to(folder) for folder in folders):
+        raise BuildEdit(f'Builds edit only their own worktree{f" ({launch})" if launch else ""} and builds/<ticket>/ in '
+                        f'the main checkout, not {target}. Report other changes to the coordinator.')
+
+
 def file_write(path, cwd):
     """Check a file tool's destination without interpreting its contents as shell input."""
     path = Path(cwd) / path
@@ -1166,6 +1205,7 @@ def file_write(path, cwd):
         if target == config or target == config.resolve() or project_config_target(target):
             raise ValueError
         check_data_path(target)
+        check_build_edit(target)
         if store(str(target)):
             require_scratch_parent(target)
         # Check the record folder itself, even when it or a child links outside the repo.

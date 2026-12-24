@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import stat
 
-from coordinator import identity, probe, terminal_info
+from coordinator import build_tickets, identity, probe, terminal_info
 
 
 MERGE = object()
@@ -236,10 +236,31 @@ def instruction_write(program, rest):
     return len(positionals) == 2 and INSTRUCTION_MARKER in positionals[1]
 
 
+BUILD_REFUSAL = ('Builds do not push, open or merge pull requests, start builds, close out or change ticket status. '
+                 'Commit in your worktree and report to the coordinator.')
+
+
+def build_refused(program, rest, row):
+    """Whether a coordinator command is off limits to this build. Helper terminals and messages stay allowed."""
+    tickets = build_tickets(row)
+    if not tickets or program == 'hc':
+        return False
+    if program != 'docket':
+        return True
+    # Builds may try docket commands in scratch repos, so match only tickets this build's own checkout holds.
+    words = {word.partition('=')[2] if word.startswith('--') else word for word in rest}
+    folder = Path(row.get('cwd') or '/') / 'tickets'
+    return any(word in tickets or re.fullmatch(r'[A-Za-z0-9][\w.-]*', word) and (folder / f'{word}.md').is_file()
+               for word in words)
+
+
 def checker(cwd, request=False):
     # One snapshot per shell invocation, including nested calls and substitutions.
-    current = cache(identity)
     target = cache(terminal_info)
+
+    @cache
+    def current(cwd):
+        return identity(cwd, lookup=target)
 
     def check(args, indirect=False):
         if request and os.path.basename(args[0]) in ('docket', 'docket-cli'):
@@ -263,6 +284,12 @@ def checker(cwd, request=False):
         session = current(cwd)
         if action is MERGE and session.scope is not None:
             raise SystemExit('Only the repo coordinator merges. Hand the approved pull request to it with a docket note.')
+        if session.role == 'none':
+            own = target(os.environ['HC_TERMINAL_ID'])
+            if own is None:
+                raise SystemExit(UNKNOWN_IDENTITY)
+            if build_refused(program, rest, own):
+                raise SystemExit(BUILD_REFUSAL)
         if session.role in ('owner-chat', 'conflict', 'unknown'):
             row = target(action) if isinstance(action, str) else None
             if not row or 'ticket' in row['labels']:

@@ -19,7 +19,7 @@ def check(payload):
     path = cwd / Path(raw).expanduser()
     try:
         owner['file_write'](path, cwd)
-    except (owner['ApprovalWrite'], owner['QueryFailure']) as error:
+    except (owner['ApprovalWrite'], owner['QueryFailure'], owner['BuildEdit']) as error:
         print(f'BLOCKED: {error}', file=sys.stderr)
         sys.exit(2)
 

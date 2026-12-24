@@ -63,6 +63,15 @@ def terminal_info(address):
     return None
 
 
+def build_tickets(row):
+    """The tickets a build session works on. Empty for coordinators, chats and scratch terminals."""
+    labels = row['labels']
+    ticket = labels.get('ticket')
+    if not isinstance(ticket, str) or labels.get('role') == 'issue-chat' or labels.get('scratch') == '1':
+        return []
+    return [name for name in ticket.split(',') if re.fullmatch(r'[A-Za-z0-9][\w.-]*', name)]
+
+
 def checkout(cwd, *, global_session=False):
     paths = probe('git', 'rev-parse', '--path-format=absolute', '--show-toplevel',
                   '--git-dir', '--git-common-dir', cwd=cwd).splitlines()
@@ -132,13 +141,13 @@ def holder_identity(rows, terminal, role, root, scope, *, for_stalled):
     return Identity(role, root, scope)
 
 
-def identity(cwd, *, for_stalled=False):
+def identity(cwd, *, for_stalled=False, lookup=terminal_info):
     """Only outside Herdr can a folder confer a role."""
     terminal = os.getenv('HC_TERMINAL_ID')
     if terminal is None:
         root = checkout(cwd)
         return Identity('coordinator', root) if root and configured(root) else Identity('none')
-    row = terminal_info(terminal)
+    row = lookup(terminal)
     if not row or row.get('address') != terminal or row.get('state') != 'live':
         return Identity('unknown')
     labels = row['labels']

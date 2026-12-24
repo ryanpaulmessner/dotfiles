@@ -121,6 +121,12 @@ through the existing guards.
 `hc kill` refuses unreported builds. Wait for the report, or add the `Stage log` line from the refusal to the build's
 `loop.md` with a reason and retry.
 
+Build sessions have a `ticket` label, unless `scratch=1` or `role=issue-chat` is also set. They are refused Git pushes,
+pull request creation, editing and merging, dispatch launch and close-out actions, and `docket` status, hold and step
+commands that name a ticket in their own checkout. The file guard refuses their edits in the repo's main checkout, except
+in `builds/<ticket>/`. This covers Claude Code and pi edit tools. It does not cover shell commands that write files, Codex
+`apply_patch`, or a ticket id held in a shell variable.
+
 Only a live `role=owner-chat` session in its own main checkout can pass `--owner-request` to docket.
 Quote the owner's exact request. Otherwise file normally with `docket new`. Other owner flags stay blocked.
 
