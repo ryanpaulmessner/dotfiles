@@ -11,13 +11,15 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from test_stand_in import stand_in
+
 HOOK = Path(__file__).resolve().with_name('block-dangerous-shell.sh')
 DOCKET_OWNER = Path(__file__).resolve().with_name('docket-owner.py')
 GO = 'docket go demo-1 --owner'
 SHFMT = shutil.which('shfmt')
 
 
-def stub_paths(home, env):
+def stub_paths(home, env, name='docket'):
     env.update(PATH=f'{home}:{env["PATH"]}', FACTS=json.dumps(dict(
         git_common=['docket/approvals', 'docket/go', 'docket/hold', 'docket/build-limit',
                     'docket/migrated', 'docket/kept', 'docket/questions', 'docket/steps', 'docket/future'],
@@ -26,18 +28,14 @@ def stub_paths(home, env):
         config=str(Path(env.get('XDG_CONFIG_HOME', home / '.config')) / 'docket/config.toml'), data_root='DATA_ROOT',
         owner_flags=['--owner', '--ryan', '--principal'], owner_commands=['build-limit', 'future act'],
         owner_ui_send=['answer', 'go', 'ungo', 'confirm'])))
-    stub = home / 'docket'
-    stub.write_text('''#!/bin/sh
-[ "$*" = 'guard paths --json' ] && [ -z "$GIT_TEST_SENTINEL" ] || exit 1
+    stand_in(home / name, '''[ "$*" = 'guard paths --json' ] && [ -z "$GIT_TEST_SENTINEL" ] || exit 1
 echo call >> "$HOME/queries"
 case "$FAILURE" in
     slow) exec sleep 10 ;;
     sluggish) sleep 2.2 ;;
     old) exit 2 ;;
 esac
-echo "$FACTS" | sed "s|DATA_ROOT|${XDG_DATA_HOME:-$HOME/.local/share}/docket|g"
-''')
-    stub.chmod(0o755)
+echo "$FACTS" | sed "s|DATA_ROOT|${XDG_DATA_HOME:-$HOME/.local/share}/docket|g"''')
 
 
 @unittest.skipUnless(shutil.which('shfmt'), 'shell guard tests require shfmt')
@@ -299,8 +297,7 @@ class DocketOwner(unittest.TestCase):
 
     def parser(self, body):
         parser = self.home / 'shfmt'
-        parser.write_text(f'#!/bin/sh\nshfmt={shlex.quote(SHFMT)}\n{body}\n')
-        parser.chmod(0o755)
+        stand_in(parser, f'shfmt={shlex.quote(SHFMT)}\n{body}')
         self.addCleanup(parser.unlink)
 
     def test_ambiguous_docket_requires_parser(self):

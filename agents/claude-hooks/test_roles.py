@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import coordinator
 from test_docket_owner import HOOK, stub_paths
+from test_stand_in import stand_in
 
 
 def session(home, repo, env, role=None, terminal='test', **labels):
@@ -18,9 +19,7 @@ def session(home, repo, env, role=None, terminal='test', **labels):
     row = dict(address=terminal, state='live', cwd=str(repo), labels=labels)
     env.update(HC_TERMINAL_ID=terminal, SELF=json.dumps(row), ROLE=role or '',
                HOLDERS=json.dumps(dict(terminals=[dict(row, labels=None)])))
-    hc = home / 'hc'
-    hc.write_text('''#!/bin/sh
-echo "$*" >> "$HOME/calls"
+    stand_in(home / 'hc', '''echo "$*" >> "$HOME/calls"
 case "$*" in
   "get $HC_TERMINAL_ID --json")
     case "$SELF" in fail) exit 1 ;; slow) exec sleep 10 ;; esac
@@ -32,9 +31,7 @@ case "$*" in
   'get build --json') echo '{"address":"build","labels":{"ticket":"demo-1"}}' ;;
   'get loop --json') echo '{"address":"loop","labels":{"role":"coordinator"}}' ;;
   *) exit 1 ;;
-esac
-''')
-    hc.chmod(0o755)
+esac''')
 
 
 def pair(home, repo, env, own, peer):
@@ -286,8 +283,7 @@ class ShellRoles(RoleFixture):
 
     def test_existing_checks_still_apply(self):
         (self.home / '.config/docket/require-merge-approval').touch()
-        (self.home / 'gh').write_text('#!/bin/sh\nexit 1\n')
-        (self.home / 'gh').chmod(0o755)
+        stand_in(self.home / 'gh', 'exit 1')
         for role in ('coordinator', 'owner-chat', None):
             session(self.home, self.repo, self.env, role)
             for command in ('docket go demo-1 --owner', 'rm x', 'git push origin main:main', 'gh pr merge 1'):

@@ -13,6 +13,7 @@ import time
 import unittest
 
 from test_docket_owner import stub_paths
+from test_stand_in import stand_in
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "block-dangerous-shell.sh")
 
@@ -546,9 +547,7 @@ class DestructiveGitCommands(unittest.TestCase):
             env = isolated_tool_path(bin_dir)
             for shfmt_present in (False, True):
                 if shfmt_present:
-                    shfmt = Path(bin_dir, 'shfmt')
-                    shfmt.write_text('#!/bin/sh\nexit 1\n')
-                    shfmt.chmod(0o755)
+                    stand_in(Path(bin_dir, 'shfmt'), 'exit 1')
                 for args, reason in self.RULES.items():
                     for command in (f'git {args}', f'git commit -m "avoid git {args} next time"'):
                         with self.subTest(command=command, shfmt_present=shfmt_present):
@@ -701,9 +700,8 @@ class ParserLimit(unittest.TestCase):
         self.env = dict(HOOK_ENV, PATH=f'{self.tools}:{HOOK_ENV["PATH"]}')
 
     def parser(self, body):
-        stub = self.tools / 'shfmt'
-        stub.write_text(f'#!/bin/sh\nshfmt={shlex.quote(shutil.which("shfmt", path=HOOK_ENV["PATH"]))}\n{body}\n')
-        stub.chmod(0o755)
+        real = shlex.quote(shutil.which('shfmt', path=HOOK_ENV['PATH']))
+        stand_in(self.tools / 'shfmt', f'shfmt={real}\n{body}')
 
     def hook(self, command, env=None):
         payload = json.dumps({'cwd': os.path.expanduser('~'), 'tool_input': {'command': command}})

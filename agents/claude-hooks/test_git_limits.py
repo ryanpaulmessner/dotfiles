@@ -11,6 +11,7 @@ import time
 import unittest
 
 from test_docket_owner import stub_paths
+from test_stand_in import stand_in
 
 HOOKS = Path(__file__).resolve().parent
 SHELL = HOOKS / 'block-dangerous-shell.sh'
@@ -42,19 +43,16 @@ class GitLimits(unittest.TestCase):
         (cls.repo / 'docket.toml').write_text('prefix = "demo"\n')
         # The stand-in logs each call, then hangs or waits STAND_IN seconds and hands over to the real git.
         # Its mode is not a GIT_* variable: docket-owner.py strips those before calling git.
-        stand_in = cls.home / 'stand-in'
-        stand_in.mkdir()
-        (stand_in / 'git').write_text(f'''#!/bin/sh
-echo "$*" >> "$HOME/git-calls"
+        tools = cls.home / 'stand-in'
+        tools.mkdir()
+        stand_in(tools / 'git', f'''echo "$*" >> "$HOME/git-calls"
 case "$STAND_IN" in
     hang) exec sleep 30 ;;
     '') ;;
     *) sleep "$STAND_IN" ;;
 esac
-exec {GIT} "$@"
-''')
-        (stand_in / 'git').chmod(0o755)
-        cls.stand_in = dict(cls.env, PATH=f'{stand_in}:{cls.env["PATH"]}')
+exec {GIT} "$@"''')
+        cls.stand_in = dict(cls.env, PATH=f'{tools}:{cls.env["PATH"]}')
 
     def setUp(self):
         self.calls = self.home / 'git-calls'
