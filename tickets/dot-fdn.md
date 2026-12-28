@@ -2,7 +2,7 @@
 id: dot-fdn
 title: "Take upstream guard and Docket install updates from 22 December"
 type: task
-status: in_progress
+status: closed
 priority: 2
 parent: null
 blocked_by: []
@@ -11,8 +11,8 @@ supersedes: []
 discovered_from: null
 labels: []
 created: 2026-12-24
-closed: null
-close_reason: null
+closed: 2026-12-24
+close_reason: "Merged upstream through e363a1cf in PR 23. The guard now needs a recorded reason to stop an unreported build and refuses instruction notes from builds. The guard is declared to Docket and task doctor passes. Docket own installer was not run."
 ---
 
 ## For you
