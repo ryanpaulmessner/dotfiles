@@ -65,3 +65,5 @@ No
 - 2026-12-24 user: Build in Claude Code by the coordinator, not as a Pi build (owner direction, relayed by the owner chat). Still needs Go.
 - 2026-12-24 user: First publish stopped at the gate: 4 of 374 tests failed because a Docket lookup timed out while the Mac was busy. This change does not touch that check. The same tests then passed three times alone. Publishing again unchanged.
 - 2026-12-24 user: Second publish stopped at the gate: 1 of 374 tests failed because a test lookup passed its 2 second limit while the Mac was busy. It then passed 6 times alone. The next attempt waits for a sustained quiet period.
+- 2026-12-24 user: Third publish stopped at the gate for a real reason: a test stand-in did not know a command that the updated dispatch skill now uses. The fix is in dot-ron, so dot-fdn publishes again after dot-ron is merged.
+- 2026-12-24 user: The full hook run found one test helper that edited its stand-in in place, which the dot-ron change now blocks. Fixed before publishing.
